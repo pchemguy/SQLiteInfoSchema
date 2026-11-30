@@ -11,7 +11,7 @@ The maintainer requested development of the project with human document reviews.
 | Maintainer clarification | Use the existing C entry points. All SQL object registration calls belong inside `infoschemaInit(sqlite3 *db)`. The built-in entry point `sqlite3InfoschemaInit` delegates to it. |
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, and specification with its reference SQL. Implementation range selection is pending.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, specification with its reference SQL, and delivery plan. Implementation range selection is pending.
 
 ## DOCS-001 initialization
 
@@ -46,12 +46,12 @@ The [SPEC conformance review](SPEC-REVIEW-REPORT.md), blob `86ed7a1e6363b7497982
 
 The [DOCS-005 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/b3ed60c812b7042f2456751cfbbcb8e9fcfb73c9) was published and its branch, parent, tree, and three reviewed blobs were verified. GitHub readback confirmed [issue #5](https://github.com/pchemguy/SQLiteInfoSchema/issues/5#issuecomment-7278176100) closed as completed in the documentation milestone.
 
-## Delivery plan proposal
+## Accepted delivery plan
 
-The DOCS-006 [delivery plan](PLAN.md), Git blob `ffe7836ed96a9c02a7d29be8357b4096045ae806`, proposes four phases. The first delivers `funcs` in the custom shell and library. The second adds five connection and build inventories. The third adds four main-schema listings. The fourth delivers all sixteen `stats` measurements together. The plan assigns the first built-in build and registration check to the first working shortcut. It uses the accepted initializer and SQL contracts throughout.
+On 30 November 2026 the maintainer replied “OK” to the DOCS-006 review request, accepting the [delivery plan](PLAN.md), Git blob `ffe7836ed96a9c02a7d29be8357b4096045ae806`, at [proposal commit 35b6c41](https://github.com/pchemguy/SQLiteInfoSchema/commit/35b6c41fa691a8fbe842362d4394a4c64886ec4a). The first phase delivers `funcs` in the custom shell and library. The second adds five connection and build inventories. The third adds four main-schema listings. The fourth delivers all sixteen `stats` measurements together. The plan assigns the first built-in build and registration check to the first working shortcut. It uses the accepted initializer and SQL contracts throughout.
 
 The [plan conformance review](PLAN-REVIEW-REPORT.md), Git blob `7e4d2afb655e8a23123fedbc311da1a93a478819`, records a Ready result for the strategy. Two findings were corrected and rechecked. The phase map covers all eleven reference queries, with two, three, two, and one delivery milestones respectively and a separate final review in each phase.
 
 ## Pending transitions
 
-Present the published strategy and its review for the maintainer's decision. [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6) stays open and unchecked pending that decision. After acceptance, the next proposal covers the physical layout and a combined plan/layout review. The executable task list follows acceptance of the layout.
+Publish and verify this acceptance, then close [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6) as completed and verify its state. The next human review covers the physical layout and the combined plan/layout assessment under [DOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/7). The executable task list follows acceptance of the layout.
