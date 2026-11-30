@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def loaded_library():
     if sys.platform == "win32":
-        from tool.sqlite3_dll_path import get_loaded_dll_path
+        from sqlite3_dll_path import get_loaded_dll_path
 
         return get_loaded_dll_path("sqlite3.dll")
     paths = {
