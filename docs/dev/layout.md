@@ -16,8 +16,8 @@ This single C source is the input to the amalgamation. Applications use SQLite's
 
 | Repository path | Responsibility |
 | --- | --- |
-| [sqlite_msbuild_extra.bat](../../sqlite_msbuild_extra.bat) and [sqlite_msbuild.bat](../../sqlite_msbuild.bat) | The preset currently selects the Alphabet example and is the place to enable Info Schema for the project build. The driver discovers root `sqlite_ext_*` hooks, runs the SQLite MSVC build, and collects the resulting binaries. |
-| `sqlite_ext_infoschema.bat` (proposed) | When selected, this root hook stages the repository's own `src/infoschema.c`, adds the `SQLITE_ENABLE_INFOSCHEMA` compiler define, invokes the existing Tcl helpers in the staging directory, and adds the staged source to `EXTRA_SRC`. The driver owns inclusion of the generated dispatcher. |
+| [sqlite_msbuild_extra.bat](../../sqlite_msbuild_extra.bat) and [sqlite_msbuild.bat](../../sqlite_msbuild.bat) | The preset enables Info Schema. The driver discovers root `sqlite_ext_*` hooks, runs the SQLite MSVC build, and collects the resulting binaries. |
+| [sqlite_ext_infoschema.bat](../../sqlite_ext_infoschema.bat) | The hook downloads or reuses `out/cache/SQLiteInfoSchema/src/infoschema.c`, stages it, adds the `SQLITE_ENABLE_INFOSCHEMA` compiler define, invokes the Tcl helpers in the staging directory, and adds the staged source to `EXTRA_SRC`. The driver includes the generated dispatcher. |
 | [tool/patch_sqlite_misc_autoext.tcl](../../tool/patch_sqlite_misc_autoext.tcl) and [tool/bundle_extra_src.tcl](../../tool/bundle_extra_src.tcl) | Existing harness helpers generate the guarded dispatcher call and prepare the staged C source for amalgamation. They operate on build copies. |
 | `out/` (generated) | The staged `infoschema.c` and generated `misc_ext_init.c` belong in `out/build/tsrc/`. SQLite builds in `out/build/`. The driver collects the Windows shell and library as `out/bin/sqlite3.exe` and `out/bin/sqlite3.dll`, SQLite headers in `out/include/`, and link libraries under `out/lib/`. Edit the tracked source, hook, or generator when a generated file needs to change. |
 
