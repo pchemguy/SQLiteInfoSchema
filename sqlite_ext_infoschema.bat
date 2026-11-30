@@ -21,7 +21,7 @@ if "%SQLITE_ENABLE_INFOSCHEMA%"=="0" (
 )
 
 call :INFOSCHEMA_DOWNLOAD || exit /b !ERRORLEVEL!
-call :EXTRA_SRC_THIRD   || exit /b !ERRORLEVEL!
+call :EXTRA_SRC_THIRD     || exit /b !ERRORLEVEL!
 
 echo:
 echo %WARN% Completed SQLite Info Schema preparation.
@@ -73,12 +73,6 @@ endlocal & exit /b 0
 set "SECTION=EXTRA_SRC_THIRD"
 
 set OPT_XTRA=%OPT_XTRA% -DSQLITE_ENABLE_INFOSCHEMA
-
-if "%USE_TEST%"=="1" (
-    set OPT_XTRA=%OPT_XTRA%      ^
-        -DINFOSCHEMA_TEST          ^
-        -DINFOSCHEMA_BUILD_LIB
-)
 
 set SOURCES=^
     "%CACHEDIR%\SQLiteInfoSchema\src\infoschema.c"
