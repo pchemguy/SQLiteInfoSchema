@@ -27,3 +27,9 @@ def test_collations_and_pragmas(db, open_db):
     assert "LOCAL_SORT" not in dict(compare(peer, "colls")).values()
     for handle in (db, peer):
         assert ("database_list",) in compare(handle, "pragmas")
+
+
+def test_module_registry(db):
+    assert declarations(db, "mods") == [("name", "", 0)]
+    names = {row[0] for row in compare(db, "mods")}
+    assert {"funcs", "databases", "colls", "pragmas", "mods"} <= names

@@ -54,8 +54,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-012 — Expose collation and PRAGMA inventories
             After T-011, add `colls` and `pragmas` definitions and their SQL tests. Verify native untyped columns and the specified ordering. Register a collation on one connection and confirm it is visible only there.
             **Verification.** colls and pragmas matched their native rows and plain scan orders, with untyped columns. A custom collation appeared only on the handle where it was registered. 17 passed in 0.19s.
-        - [ ] T-013 — Expose the live module registry
+        - [x] T-013 — Expose the live module registry
             After T-012, add `mods` and compare it with the native module list in name order. Prepare the relevant PRAGMA references first so both measurements see the same registered modules. Check that all five delivered shortcut names appear.
+            **Verification.** After preparing the native module PRAGMA, mods matched its name-ordered registry, including all five delivered shortcut names. 18 passed in 0.26s.
         - [ ] T-014 — Verify that registration stops at the first failure
             After T-012 and T-013, extend the private registration fixture to succeed on an initial call, fail on an interior call, and observe that later calls are skipped. Verify the same SQLite code reaches the dispatcher. Recheck the five genuine registrations on a healthy new handle and document the registry examples. Own the milestone exit and its [report](reports/phases/2/2.2.md).
     - [ ] Milestone 2.3 — Compile options

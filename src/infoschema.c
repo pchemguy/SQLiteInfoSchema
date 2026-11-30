@@ -38,6 +38,8 @@ static const InfoschemaDef infoschemaDefs[] = {
      "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
     {"pragmas", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_pragma_list ORDER BY name"},
+    {"mods", "CREATE TABLE x(name)",
+     "SELECT name FROM pragma_module_list ORDER BY name"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
