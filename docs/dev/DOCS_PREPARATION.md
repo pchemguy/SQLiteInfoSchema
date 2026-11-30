@@ -11,7 +11,7 @@ The maintainer requested development of the project with human document reviews.
 | Maintainer clarification | Use the existing C entry points. All SQL object registration calls belong inside `infoschemaInit(sqlite3 *db)`. The built-in entry point `sqlite3InfoschemaInit` delegates to it. |
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer accepted the project brief and has not selected an implementation task range.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief and architecture. Implementation range selection is pending.
 
 ## DOCS-001 initialization
 
@@ -26,12 +26,12 @@ The maintainer requested development of the project with human document reviews.
 
 The accepted scope uses the main schema for the four catalog listings and their counts, sorts `tables` by the catalog's `name` column, excludes the literal `sqlite_` prefix from tables, and splits compile options at the first `=`. Before review, checks on SQLite 3.53.1 exercised the reference queries with a main, temporary, and attached database, an implicit index, overloaded functions, and a connection-local collation. The corrected queries returned the expected rows and storage classes.
 
-## Architecture proposal
+## Accepted architecture
 
-[ARCHITECTURE.md](ARCHITECTURE.md) is the first-pass DOCS-003 proposal, identified by Git blob `f0818ec04d8fbff4893ce9026d2aafc0736891b6`. The proposed design registers one shared eponymous-only module under the eleven shortcut names, passes a fixed definition for each name, and runs a cursor-owned statement on the caller's connection. It leaves outer filtering and sorting to SQLite and uses common catalog predicates for listings and counts.
+[ARCHITECTURE.md](ARCHITECTURE.md) was accepted when the maintainer replied “ok” to the DOCS-003 review request on 30 November 2026. The approved first-pass document is Git blob `f0818ec04d8fbff4893ce9026d2aafc0736891b6` at proposal commit `97e71db7a0aea8917160eef7b92d70198a5a42bc`. The design registers one shared eponymous-only module under eleven names. Each name supplies a fixed definition, and each cursor runs its own statement on the caller's connection. SQLite handles outer filtering and sorting. Catalog listings and counts share their selection predicates.
 
 The repository's Tcl generator recognized the existing entry point in a disposable copy of `src/infoschema.c` and emitted a call guarded by `SQLITE_ENABLE_INFOSCHEMA`. The staged source and generated dispatcher passed a C syntax check with the SQLite 3.53.1 header. Preprocessing with `SQLITE_CORE` produced identical C before and after staging. Separate SQLite 3.53.1 connections confirmed the connection scope of function registrations and attachments. Native queries also checked main-schema selection, `NULL` autoindex SQL, and ordinary table-name precedence over an eponymous module. These checks exercise the existing build inputs and SQLite behavior. End-to-end verification of the eleven shortcuts belongs to implementation.
 
 ## Pending transitions
 
-The accepted project brief was published in `83fde9ada31a67212859a581331cf7d9471defec`, and GitHub readback confirmed that [DOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/2) closed as completed. Present the published architecture for human review. [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3) remains open and unchecked until the maintainer accepts it. Decomposition follows architecture acceptance.
+The accepted brief was published in `83fde9ada31a67212859a581331cf7d9471defec`, and [DOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/2) closed as completed. After verified publication of the architecture acceptance, close and read back [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3). The next human review covers the [DOCS-004 component decomposition](https://github.com/pchemguy/SQLiteInfoSchema/issues/4).
