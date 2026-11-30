@@ -20,10 +20,10 @@ From the Info Schema repository root, prepare the same local hook as above. The 
 export INFOSCHEMA_ROOT="$PWD"
 cp tool/sqlite_ext_infoschema.sh "$GCC_HARNESS/"
 USE_EXTRAS=1 SQLITE_ENABLE_PBLOB=0 "$GCC_HARNESS/sqlite_build_conda.sh" --preset bare
-"$GCC_HARNESS/out/conda/bin/python" -m pytest -c infoschema/pytest.ini infoschema/tests
+"$GCC_HARNESS/out/conda/bin/python" -m pytest
 ```
 
-For a different output directory, use its `conda/bin/python`. On Windows, install the project's built `out\bin\sqlite3.dll` in the matching Python environment and run `python -m pytest -c infoschema/pytest.ini infoschema/tests` from the repository root. The fixture compares the Linux mapping or loaded Windows DLL byte for byte against the build. Set `INFOSCHEMA_BUILD` to the full output directory when using a separate build. To print the interpreter, library path and SQLite source ID, select `-s -k fresh_python_connection`.
+For a different output directory, use its `conda/bin/python`. On Windows, install the project's built `out\bin\sqlite3.dll` in the matching Python environment and run `python -m pytest` from the repository root. The fixture compares the Linux mapping or loaded Windows DLL byte for byte against the build. Set `INFOSCHEMA_BUILD` to the full output directory when using a separate build. To print the interpreter, library path and SQLite source ID, select `-s -k fresh_python_connection`.
 
 With that Python environment active, you can also run `pytest` from `infoschema/`. The Windows fixture uses `tool/sqlite3_dll_path.py` from the project. A build workspace that omits the root `README.md` skips only the README example test.
 
