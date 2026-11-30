@@ -54,7 +54,7 @@ The [project brief](docs/dev/PROJECT.md) defines the eleven SQL shortcuts. Use t
 
 All SQL object registrations belong in `infoschemaInit` in [src/infoschema.c](src/infoschema.c). The [MSVC build driver](sqlite_msbuild.bat) discovers project hooks at the root. [infoschema/pytest.ini](infoschema/pytest.ini) sets the test location. Put new development utilities in `tools/` and document them there.
 
-The [implementation task list](docs/dev/TASKS.md) covers each phase. When Linux pytest needs custom SQLite, use the [GCC and Conda setup](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). Enable the current checkout's Info Schema source through a local hook in a disposable GCC harness. Reuse a matching prefix or run its `sqlite_build_conda.sh` wrapper there. Use the selected output root's `conda/bin/python` to run pytest from this repository, and verify both the loaded library and `SELECT * FROM funcs` on a fresh connection.
+The [implementation task list](docs/dev/TASKS.md) covers each phase. When Linux pytest needs custom SQLite, use the [GCC and Conda setup](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). Enable the current checkout's Info Schema source through a local hook in a disposable GCC harness. Reuse a matching prefix or run its `sqlite_build_conda.sh` wrapper there. Use the selected output root's `conda/bin/python` to run pytest from this repository, and verify both the loaded library and `SELECT * FROM funcs` on a fresh connection. See the [local build and pytest recipe](tools/README.md#run-pytest-with-the-custom-library) for both GCC presets and the Windows DLL check.
 
 ## Versioning and releases
 

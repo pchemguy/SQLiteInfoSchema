@@ -1,14 +1,18 @@
 import json
 from pathlib import Path
+import re
+import sqlite3
 import subprocess
 import sys
 
-from contracts import REFERENCES, assert_rows, compare
+import pytest
+
+from contracts import REFERENCES, assert_rows, compare, declarations
 
 
 INVENTORIES = ("databases", "funcs", "colls", "pragmas", "mods", "comps")
 CATALOGS = ("tables", "views", "indexes", "triggers")
-SHORTCUTS = INVENTORIES + CATALOGS
+SHORTCUTS = INVENTORIES + CATALOGS + ("stats",)
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -51,3 +55,42 @@ def test_shell_references(build_root):
         if native:
             assert list(actual[0]) == list(native[0])
         assert_rows(name, [tuple(v.values()) for v in actual], [tuple(v.values()) for v in native])
+
+
+def test_complete_surface_on_fresh_handles(open_db):
+    expected = set(REFERENCES)
+    assert len(expected) == 11 and expected == set(SHORTCUTS)
+    for db in (open_db(), open_db()):
+        assert expected <= {name for name, in db.execute("SELECT name FROM pragma_module_list")}
+        for schema in ("main", "temp"):
+            assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
+        for name in SHORTCUTS:
+            compare(db, name)
+
+
+@pytest.mark.parametrize("name", SHORTCUTS)
+def test_every_shortcut_is_eponymous_only_and_read_only(db, name):
+    db.executescript("CREATE TABLE keep(v); INSERT INTO keep VALUES(5);")
+    original = db.execute("SELECT * FROM main.sqlite_schema").fetchall()
+    col = declarations(db, name)[0][0]
+    for sql in [f"SELECT * FROM {name}(1)", f"INSERT INTO {name} DEFAULT VALUES",
+                f'UPDATE {name} SET "{col}"="{col}"', f"DELETE FROM {name}",
+                f"CREATE VIRTUAL TABLE rejected USING {name}"]:
+        with pytest.raises(sqlite3.DatabaseError):
+            db.execute(sql)
+    assert db.execute("SELECT * FROM keep").fetchall() == [(5,)]
+    assert db.execute("SELECT * FROM main.sqlite_schema").fetchall() == original
+    compare(db, name)
+
+
+def test_readme_examples(build_root, tmp_path):
+    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+    sql = re.findall(r"^```sql\n(.*?)\n```", readme, re.MULTILINE | re.DOTALL)
+    python = re.findall(r"^```python\n(.*?)\n```", readme, re.MULTILINE | re.DOTALL)
+    assert sql and len(python) == 1
+    cli = build_root / "bin" / ("sqlite3.exe" if sys.platform == "win32" else "sqlite3")
+    subprocess.run([str(cli), "-batch", "-bail", ":memory:"], input="\n".join(sql) + "\n",
+                   cwd=tmp_path, text=True, capture_output=True, check=True)
+    example = subprocess.run([sys.executable, "-I", "-c", python[0]], cwd=tmp_path,
+                             text=True, capture_output=True, check=True)
+    assert example.stdout.strip() == "[('abs', 1)]"
