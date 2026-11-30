@@ -32,6 +32,8 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
+    {"databases", "CREATE TABLE x(seq,name,file)",
+     "SELECT seq,name,file FROM pragma_database_list"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,

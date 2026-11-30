@@ -1,11 +1,11 @@
 # SQLite Info Schema implementation handoff
 
-## Phase 1 integration
+The maintainer authorized all 28 [implementation tasks](TASKS.md) following the [documentation package review](DOCS-QC-REPORT.md). The accepted [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define the eleven built-in shortcuts. The [build and pytest guidance](../../AGENTS.md#project-guidance) applies to Linux testing.
 
-The maintainer authorized the full [implementation task list](TASKS.md). Its [reference queries](spec/shortcuts.md) and [specification](SPEC.md) define the SQL surface. The [phase report](reports/phases/1/PHASE-REPORT.md) records acceptance through T-009.
+## Phase 2 checkpoint
 
-The integrated branch is `phase/1-function-discovery` at `fcb112f9e2e292598812623ab8402e38822b83f9`, based on `8f93bf21e32b238438da931db496487c3e440343`. All 9 phase task issues and 3 milestones were read back closed. The closing commits each contain their task's first checkbox transition and evidence. 9 of 28 implementation tasks are complete.
+The working branch is `phase/2-connection-and-build-inventories`. Its parent and integration target are `main`. The branch started from `db968cc9ac853b1648a8b499faad130aeb4f0629`. Phase 2's label, milestones and task issues were verified before execution.
 
-The merged tree passed 14 passed in 0.22s and the fresh CLI comparison.
+10 of 28 tasks are checked. Added the databases shortcut and checked its three untyped columns, file values and native order. 15 passed in 0.29s.
 
-Next, activate Phase 2 with its label, milestones and task issues before implementation.
+The next selected task is T-011. Continue after its dependencies, and verify the eligible phase's GitHub associations before implementation.
