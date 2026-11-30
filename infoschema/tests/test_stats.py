@@ -53,3 +53,31 @@ def test_main_headers_and_connection_local_counts(open_db, tmp_path):
     assert actual["collation_count"] == before["collation_count"] + 1
     assert rows(db, "SELECT narg FROM funcs WHERE name='stats_overload'") == [(1,), (2,)]
     assert other == peer_before
+
+
+def assert_object_counts(db, expected):
+    detail = [db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in OBJECTS.values()]
+    stats = dict(compare(db, "stats"))
+    assert detail == [stats[key] for key in OBJECTS] == expected
+
+
+def test_object_counts_and_rollback(catalog, open_db):
+    assert_object_counts(open_db(), [0, 0, 0, 0])
+    assert_object_counts(catalog, [2, 1, 2, 1])
+    catalog.execute("SAVEPOINT objects")
+    catalog.execute("CREATE TABLE main.extra(x)")
+    catalog.execute("CREATE VIEW main.extra_view AS SELECT x FROM extra")
+    catalog.execute("CREATE INDEX main.extra_index ON extra(x)")
+    catalog.execute("CREATE TRIGGER main.extra_trigger AFTER INSERT ON extra BEGIN SELECT 1; END")
+    assert_object_counts(catalog, [3, 2, 3, 2])
+    catalog.execute("ROLLBACK TO objects")
+    catalog.execute("RELEASE objects")
+    assert_object_counts(catalog, [2, 1, 2, 1])
+
+
+def test_measurements_survive_shortcut_shadowing(catalog):
+    before = dict(compare(catalog, "stats"))
+    for name in (*OBJECTS.values(), "funcs", "mods", "colls", "pragmas", "comps", "databases"):
+        catalog.execute(f"CREATE TEMP TABLE {name}(decoy)")
+        assert rows(catalog, f"SELECT * FROM {name}") == []
+    assert dict(compare(catalog, "stats")) == before

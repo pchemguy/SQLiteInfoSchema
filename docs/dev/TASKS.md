@@ -103,15 +103,16 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ## Phase 4 — Database statistics
 
 - [ ] Phase 4 — Database statistics
-    - [ ] Milestone 4.1 — Connection statistics
+    - [x] Milestone 4.1 — Connection statistics
         - [x] T-025 — Deliver all sixteen statistics in one definition
             After T-024, add `stats` in `src/infoschema.c` and register it through `infoschemaInit`. Read the native sources and reuse all four catalog predicates. Verify exactly sixteen rows in reference order with only untyped `name` and `value` exposed. Check every value, including the three text and thirteen integer storage classes.
             **Verification.** All sixteen statistics matched the native reference in the specified order. Verified two untyped columns, one-based row IDs and the three TEXT and thirteen INTEGER values. The four catalog counts share their listing predicates. 34 passed in 0.26s.
         - [x] T-026 — Verify main settings and connection-local counts
             After T-025, use file-backed main and attached databases with different header values and journal modes. Check the version, source ID, main settings, native row counts, and distinct function names on each handle. Two arities of a new function add just one to `function_count`. Compare `module_count` after both scans' PRAGMA modules have been registered.
             **Verification.** File-backed main and attached databases had distinct header fields and journal modes. Both handles matched native measurements, two local arities added one distinct function, and only that connection gained a collation. 35 passed in 0.35s.
-        - [ ] T-027 — Reconcile statistics with the detail listings
+        - [x] T-027 — Reconcile statistics with the detail listings
             After T-025 and T-026, compare the four counts on empty and populated main catalogs, including catalog changes followed by rollback. Check that shadowing a shortcut with a stored object cannot redirect a native measurement. Document the statistic keys and an example joining or filtering the result. Own the milestone exit and its [report](reports/phases/4/4.1.md).
+            **Verification.** All four object counts agreed with detail scans when empty, populated, after uncommitted DDL and after rollback. Shadowing all ten detail shortcuts with temporary tables left the native statistics intact. 37 passed in 0.37s.
     - [ ] Milestone 4.2 — Phase review
         - [ ] T-028 — Verify the complete SQL surface
             After T-027 and closure of milestone 4.1, run the complete specification on the combined custom shell and library. On two fresh connections check all eleven names in `pragma_module_list` and confirm their registration adds no rows to the main or temporary catalog. Verify read-only behavior, reference rows and types, transaction visibility, cursor lifetime, and error recovery. Run the documented shell and Python examples. Publish the [phase report](reports/phases/4/PHASE-REPORT.md), [final implementation report](reports/IMPLEMENTATION-REPORT.md), and handoff. Aggregate outstanding non-critical findings with their owners and resolution references.

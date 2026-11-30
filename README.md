@@ -81,3 +81,20 @@ SELECT name, sql FROM triggers;
 ```
 
 `indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.
+
+## Database statistics
+
+`stats` returns sixteen rows in this order. Its two columns, `name` and `value`, preserve the storage class of each measurement.
+
+| Measurements | Keys |
+| --- | --- |
+| SQLite build | `sqlite_version`, `source_id` |
+| Main database | `schema_version`, `application_id`, `user_version`, `journal_mode` |
+| Connection and build inventories | `database_count`, `function_count`, `collation_count`, `module_count`, `pragma_count`, `compile_option_count` |
+| Main catalog | `table_count`, `view_count`, `index_count`, `trigger_count` |
+
+```sql
+SELECT name, value FROM stats WHERE name IN ('journal_mode', 'function_count', 'table_count');
+```
+
+`function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
