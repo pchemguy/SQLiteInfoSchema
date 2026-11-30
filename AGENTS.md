@@ -55,3 +55,7 @@ The [project brief](docs/dev/PROJECT.md) defines the eleven SQL shortcuts. Use t
 All SQL object registrations belong in `infoschemaInit` in [src/infoschema.c](src/infoschema.c). The [MSVC build driver](sqlite_msbuild.bat) discovers project hooks at the root. [infoschema/pytest.ini](infoschema/pytest.ini) sets the test location. Put new development utilities in `tools/` and document them there.
 
 The [implementation task list](docs/dev/TASKS.md) covers each phase. When Linux pytest needs custom SQLite, use the [GCC and Conda setup](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). Enable the current checkout's Info Schema source through a local hook in a disposable GCC harness. Reuse a matching prefix or run its `sqlite_build_conda.sh` wrapper there. Use the selected output root's `conda/bin/python` to run pytest from this repository, and verify both the loaded library and `SELECT * FROM funcs` on a fresh connection.
+
+## Versioning and releases
+
+After each verified implementation phase is integrated, publish a GitHub release from the corresponding source on the default branch. Keep the semantic version in `VERSION`, tag it as `vMAJOR.MINOR.PATCH`, and record the user-facing changes in `RELEASE-NOTES.md`. For the initial four phases, advance the minor version as each phase adds SQL shortcuts. Each release distributes the tracked `src/infoschema.c` as `infoschema.c` alongside `infoschema.c.sha256`. The tag's source archives contain the complete build and test tree.
