@@ -1,11 +1,11 @@
 # SQLite Info Schema implementation handoff
 
-## Phase 3 integration
+The maintainer authorized all 28 [implementation tasks](TASKS.md) following the [documentation package review](DOCS-QC-REPORT.md). The accepted [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define the eleven built-in shortcuts. The [build and pytest guidance](../../AGENTS.md#project-guidance) applies to Linux testing.
 
-The maintainer authorized the full [implementation task list](TASKS.md). Its [reference queries](spec/shortcuts.md) and [specification](SPEC.md) define the SQL surface. The [phase report](reports/phases/3/PHASE-REPORT.md) records acceptance through T-024.
+## Phase 4 checkpoint
 
-The integrated branch is `phase/3-main-schema-objects` at `52d14c4f771b5578b7e30b4f0485b413739e0774`, based on `1875aeddd20ae457a9fe1e166b30daadd46d793c`. All 7 phase task issues and 3 milestones were read back closed. The closing commits each contain their task's first checkbox transition and evidence. 24 of 28 implementation tasks are complete.
+The working branch is `phase/4-database-statistics`. Its parent and integration target are `main`. The branch started from `acc503f9337a7ef9ba077af4cd2798746ab490c3`. Phase 4's label, milestones and task issues were verified before execution.
 
-Pytest on the merged tree reported 33 passed in 0.28s. The fresh CLI comparison also passed.
+25 of 28 tasks are checked. All sixteen statistics matched the native reference in the specified order. Verified two untyped columns, one-based row IDs and the three TEXT and thirteen INTEGER values. The four catalog counts share their listing predicates. 34 passed in 0.26s.
 
-Next, activate Phase 4 with its label, milestones and task issues before implementation.
+The next selected task is T-026. Continue after its dependencies, and verify the eligible phase's GitHub associations before implementation.

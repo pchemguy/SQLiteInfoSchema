@@ -104,8 +104,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 - [ ] Phase 4 — Database statistics
     - [ ] Milestone 4.1 — Connection statistics
-        - [ ] T-025 — Deliver all sixteen statistics in one definition
+        - [x] T-025 — Deliver all sixteen statistics in one definition
             After T-024, add `stats` in `src/infoschema.c` and register it through `infoschemaInit`. Read the native sources and reuse all four catalog predicates. Verify exactly sixteen rows in reference order with only untyped `name` and `value` exposed. Check every value, including the three text and thirteen integer storage classes.
+            **Verification.** All sixteen statistics matched the native reference in the specified order. Verified two untyped columns, one-based row IDs and the three TEXT and thirteen INTEGER values. The four catalog counts share their listing predicates. 34 passed in 0.26s.
         - [ ] T-026 — Verify main settings and connection-local counts
             After T-025, use file-backed main and attached databases with different header values and journal modes. Check the version, source ID, main settings, native row counts, and distinct function names on each handle. Two arities of a new function add just one to `function_count`. Compare `module_count` after both scans' PRAGMA modules have been registered.
         - [ ] T-027 — Reconcile statistics with the detail listings
