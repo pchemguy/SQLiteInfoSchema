@@ -42,7 +42,7 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 ## Phase 2 — Connection and build inventories
 
-- [ ] Phase 2 — Connection and build inventories
+- [x] Phase 2 — Connection and build inventories
     - [x] Milestone 2.1 — Open databases
         - [x] T-010 — Expose the current connection's database list
             After T-009, add the `databases` definition in `src/infoschema.c`. Use the existing registration and scan path. Compare `seq`, `name`, and `file`, their declarations, and native row order against `pragma_database_list` on the same handle.
@@ -67,9 +67,10 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-016 — Verify option values the current build may omit
             After T-015, exercise the delivered splitting expression with controlled bare flags, empty suffixes, embedded quotes, and additional equals signs. Assert the exact name/value pairs and document a real compile-option example. Own the milestone exit and its [report](reports/phases/2/2.3.md).
             **Verification.** Ran the delivered query against controlled bare, empty, quoted and repeated-equals inputs. Every complete suffix matched. The README query returned EXTRA_AUTOEXT and THREADSAFE. 20 passed in 0.21s.
-    - [ ] Milestone 2.4 — Phase review
-        - [ ] T-017 — Review the six inventories together
+    - [x] Milestone 2.4 — Phase review
+        - [x] T-017 — Review the six inventories together
             After T-011, T-014, and T-016 and closure of milestones 2.1–2.3, compare all six shortcuts on the combined phase build. Repeat the two-connection shell and application checks with attachments and local registrations. Record the [phase report](reports/phases/2/PHASE-REPORT.md) and handoff.
+            **Verification.** All six native inventories matched on two connections, including overloads, a local collation and an attachment. The two-handle shell probe saw a lazily registered PRAGMA module and aux only on the first handle. 21 passed in 0.23s.
 
 ## Phase 3 — Main-schema objects
 
