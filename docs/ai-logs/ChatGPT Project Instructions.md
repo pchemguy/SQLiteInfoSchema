@@ -1,6 +1,6 @@
 ---
 project: https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
-url: https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
+url: https://chatgpt.com/c/6b0d55a5-0768-83ea-b16b-d43c530d794c
 ---
 
 > [!IMPORTANT]
@@ -38,6 +38,10 @@ Use the GitHub connector for operations it supports. For other GitHub operations
 ```
 
 Keep the token value out of repository files and logs.
+
+### Versioning and releases
+
+Manage the project's versioning, choosing an appropriate initial version and increasing it to reflect delivered changes. After each implementation phase is completed, verified and integrated, create and publish a new GitHub release with the corresponding version tag and release notes.
 
 ### Project tools
 
