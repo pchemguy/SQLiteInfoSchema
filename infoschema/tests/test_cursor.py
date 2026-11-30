@@ -21,21 +21,22 @@ def test_interleaved_sql_scans(db):
     assert [r[0] for r in expected] == list(range(1, len(expected) + 1))
 
 
-@pytest.mark.parametrize("case", ["cursor"])
+@pytest.mark.parametrize("case", ["cursor", "faults"])
 def test_native_callbacks(case, tmp_path, build_root, sqlite_runtime):
     source = Path(__file__).with_name("native") / f"{case}.c"
     include = build_root / "include"
+    dispatcher = build_root / "build/tsrc"
     env = os.environ.copy()
     if sys.platform == "win32":
         exe = tmp_path / f"{case}.exe"
-        cmd = ["cl", "/nologo", f"/I{include}", str(source), f"/Fe:{exe}",
+        cmd = ["cl", "/nologo", f"/I{include}", f"/I{dispatcher}", str(source), f"/Fe:{exe}",
                str(build_root / "lib/import/sqlite3.lib")]
         env["PATH"] = str(build_root / "bin") + os.pathsep + env["PATH"]
     else:
         exe = tmp_path / case
         library, _ = sqlite_runtime
         cmd = [*shlex.split(env.get("CC", "cc")), "-std=c99", "-Wall", "-Wextra",
-               "-I", str(include), str(source), str(library),
+               "-I", str(include), "-I", str(dispatcher), str(source), str(library),
                f"-Wl,-rpath,{library.parent}", "-o", str(exe)]
     subprocess.run(cmd, cwd=tmp_path, check=True)
     subprocess.run([str(exe)], cwd=tmp_path, env=env, check=True)

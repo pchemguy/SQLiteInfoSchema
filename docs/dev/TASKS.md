@@ -29,8 +29,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-006 — Verify cursor restart and early close
             After T-004, exercise interleaved scans and restart of a single cursor. Verify the old statement is finalized before a replacement is prepared, row numbering starts again at one, closing one scan preserves the other, and finalizing the callers permits a normal connection close. Keep SQL checks with pytest and any necessary lifetime instrumentation under `infoschema/tests/native/`.
             **Verification.** A native probe observed the old backing statement gone at replacement prepare, the same cursor restarting at row 1, and zero live statements before sqlite3_close. Interleaved native and SQL scans continued independently after early close. 13 passed in 0.13s.
-        - [ ] T-007 — Exercise failure propagation and recovery
+        - [x] T-007 — Exercise failure propagation and recovery
             After T-004, use private test fixtures for a refused registration, failed allocation, and backing prepare and step errors. Check that the original result reaches the dispatcher or caller, including `SQLITE_NOMEM`, and that cleanup permits a subsequent healthy scan. Repair any faulty callback or initializer path in `src/infoschema.c`. Keep instrumentation out of the production interface.
+            **Verification.** Private fault injection returned SQLITE_BUSY through the generated dispatcher, SQLITE_NOMEM from both allocators, SQLITE_AUTH at backing prepare and SQLITE_IOERR on first and later backing steps. The SQL caller observed the codes, no prepared statements leaked, and a subsequent healthy scan and normal connection close succeeded. 14 passed in 0.26s.
         - [ ] T-008 — Review application function discovery
             After T-004, T-005, T-006, and T-007, review the application, cursor, and failure paths together. Rerun the shell example and pytest on the verified build. Own the milestone exit and its [report](reports/phases/1/1.2.md).
     - [ ] Milestone 1.3 — Phase review
