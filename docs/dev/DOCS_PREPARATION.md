@@ -44,6 +44,14 @@ The maintainer replied “OK” to the DOCS-005 review request on 30 November 20
 
 The [SPEC conformance review](SPEC-REVIEW-REPORT.md), blob `86ed7a1e6363b7497982fb720344f677dbab2333`, records a Ready technical result. Two findings were corrected and rechecked. All eleven native reference queries passed in three connection scenarios on SQLite 3.53.1. The decomposition acceptance is recorded in `4beb14bef204b6251e55d7adc4031a6b98325356`. GitHub readback confirmed [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4) closed as completed.
 
+The [DOCS-005 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/b3ed60c812b7042f2456751cfbbcb8e9fcfb73c9) was published and its branch, parent, tree, and three reviewed blobs were verified. GitHub readback confirmed [issue #5](https://github.com/pchemguy/SQLiteInfoSchema/issues/5#issuecomment-7278176100) closed as completed in the documentation milestone.
+
+## Delivery plan proposal
+
+The DOCS-006 [delivery plan](PLAN.md), Git blob `ffe7836ed96a9c02a7d29be8357b4096045ae806`, proposes four phases. The first delivers `funcs` in the custom shell and library. The second adds five connection and build inventories. The third adds four main-schema listings. The fourth delivers all sixteen `stats` measurements together. The plan assigns the first built-in build and registration check to the first working shortcut. It uses the accepted initializer and SQL contracts throughout.
+
+The [plan conformance review](PLAN-REVIEW-REPORT.md), Git blob `7e4d2afb655e8a23123fedbc311da1a93a478819`, records a Ready result for the strategy. Two findings were corrected and rechecked. The phase map covers all eleven reference queries, with two, three, two, and one delivery milestones respectively and a separate final review in each phase.
+
 ## Pending transitions
 
-Publish and verify this acceptance, then close [DOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) as completed and verify the issue state. The next human review covers the delivery strategy under [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6). Physical layout follows acceptance of that strategy.
+Present the published strategy and its review for the maintainer's decision. [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6) stays open and unchecked pending that decision. After acceptance, the next proposal covers the physical layout and a combined plan/layout review. The executable task list follows acceptance of the layout.
