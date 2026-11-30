@@ -38,6 +38,12 @@ The maintainer replied “ok” to the DOCS-004 review request on 30 November 20
 
 On SQLite 3.53.1, inspection confirmed untyped visible columns for the five PRAGMA shortcuts and TEXT declarations for the four schema projections. A native one-argument function matched `narg = 1` and did not match `narg = '1'`. Separate statements on one connection advanced independently, and closing one preserved the other's position. The native queries also preserved NULL autoindex SQL and integer/text result types. The SQLite callback declarations and column-value interface were checked against the proposed design. Extension behavior will be exercised during implementation.
 
+## Specification proposal
+
+The DOCS-005 proposal covers [SPEC.md](SPEC.md), blob `0a3f617c68818c3c446afdf9a2a36b6bacbc7654`, and its [shortcut reference queries](spec/shortcuts.md), blob `83e857e632a82f9fcf12b15591ec9df563cbeb95`. The root owns the SQL, lifecycle, and error guarantees and end-to-end acceptance. The linked reference owns the eleven exact query projections and the sixteen ordered statistics. The accepted model and API design remain in [DECOMPOSITION.md](DECOMPOSITION.md).
+
+The [SPEC conformance review](SPEC-REVIEW-REPORT.md), blob `86ed7a1e6363b7497982fb720344f677dbab2333`, records a Ready technical result. Two findings were corrected and rechecked. All eleven native reference queries passed in three connection scenarios on SQLite 3.53.1. The proposal awaits the maintainer's decision.
+
 ## Pending transitions
 
-Architecture acceptance was published in `c232456306e9208a7cb25eaf4786fd7304cecd00`, and [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3) closed as completed. After publishing and verifying the decomposition acceptance, close and read back [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4). The next human checkpoint is the [DOCS-005 specification](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) with its conformance review.
+The decomposition acceptance was published in `4beb14bef204b6251e55d7adc4031a6b98325356`. GitHub readback confirmed [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4) closed as completed. Present the specification, query reference, and review evidence for human review. [DOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) stays open and unchecked until acceptance. Delivery planning follows that checkpoint.
