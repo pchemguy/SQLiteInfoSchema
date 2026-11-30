@@ -32,6 +32,8 @@ typedef struct {
 
 #define INFOSCHEMA_VIEWS "type='view'"
 
+#define INFOSCHEMA_INDEXES "type='index'"
+
 static const InfoschemaDef infoschemaDefs[] = {
     {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
@@ -54,6 +56,9 @@ static const InfoschemaDef infoschemaDefs[] = {
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
     {"views", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_VIEWS " ORDER BY name"},
+    {"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
+     "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
+     " ORDER BY tbl_name,name"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,

@@ -42,3 +42,13 @@ def test_table_scan_positions(catalog):
     assert second.fetchall() == expected[1:]
     second.close()
     assert rows(catalog, sql) == expected
+
+
+def test_explicit_and_automatic_indexes(catalog):
+    assert declarations(catalog, "indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
+    listed = compare(catalog, "indexes")
+    assert listed == [
+        ("idx_widget_code", "widget", "CREATE INDEX idx_widget_code ON widget(code)"),
+        ("sqlite_autoindex_widget_1", "widget", None),
+    ]
+    assert rows(catalog, "SELECT typeof(sql) FROM indexes WHERE sql IS NULL") == [("null",)]
