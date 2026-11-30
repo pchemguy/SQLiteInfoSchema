@@ -10,8 +10,9 @@ The maintainer requested development of the project with human document reviews.
 | Maintainer clarification | Build the extension into custom SQLite. Standalone loadable extension delivery is outside the project scope. |
 | Maintainer clarification | Use the existing C entry points. All SQL object registration calls belong inside `infoschemaInit(sqlite3 *db)`. The built-in entry point `sqlite3InfoschemaInit` delegates to it. |
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
+| Maintainer direction at layout approval | When pytest needs a Linux Python environment with custom SQLite, use the [SQLite-ICU-MinGW GCC and Conda protocol](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). Verify that the tested build includes this repository's Info Schema source. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, specification with its reference SQL, and delivery plan. Implementation range selection is pending.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, specification with its reference SQL, delivery plan, and repository layout. Implementation range selection is pending.
 
 ## DOCS-001 initialization
 
@@ -54,12 +55,12 @@ The [strategy review at acceptance](https://github.com/pchemguy/SQLiteInfoSchema
 
 The [DOCS-006 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/a3396b658ac9fd62e22ddbcf48d2434c11f2e20f) was published and its branch, parent, tree, plan, and strategy review were verified. GitHub readback confirmed [issue #6](https://github.com/pchemguy/SQLiteInfoSchema/issues/6#issuecomment-7278750691) closed as completed in the documentation milestone.
 
-## Repository layout proposal
+## Accepted repository layout
 
-The DOCS-007 [repository layout](layout.md), Git blob `e627e21cc9cd33df952593db8aa0dfbe4e8679f2`, assigns all implementation definitions and registrations to the existing C source, the project build selection to the root preset, and source staging to a root `sqlite_ext_infoschema.bat` hook. It places SQL and native test fixtures under the test directory already selected by `infoschema/pytest.ini`. The root [contributor guidance](../../AGENTS.md), blob `4b131cf001fef3dd6f312ab87f2901bf6dabfd53`, links to the governing documents and source and test entry points.
+The maintainer replied “OK” on 30 November 2026, accepting the DOCS-007 [repository layout](layout.md), Git blob `e627e21cc9cd33df952593db8aa0dfbe4e8679f2`, at [proposal commit 3debe52](https://github.com/pchemguy/SQLiteInfoSchema/commit/3debe520f1e9b211677f462f0817100b1ca6c281). The layout assigns implementation definitions and registrations to the existing C source, build selection to the root preset, and staging to a root `sqlite_ext_infoschema.bat` hook. It places SQL and native test fixtures under the directory selected by `infoschema/pytest.ini`. The [contributor guidance at approval](https://github.com/pchemguy/SQLiteInfoSchema/blob/3debe520f1e9b211677f462f0817100b1ca6c281/AGENTS.md), blob `4b131cf001fef3dd6f312ab87f2901bf6dabfd53`, links to the governing documents and entry points. The accompanying GCC/Conda direction supplies the setup protocol for the Linux verification route already in the plan and layout.
 
 The [combined plan and layout review](PLAN-REVIEW-REPORT.md), blob `bdb83ce21fe2e4f12371911c9298b5c5717f8111`, records a Ready result. Revision 2 resolves placement of host-side verification utilities and checks the layout against the accepted plan. The Tcl helpers generated the expected guarded dispatcher call from a disposable copy of the template. The review also checked build output ownership, pytest configuration, and local navigation.
 
 ## Pending transitions
 
-Present the published repository layout and combined review to the maintainer. [DOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/7) stays open and unchecked pending that decision. After layout acceptance, the next human review covers the executable task list. Implementation range selection follows the documentation checkpoints.
+Publish and verify this acceptance, then close [DOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/7) as completed and verify its state. The next human review covers the executable task list and its conformance review under [DOCS-008](https://github.com/pchemguy/SQLiteInfoSchema/issues/8).
