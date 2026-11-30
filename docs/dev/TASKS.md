@@ -74,7 +74,7 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 ## Phase 3 — Main-schema objects
 
-- [ ] Phase 3 — Main-schema objects
+- [x] Phase 3 — Main-schema objects
     - [x] Milestone 3.1 — Tables and views
         - [x] T-018 — List main tables with their stored DDL
             After T-017, add `tables` and its reusable table-selection predicate in `src/infoschema.c`. Check TEXT declarations, stored SQL, name order, and an empty main database. In the populated fixture include `sqliteXdemo` and exclude `sqlite_sequence`.
@@ -95,9 +95,10 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-023 — Verify catalog-read errors and recovery
             After T-021 and T-022, deny a backing catalog read and observe the error at the SQL caller. Restore access and compare a new scan with the main catalog. Verify all four listings on the populated fixture and add index and trigger examples to the README. Own the milestone exit and its [report](reports/phases/3/3.2.md).
             **Verification.** Denied main catalog reads in each of the four backing queries. Every SQL caller received SQLITE_AUTH, and a fresh scan after restoring access returned the original rows. 31 passed in 0.27s.
-    - [ ] Milestone 3.3 — Phase review
-        - [ ] T-024 — Review the ten detail listings together
+    - [x] Milestone 3.3 — Phase review
+        - [x] T-024 — Review the ten detail listings together
             After T-020 and T-023 and closure of milestones 3.1 and 3.2, compare all ten shortcuts with their reference queries. The four main listings must contain two tables, one view, two indexes, and one trigger in the specification fixture. Rerun earlier inventory checks with the same attachments. Record the [phase report](reports/phases/3/PHASE-REPORT.md) and handoff.
+            **Verification.** All ten shortcuts matched the reference SQL in both the built CLI and Conda Python. Main catalog counts were 2 tables, 1 view, 2 indexes and 1 trigger with temp and aux attached. 33 passed in 0.31s.
 
 ## Phase 4 — Database statistics
 
