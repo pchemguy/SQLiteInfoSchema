@@ -11,7 +11,7 @@ The maintainer requested development of the project with human document reviews.
 | Maintainer clarification | Use the existing C entry points. All SQL object registration calls belong inside `infoschemaInit(sqlite3 *db)`. The built-in entry point `sqlite3InfoschemaInit` delegates to it. |
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, and component decomposition. Implementation range selection is pending.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, and specification with its reference SQL. Implementation range selection is pending.
 
 ## DOCS-001 initialization
 
@@ -38,12 +38,12 @@ The maintainer replied “ok” to the DOCS-004 review request on 30 November 20
 
 On SQLite 3.53.1, inspection confirmed untyped visible columns for the five PRAGMA shortcuts and TEXT declarations for the four schema projections. A native one-argument function matched `narg = 1` and did not match `narg = '1'`. Separate statements on one connection advanced independently, and closing one preserved the other's position. The native queries also preserved NULL autoindex SQL and integer/text result types. The SQLite callback declarations and column-value interface were checked against the proposed design. Extension behavior will be exercised during implementation.
 
-## Specification proposal
+## Accepted specification and reference SQL
 
-The DOCS-005 proposal covers [SPEC.md](SPEC.md), blob `0a3f617c68818c3c446afdf9a2a36b6bacbc7654`, and its [shortcut reference queries](spec/shortcuts.md), blob `83e857e632a82f9fcf12b15591ec9df563cbeb95`. The root owns the SQL, lifecycle, and error guarantees and end-to-end acceptance. The linked reference owns the eleven exact query projections and the sixteen ordered statistics. The accepted model and API design remain in [DECOMPOSITION.md](DECOMPOSITION.md).
+The maintainer replied “OK” to the DOCS-005 review request on 30 November 2026, accepting [SPEC.md](SPEC.md), blob `0a3f617c68818c3c446afdf9a2a36b6bacbc7654`, and its [shortcut reference queries](spec/shortcuts.md), blob `83e857e632a82f9fcf12b15591ec9df563cbeb95`, as published in `7df2cfe81460d8f2c38ab7454ca2ba3b96da670f`. The root owns the SQL, lifecycle, and error guarantees and end-to-end acceptance. The linked reference owns the eleven query projections and the sixteen ordered statistics. [DECOMPOSITION.md](DECOMPOSITION.md) owns the accepted model and API design.
 
-The [SPEC conformance review](SPEC-REVIEW-REPORT.md), blob `86ed7a1e6363b7497982fb720344f677dbab2333`, records a Ready technical result. Two findings were corrected and rechecked. All eleven native reference queries passed in three connection scenarios on SQLite 3.53.1. The proposal awaits the maintainer's decision.
+The [SPEC conformance review](SPEC-REVIEW-REPORT.md), blob `86ed7a1e6363b7497982fb720344f677dbab2333`, records a Ready technical result. Two findings were corrected and rechecked. All eleven native reference queries passed in three connection scenarios on SQLite 3.53.1. The decomposition acceptance is recorded in `4beb14bef204b6251e55d7adc4031a6b98325356`. GitHub readback confirmed [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4) closed as completed.
 
 ## Pending transitions
 
-The decomposition acceptance was published in `4beb14bef204b6251e55d7adc4031a6b98325356`. GitHub readback confirmed [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4) closed as completed. Present the specification, query reference, and review evidence for human review. [DOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) stays open and unchecked until acceptance. Delivery planning follows that checkpoint.
+Publish and verify this acceptance, then close [DOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) as completed and verify the issue state. The next human review covers the delivery strategy under [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6). Physical layout follows acceptance of that strategy.
