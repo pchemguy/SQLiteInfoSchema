@@ -21,7 +21,7 @@ This single C source is the input to the amalgamation. Applications use SQLite's
 | [tool/patch_sqlite_misc_autoext.tcl](../../tool/patch_sqlite_misc_autoext.tcl) and [tool/bundle_extra_src.tcl](../../tool/bundle_extra_src.tcl) | Existing harness helpers generate the guarded dispatcher call and prepare the staged C source for amalgamation. They operate on build copies. |
 | `out/` (generated) | The staged `infoschema.c` and generated `misc_ext_init.c` belong in `out/build/tsrc/`. SQLite builds in `out/build/`. The driver collects the Windows shell and library as `out/bin/sqlite3.exe` and `out/bin/sqlite3.dll`, SQLite headers in `out/include/`, and link libraries under `out/lib/`. Edit the tracked source, hook, or generator when a generated file needs to change. |
 
-New development utilities go under `tools/` when needed. Document each utility's purpose, invocation, inputs, outputs, dependencies, and side effects there. This includes any reusable driver for verification on a host without MSVC. That check uses a disposable build directory and the same tracked C source, feature define, and generated dispatcher as the target build. The Info Schema hook belongs at the root because the MSVC driver discovers it by filename.
+New development utilities go under `tool/` when needed. Document each utility's purpose, invocation, inputs, outputs, dependencies, and side effects there. This includes any reusable driver for verification on a host without MSVC. That check uses a disposable build directory and the same tracked C source, feature define, and generated dispatcher as the target build. The Info Schema hook belongs at the root because the MSVC driver discovers it by filename.
 
 ## Tests and documentation
 

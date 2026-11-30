@@ -20,7 +20,7 @@ sqlite_msbuild_extra.bat
 out\bin\sqlite3.exe :memory:
 ```
 
-On Linux, build with the [GCC instructions](tools/README.md) and open `"$GCC_HARNESS/out/bin/sqlite3" :memory:`. A new connection to the custom build can query the registered functions immediately.
+On Linux, build with the [GCC instructions](tool/README.md) and open `"$GCC_HARNESS/out/bin/sqlite3" :memory:`. A new connection to the custom build can query the registered functions immediately.
 
 ```sql
 SELECT * FROM funcs;
@@ -111,4 +111,4 @@ with closing(sqlite3.connect(":memory:")) as db:
     print(db.execute("SELECT name, narg FROM funcs WHERE name = 'abs'").fetchall())
 ```
 
-The [GCC/Conda setup and pytest commands](tools/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for all eleven tables. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.
+The [GCC/Conda setup and pytest commands](tool/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for all eleven tables. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.

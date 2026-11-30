@@ -6,7 +6,7 @@ From the Info Schema repository root, set `GCC_HARNESS` to the absolute path of 
 
 ```bash
 export INFOSCHEMA_ROOT="$PWD"
-cp tools/sqlite_ext_infoschema.sh "$GCC_HARNESS/"
+cp tool/sqlite_ext_infoschema.sh "$GCC_HARNESS/"
 USE_EXTRAS=1 SQLITE_ENABLE_PBLOB=0 "$GCC_HARNESS/sqlite_build.sh" --preset bare
 ```
 
@@ -18,7 +18,7 @@ From the Info Schema repository root, prepare the same local hook as above. The 
 
 ```bash
 export INFOSCHEMA_ROOT="$PWD"
-cp tools/sqlite_ext_infoschema.sh "$GCC_HARNESS/"
+cp tool/sqlite_ext_infoschema.sh "$GCC_HARNESS/"
 USE_EXTRAS=1 SQLITE_ENABLE_PBLOB=0 "$GCC_HARNESS/sqlite_build_conda.sh" --preset bare
 "$GCC_HARNESS/out/conda/bin/python" -m pytest -c infoschema/pytest.ini infoschema/tests
 ```
