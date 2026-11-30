@@ -191,9 +191,17 @@ static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
 }
 
 static const sqlite3_module infoschemaModule = {
-    1, 0, infoschemaConnect, infoschemaBestIndex, infoschemaDisconnect, 0,
-    infoschemaOpen, infoschemaClose, infoschemaFilter, infoschemaNext,
-    infoschemaEof, infoschemaColumn, infoschemaRowid
+    .iVersion = 1,
+    .xConnect = infoschemaConnect,
+    .xBestIndex = infoschemaBestIndex,
+    .xDisconnect = infoschemaDisconnect,
+    .xOpen = infoschemaOpen,
+    .xClose = infoschemaClose,
+    .xFilter = infoschemaFilter,
+    .xNext = infoschemaNext,
+    .xEof = infoschemaEof,
+    .xColumn = infoschemaColumn,
+    .xRowid = infoschemaRowid
 };
 
 /* Register each definition on this connection and preserve the first failure. */

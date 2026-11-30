@@ -7,7 +7,7 @@ urls:
 
 # SQLite Info Schema Extension
 
-This project is developing a built-in SQLite extension that exposes reflection queries through short virtual table names such as `funcs` and `tables`. The [project brief](docs/dev/PROJECT.md) describes the SQL shortcuts and their registration in the custom SQLite build.
+The custom SQLite build registers eleven read-only virtual tables on every connection. They expose function and module registrations, database settings, and main-schema objects through short names such as `funcs`, `stats`, and `tables`.
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
 
@@ -98,3 +98,17 @@ SELECT name, value FROM stats WHERE name IN ('journal_mode', 'function_count', '
 ```
 
 `function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
+
+## Python
+
+Use the Python environment linked to the custom library. A fresh application connection has the same shortcuts as the shell.
+
+```python
+from contextlib import closing
+import sqlite3
+
+with closing(sqlite3.connect(":memory:")) as db:
+    print(db.execute("SELECT name, narg FROM funcs WHERE name = 'abs'").fetchall())
+```
+
+The [GCC/Conda setup and pytest commands](tools/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for all eleven tables. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.
