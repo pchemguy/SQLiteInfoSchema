@@ -1,3 +1,7 @@
+import sqlite3
+
+import pytest
+
 from contracts import compare, declarations, rows
 
 
@@ -62,3 +66,25 @@ def test_main_trigger_and_index_scope(catalog):
     for name in ("indexes", "triggers"):
         listed = compare(catalog, name)
         assert "temp_code" not in repr(listed) and "aux_code" not in repr(listed)
+
+
+@pytest.mark.parametrize("name", ["tables", "views", "indexes", "triggers"])
+def test_denied_catalog_read_and_recovery(catalog, name):
+    expected = compare(catalog, name)
+    denied = []
+
+    def authorizer(action, table, column, schema, source):
+        if action == sqlite3.SQLITE_READ and schema == "main" and table in {"sqlite_schema", "sqlite_master"}:
+            denied.append(column)
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    catalog.set_authorizer(authorizer)
+    try:
+        with pytest.raises(sqlite3.DatabaseError) as error:
+            rows(catalog, f"SELECT * FROM {name}")
+        assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+        assert denied
+    finally:
+        catalog.set_authorizer(None)
+    assert compare(catalog, name) == expected

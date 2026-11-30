@@ -85,15 +85,16 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-020 — Check catalog row IDs and independent scans
             After T-018 and T-019, verify a self-join on `tables.rowid`, interleave scans and close one early. In the two-table fixture, filtering for `widget` must retain row ID 2. Document an example showing which schema is inspected. Own the milestone exit and its [report](reports/phases/3/3.1.md).
             **Verification.** The two-table fixture retained row ID 2 for widget under filtering. A rowid self-join matched once per table and an interleaved scan continued after its peer closed. 25 passed in 0.30s.
-    - [ ] Milestone 3.2 — Indexes and triggers
+    - [x] Milestone 3.2 — Indexes and triggers
         - [x] T-021 — List explicit and automatic main indexes
             After T-020, add `indexes` and the reusable main-index predicate. Check `name`, `tbl_name`, and `sql` in table/name order. Cover an explicit index with creation SQL and a catalogued constraint index with SQL NULL.
             **Verification.** Indexes matched main.sqlite_schema in table/name order, including the explicit definition and an automatic constraint index with SQL NULL. Verified all three TEXT declarations. 26 passed in 0.24s.
         - [x] T-022 — List the main database's trigger definitions
             After T-021, add `triggers` and the shared main-trigger predicate. Check TEXT declarations, name order, and actual stored trigger DDL. Add same-named objects in other schemas and confirm neither index nor trigger rows leak into the main listings.
             **Verification.** The trigger listing returned the main trigger's exact stored SQL with two TEXT columns. Same-named temp and aux triggers and indexes stayed outside both listings. 27 passed in 0.26s.
-        - [ ] T-023 — Verify catalog-read errors and recovery
+        - [x] T-023 — Verify catalog-read errors and recovery
             After T-021 and T-022, deny a backing catalog read and observe the error at the SQL caller. Restore access and compare a new scan with the main catalog. Verify all four listings on the populated fixture and add index and trigger examples to the README. Own the milestone exit and its [report](reports/phases/3/3.2.md).
+            **Verification.** Denied main catalog reads in each of the four backing queries. Every SQL caller received SQLITE_AUTH, and a fresh scan after restoring access returned the original rows. 31 passed in 0.27s.
     - [ ] Milestone 3.3 — Phase review
         - [ ] T-024 — Review the ten detail listings together
             After T-020 and T-023 and closure of milestones 3.1 and 3.2, compare all ten shortcuts with their reference queries. The four main listings must contain two tables, one view, two indexes, and one trigger in the specification fixture. Rerun earlier inventory checks with the same attachments. Record the [phase report](reports/phases/3/PHASE-REPORT.md) and handoff.
