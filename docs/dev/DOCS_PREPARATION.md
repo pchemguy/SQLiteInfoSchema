@@ -50,8 +50,16 @@ The [DOCS-005 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/b3
 
 On 30 November 2026 the maintainer replied “OK” to the DOCS-006 review request, accepting the [delivery plan](PLAN.md), Git blob `ffe7836ed96a9c02a7d29be8357b4096045ae806`, at [proposal commit 35b6c41](https://github.com/pchemguy/SQLiteInfoSchema/commit/35b6c41fa691a8fbe842362d4394a4c64886ec4a). The first phase delivers `funcs` in the custom shell and library. The second adds five connection and build inventories. The third adds four main-schema listings. The fourth delivers all sixteen `stats` measurements together. The plan assigns the first built-in build and registration check to the first working shortcut. It uses the accepted initializer and SQL contracts throughout.
 
-The [plan conformance review](PLAN-REVIEW-REPORT.md), Git blob `7e4d2afb655e8a23123fedbc311da1a93a478819`, records a Ready result for the strategy. Two findings were corrected and rechecked. The phase map covers all eleven reference queries, with two, three, two, and one delivery milestones respectively and a separate final review in each phase.
+The [strategy review at acceptance](https://github.com/pchemguy/SQLiteInfoSchema/blob/a3396b658ac9fd62e22ddbcf48d2434c11f2e20f/docs/dev/PLAN-REVIEW-REPORT.md), Git blob `7e4d2afb655e8a23123fedbc311da1a93a478819`, records a Ready result for the strategy. Two findings were corrected and rechecked. The phase map covers all eleven reference queries, with two, three, two, and one delivery milestones respectively and a separate final review in each phase.
+
+The [DOCS-006 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/a3396b658ac9fd62e22ddbcf48d2434c11f2e20f) was published and its branch, parent, tree, plan, and strategy review were verified. GitHub readback confirmed [issue #6](https://github.com/pchemguy/SQLiteInfoSchema/issues/6#issuecomment-7278750691) closed as completed in the documentation milestone.
+
+## Repository layout proposal
+
+The DOCS-007 [repository layout](layout.md), Git blob `e627e21cc9cd33df952593db8aa0dfbe4e8679f2`, assigns all implementation definitions and registrations to the existing C source, the project build selection to the root preset, and source staging to a root `sqlite_ext_infoschema.bat` hook. It places SQL and native test fixtures under the test directory already selected by `infoschema/pytest.ini`. The root [contributor guidance](../../AGENTS.md), blob `4b131cf001fef3dd6f312ab87f2901bf6dabfd53`, links to the governing documents and source and test entry points.
+
+The [combined plan and layout review](PLAN-REVIEW-REPORT.md), blob `bdb83ce21fe2e4f12371911c9298b5c5717f8111`, records a Ready result. Revision 2 resolves placement of host-side verification utilities and checks the layout against the accepted plan. The Tcl helpers generated the expected guarded dispatcher call from a disposable copy of the template. The review also checked build output ownership, pytest configuration, and local navigation.
 
 ## Pending transitions
 
-Publish and verify this acceptance, then close [DOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/6) as completed and verify its state. The next human review covers the physical layout and the combined plan/layout assessment under [DOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/7). The executable task list follows acceptance of the layout.
+Present the published repository layout and combined review to the maintainer. [DOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/7) stays open and unchecked pending that decision. After layout acceptance, the next human review covers the executable task list. Implementation range selection follows the documentation checkpoints.
