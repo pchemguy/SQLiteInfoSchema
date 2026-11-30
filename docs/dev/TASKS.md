@@ -43,12 +43,13 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ## Phase 2 — Connection and build inventories
 
 - [ ] Phase 2 — Connection and build inventories
-    - [ ] Milestone 2.1 — Open databases
+    - [x] Milestone 2.1 — Open databases
         - [x] T-010 — Expose the current connection's database list
             After T-009, add the `databases` definition in `src/infoschema.c`. Use the existing registration and scan path. Compare `seq`, `name`, and `file`, their declarations, and native row order against `pragma_database_list` on the same handle.
             **Verification.** Added the databases shortcut and checked its three untyped columns, file values and native order. 15 passed in 0.29s.
-        - [ ] T-011 — Verify temporary and attached database visibility
+        - [x] T-011 — Verify temporary and attached database visibility
             After T-010, create a temporary table, attach a database, and detach it on one of two connections. Compare each new scan with its native list and check that the other handle keeps its own inventory. Add the attachment example to the README. Own the milestone exit and its [report](reports/phases/2/2.1.md).
+            **Verification.** The temporary and attached databases appeared only on the modified connection. Detaching removed aux from its next scan and both handles matched their native lists. 16 passed in 0.21s.
     - [ ] Milestone 2.2 — Collations, modules, and PRAGMAs
         - [ ] T-012 — Expose collation and PRAGMA inventories
             After T-011, add `colls` and `pragmas` definitions and their SQL tests. Verify native untyped columns and the specified ordering. Register a collation on one connection and confirm it is visible only there.

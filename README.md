@@ -33,3 +33,13 @@ Both queries return `name`, `builtin`, `type`, `enc`, `narg`, and `flags`. Overl
 SELECT sqlite_compileoption_used('EXTRA_AUTOEXT') AS dispatcher;
 SELECT name FROM pragma_module_list WHERE name = 'funcs';
 ```
+
+## Databases on this connection
+
+```sql
+ATTACH ':memory:' AS aux;
+SELECT seq, name, file FROM databases;
+DETACH aux;
+```
+
+The list follows native attachment order. Creating a temporary table also makes the connection's `temp` database visible.
