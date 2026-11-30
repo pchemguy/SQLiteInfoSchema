@@ -6,7 +6,7 @@ The SQLite Info Schema Extension is in main documentation preparation. GitHub mi
 
 ## Scope and sources
 
-[DOCS_PREPARATION.md](DOCS_PREPARATION.md) records the twelve requested shortcuts, the built-in-only delivery decision, and the requirement to make every object registration call in `infoschemaInit`. [DOCS_TASKS.md](DOCS_TASKS.md) tracks preparation. The repository supplies [SDD Manager](../../.agents/plugins/sdd-manager/PLUGIN.md). The maintainer requests verified GitHub phase labels, milestones, and task issues before implementation of each eligible phase.
+[DOCS_PREPARATION.md](DOCS_PREPARATION.md) records the eleven requested shortcuts, the built-in-only delivery decision, and the requirement to make every object registration call in `infoschemaInit`. [DOCS_TASKS.md](DOCS_TASKS.md) tracks preparation. The repository supplies [SDD Manager](../../.agents/plugins/sdd-manager/PLUGIN.md). The maintainer requests verified GitHub phase labels, milestones, and task issues before implementation of each eligible phase.
 
 The working branch is `design-docs/main`. Its parent and eventual integration target are `main`. The branch point is `9262eb89d053f03e5b1cdeb52406236b7d76370f`. The separate `design-docs/ai-logs` branch is for manual conversation records.
 
