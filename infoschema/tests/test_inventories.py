@@ -41,3 +41,14 @@ def test_real_compile_options(db):
     expected = sorted((text.partition("=")[0], text.partition("=")[2]) for text in raw)
     assert compare(db, "comps") == expected
     assert db.execute("SELECT DISTINCT typeof(name),typeof(value) FROM comps").fetchall() == [("text", "text")]
+
+
+def test_compile_option_suffixes(db):
+    # Supply controlled raw input to the actual backing statement on this handle.
+    db.execute("CREATE TEMP TABLE pragma_compile_options(compile_options TEXT)")
+    db.executemany("INSERT INTO pragma_compile_options VALUES(?)", [
+        ("FLAG",), ("EMPTY=",), ("OPT=a=b",), ('QUOTED="a=b"',), ("MULTI===x",),
+    ])
+    assert db.execute("SELECT * FROM comps").fetchall() == [
+        ("EMPTY", ""), ("FLAG", ""), ("MULTI", "==x"), ("OPT", "a=b"), ("QUOTED", '"a=b"'),
+    ]

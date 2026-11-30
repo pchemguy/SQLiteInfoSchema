@@ -60,12 +60,13 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-014 — Verify that registration stops at the first failure
             After T-012 and T-013, extend the private registration fixture to succeed on an initial call, fail on an interior call, and observe that later calls are skipped. Verify the same SQLite code reaches the dispatcher. Recheck the five genuine registrations on a healthy new handle and document the registry examples. Own the milestone exit and its [report](reports/phases/2/2.2.md).
             **Verification.** The generated dispatcher stopped on registration call two with SQLITE_BUSY and made no third call. The healthy path registered every current definition, and the fresh CLI inventory contained all five shortcuts. 18 passed in 0.22s.
-    - [ ] Milestone 2.3 — Compile options
+    - [x] Milestone 2.3 — Compile options
         - [x] T-015 — Expose compile-option names and values
             After T-014, implement `comps` as a fixed definition with two untyped columns. Compare every option in the running build with its raw native entry. Check name ordering, text values, and splitting at the first equals sign.
             **Verification.** All raw PRAGMA compile_options entries matched the comps names and text suffixes in name order, including bare flags, and both columns were untyped. 19 passed in 0.21s.
-        - [ ] T-016 — Verify option values the current build may omit
+        - [x] T-016 — Verify option values the current build may omit
             After T-015, exercise the delivered splitting expression with controlled bare flags, empty suffixes, embedded quotes, and additional equals signs. Assert the exact name/value pairs and document a real compile-option example. Own the milestone exit and its [report](reports/phases/2/2.3.md).
+            **Verification.** Ran the delivered query against controlled bare, empty, quoted and repeated-equals inputs. Every complete suffix matched. The README query returned EXTRA_AUTOEXT and THREADSAFE. 20 passed in 0.21s.
     - [ ] Milestone 2.4 — Phase review
         - [ ] T-017 — Review the six inventories together
             After T-011, T-014, and T-016 and closure of milestones 2.1–2.3, compare all six shortcuts on the combined phase build. Repeat the two-connection shell and application checks with attachments and local registrations. Record the [phase report](reports/phases/2/PHASE-REPORT.md) and handoff.

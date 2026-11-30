@@ -53,3 +53,11 @@ SELECT name FROM pragmas WHERE name LIKE 'table%';
 ```
 
 `colls` includes collations registered on the querying handle. `mods` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
+
+## Compile options
+
+```sql
+SELECT name, value FROM comps WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
+```
+
+A flag such as `EXTRA_AUTOEXT` has an empty text value. A setting such as `THREADSAFE=1` becomes `('THREADSAFE', '1')`. The first equals sign separates the name from the complete suffix.
