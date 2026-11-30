@@ -42,12 +42,13 @@ def get_loaded_dll_path(name: str) -> Path | None:
         size *= 2
 
 
-# Ensure Python's SQLite extension has been imported and initialized.
-import sqlite3
+if __name__ == "__main__":
+    # Ensure Python's SQLite extension has been imported and initialized.
+    import sqlite3
 
-path = get_loaded_dll_path("sqlite3.dll")
+    path = get_loaded_dll_path("sqlite3.dll")
 
-if path is None:
-    print("No separately loaded sqlite3.dll was found.")
-else:
-    print(path)
+    if path is None:
+        print("No separately loaded sqlite3.dll was found.")
+    else:
+        print(path)

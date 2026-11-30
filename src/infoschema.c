@@ -1,47 +1,173 @@
 /*
-** infoschema.c
-**
-** SQLite extension providing:
-**
+** Read-only, eponymous virtual tables for SQLite's reflection queries.
 */
-
 #ifndef SQLITE_CORE
 # include "sqlite3ext.h"
   SQLITE_EXTENSION_INIT1
 #else
 # include "sqlite3.h"
 #endif
+#include <string.h>
 
-/*
-** Register the extension's SQL function and virtual tables.
-*/
-static int infoschemaInit(sqlite3 *db) {
-    static const int flags = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
-    int rc = SQLITE_OK;
+typedef struct {
+    const char *zName;
+    const char *zDecl;
+    const char *zSql;
+} InfoschemaDef;
 
-    return rc;
+typedef struct {
+    sqlite3_vtab base;
+    sqlite3 *db;
+    const InfoschemaDef *def;
+} InfoschemaVtab;
+
+typedef struct {
+    sqlite3_vtab_cursor base;
+    sqlite3_stmt *stmt;
+    sqlite3_int64 rowid;
+    int eof;
+} InfoschemaCursor;
+
+static const InfoschemaDef infoschemaDefs[] = {
+    {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
+     "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
+     "ORDER BY builtin,name,narg"},
+};
+
+static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
+                             const char *const *argv, sqlite3_vtab **out,
+                             char **err) {
+    const InfoschemaDef *def = (const InfoschemaDef *)aux;
+    InfoschemaVtab *tab;
+    int rc;
+    (void)argc;
+    (void)argv;
+    (void)err;
+    *out = 0;
+    tab = sqlite3_malloc64(sizeof(*tab));
+    if (!tab) return SQLITE_NOMEM;
+    memset(tab, 0, sizeof(*tab));
+    rc = sqlite3_declare_vtab(db, def->zDecl);
+    if (rc != SQLITE_OK) {
+        sqlite3_free(tab);
+        return rc;
+    }
+    tab->db = db;
+    tab->def = def;
+    *out = &tab->base;
+    return SQLITE_OK;
 }
 
+static int infoschemaDisconnect(sqlite3_vtab *tab) {
+    sqlite3_free(tab);
+    return SQLITE_OK;
+}
+
+static int infoschemaBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
+    (void)tab;
+    plan->idxNum = 0;
+    return SQLITE_OK;
+}
+
+static int infoschemaOpen(sqlite3_vtab *tab, sqlite3_vtab_cursor **out) {
+    InfoschemaCursor *cur = sqlite3_malloc64(sizeof(*cur));
+    *out = 0;
+    if (!cur) return SQLITE_NOMEM;
+    memset(cur, 0, sizeof(*cur));
+    cur->base.pVtab = tab;
+    cur->eof = 1;
+    *out = &cur->base;
+    return SQLITE_OK;
+}
+
+static void infoschemaReset(InfoschemaCursor *cur) {
+    sqlite3_finalize(cur->stmt);
+    cur->stmt = 0;
+    cur->rowid = 0;
+    cur->eof = 1;
+}
+
+static int infoschemaClose(sqlite3_vtab_cursor *cursor) {
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    infoschemaReset(cur);
+    sqlite3_free(cur);
+    return SQLITE_OK;
+}
+
+static int infoschemaNext(sqlite3_vtab_cursor *cursor) {
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    int rc = sqlite3_step(cur->stmt);
+    if (rc == SQLITE_ROW) {
+        ++cur->rowid;
+        cur->eof = 0;
+        return SQLITE_OK;
+    }
+    infoschemaReset(cur);
+    return rc == SQLITE_DONE ? SQLITE_OK : rc;
+}
+
+static int infoschemaFilter(sqlite3_vtab_cursor *cursor, int idxNum,
+                            const char *idxStr, int argc, sqlite3_value **argv) {
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
+    int rc;
+    (void)idxNum;
+    (void)idxStr;
+    (void)argc;
+    (void)argv;
+    infoschemaReset(cur);
+    rc = sqlite3_prepare_v2(tab->db, tab->def->zSql, -1, &cur->stmt, 0);
+    if (rc != SQLITE_OK) {
+        infoschemaReset(cur);
+        return rc;
+    }
+    return infoschemaNext(cursor);
+}
+
+static int infoschemaEof(sqlite3_vtab_cursor *cursor) {
+    return ((InfoschemaCursor *)cursor)->eof;
+}
+
+static int infoschemaColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
+                            int col) {
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    sqlite3_result_value(ctx, sqlite3_column_value(cur->stmt, col));
+    return SQLITE_OK;
+}
+
+static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
+    *rowid = ((InfoschemaCursor *)cursor)->rowid;
+    return SQLITE_OK;
+}
+
+static const sqlite3_module infoschemaModule = {
+    1, 0, infoschemaConnect, infoschemaBestIndex, infoschemaDisconnect, 0,
+    infoschemaOpen, infoschemaClose, infoschemaFilter, infoschemaNext,
+    infoschemaEof, infoschemaColumn, infoschemaRowid
+};
+
+/* Register each definition on this connection and preserve the first failure. */
+static int infoschemaInit(sqlite3 *db) {
+    size_t i;
+    for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
+        const InfoschemaDef *def = &infoschemaDefs[i];
+        int rc = sqlite3_create_module(db, def->zName, &infoschemaModule, (void *)def);
+        if (rc != SQLITE_OK) return rc;
+    }
+    return SQLITE_OK;
+}
 
 #ifdef SQLITE_CORE
-
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db);
 }
-
 #else
-
 # if defined(_WIN32)
 __declspec(dllexport)
 # endif
-int sqlite3_infoschema_init(
-    sqlite3 *db,
-    char **pzErrMsg,
-    const sqlite3_api_routines *pApi
-) {
-    SQLITE_EXTENSION_INIT2(pApi);
-    (void)pzErrMsg;  /* Unused parameter */
+int sqlite3_infoschema_init(sqlite3 *db, char **err, const sqlite3_api_routines *api) {
+    SQLITE_EXTENSION_INIT2(api);
+    (void)err;
     return infoschemaInit(db);
 }
-
-#endif /* SQLITE_CORE */
+#endif

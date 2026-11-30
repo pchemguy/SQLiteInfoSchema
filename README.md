@@ -10,3 +10,26 @@ urls:
 This project is developing a built-in SQLite extension that exposes reflection queries through short virtual table names such as `funcs` and `tables`. The [project brief](docs/dev/PROJECT.md) describes the SQL shortcuts and their registration in the custom SQLite build.
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
+
+## Build and query
+
+On Windows, run the project preset from an initialized x64 or x86 MSVC Developer Command Prompt in the repository root. The build uses the root hook to compile `src\infoschema.c` into the amalgamation and places the shell and DLL in `out\bin`.
+
+```bat
+sqlite_msbuild_extra.bat
+out\bin\sqlite3.exe :memory:
+```
+
+On Linux, build with the [GCC instructions](tools/README.md) and open `"$GCC_HARNESS/out/bin/sqlite3" :memory:`. A new connection to the custom build can query the registered functions immediately.
+
+```sql
+SELECT * FROM funcs;
+SELECT * FROM pragma_function_list() ORDER BY builtin, name, narg;
+```
+
+Both queries return `name`, `builtin`, `type`, `enc`, `narg`, and `flags`. Overloads have individual rows. For a shorter result, try `SELECT name, narg FROM funcs WHERE name = 'abs';`.
+
+```sql
+SELECT sqlite_compileoption_used('EXTRA_AUTOEXT') AS dispatcher;
+SELECT name FROM pragma_module_list WHERE name = 'funcs';
+```

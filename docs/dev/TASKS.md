@@ -8,28 +8,37 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 ## Phase 1 — Function discovery
 
-- [ ] Phase 1 — Function discovery
-    - [ ] Milestone 1.1 — Built-in function listing
-        - [ ] T-001 — Stage the local extension in the custom build
+- [x] Phase 1 — Function discovery
+    - [x] Milestone 1.1 — Built-in function listing
+        - [x] T-001 — Stage the local extension in the custom build
             Use the root MSVC preset and `sqlite_ext_infoschema.bat` hook to stage [src/infoschema.c](../../src/infoschema.c). Check the feature define, generated dispatcher call, shell, and library together. On a GCC verification host, use a disposable harness checkout with a local-source hook. Record the build invocation and SQLite source ID. Document any reusable project helper in `tools/`.
-        - [ ] T-002 — Make the function list queryable on a fresh connection
+            **Verification.** Built the local source with the GCC bare preset, USE_EXTRAS=1 and SQLITE_ENABLE_PBLOB=0. The generated dispatcher guards sqlite3InfoschemaInit(db) with SQLITE_ENABLE_INFOSCHEMA. Both the fresh CLI and a new libsqlite3 connection reported EXTRA_AUTOEXT and source ef847c8d80ea58f86774b432f78a0bcd4a322a72555526876a3cf07d0019c6dd (SQLite 3.55.0).
+        - [x] T-002 — Make the function list queryable on a fresh connection
             After T-001, implement the immutable `funcs` definition, shared `sqlite3_module`, connected table, and cursor in `src/infoschema.c`. Declare the six untyped columns, leave `xCreate` and `xUpdate` unset, and register the working definition inside `infoschemaInit`. Return its result through the existing dispatcher entry point. A fresh shell connection must return the native six-column projection. Exercise one-based row IDs, a full scan, an outer filter, and early finalization. Each cursor owns its backing statement and forwards SQLite values with their storage classes.
-        - [ ] T-003 — Verify and document the first shell example
+            **Verification.** Fresh CLI scans returned all 263 native six-column rows with matching multiplicities and key order. The scan range was 1..263, filtering found the one-argument abs function, and LIMIT finalized after two rows.
+        - [x] T-003 — Verify and document the first shell example
             After T-001 and T-002, add the build, fresh-shell invocation, and short and long function queries to the root README. Check every row against the native list, allowing ties on the specified keys and retaining their multiplicities. Confirm the module is registered and adds no stored schema objects. Record the working example for the maintainer's assessment. Own the milestone exit and its [report](reports/phases/1/1.1.md).
-    - [ ] Milestone 1.2 — Function discovery in applications
-        - [ ] T-004 — Connect pytest to the built SQLite library
+            **Verification.** Ran both README function queries in a single fresh shell. All 263 rows matched by multiplicity, the specified sort keys were ordered, funcs appeared in the registry, and main and temp contained zero matching objects.
+    - [x] Milestone 1.2 — Function discovery in applications
+        - [x] T-004 — Connect pytest to the built SQLite library
             After T-003, establish the application connection fixture in `infoschema/tests/` and document how to run it. On Linux, reuse an environment verified against the current build or follow the [GCC/Conda setup](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). In a disposable GCC harness, add a `sqlite_ext_*.sh` hook that passes this checkout's absolute `src/infoschema.c` path and the macro `INFOSCHEMA` to `add_source`. In that prepared harness, `./sqlite_build_conda.sh --preset full` enables project hooks and installs the build in the selected output root. The wrapper checks the mapped library in a fresh prefix Python and compares it byte for byte with the build. From the Info Schema repository root, invoke that environment's Python by absolute path with `-m pytest -c infoschema/pytest.ini infoschema/tests`. On Windows use the project Python environment and verify the loaded custom DLL. In either case, record the interpreter, loaded library, and source ID, then require `SELECT * FROM funcs` to work on a fresh application connection.
-        - [ ] T-005 — Check the SQL interface on two application connections
+            **Verification.** The upstream GCC/Conda wrapper built the Info Schema preset and verified the installed library byte for byte. Python 3.14.10 at out/conda/bin/python mapped out/conda/lib/libsqlite3.so.3.54.1, reporting SQLite 3.55.0, source ef847c8d80ea58f86774b432f78a0bcd4a322a72555526876a3cf07d0019c6dd. The fresh Python connection passed the funcs probe.
+        - [x] T-005 — Check the SQL interface on two application connections
             After T-004, add pytest cases for two arities of one function registered on just one handle. Compare declarations, rows, multiplicities, and filter, join, aggregate, limit, and explicit sort results. Distinguish `narg = 1` from `narg = '1'`. Exercise rejected arguments, inserts, updates, deletes, and explicit module creation. Check that failed operations preserve both data and schema and that a stored object named `funcs` resolves normally.
-        - [ ] T-006 — Verify cursor restart and early close
+            **Verification.** Compared function registrations on two handles, including two local arities, all six declarations, row multiplicities and runtime affinities. Aggregation, join, sorting, LIMIT, five rejected operations and stored-name shadowing passed. 11 passed in 0.05s.
+        - [x] T-006 — Verify cursor restart and early close
             After T-004, exercise interleaved scans and restart of a single cursor. Verify the old statement is finalized before a replacement is prepared, row numbering starts again at one, closing one scan preserves the other, and finalizing the callers permits a normal connection close. Keep SQL checks with pytest and any necessary lifetime instrumentation under `infoschema/tests/native/`.
-        - [ ] T-007 — Exercise failure propagation and recovery
+            **Verification.** A native probe observed the old backing statement gone at replacement prepare, the same cursor restarting at row 1, and zero live statements before sqlite3_close. Interleaved native and SQL scans continued independently after early close. 13 passed in 0.13s.
+        - [x] T-007 — Exercise failure propagation and recovery
             After T-004, use private test fixtures for a refused registration, failed allocation, and backing prepare and step errors. Check that the original result reaches the dispatcher or caller, including `SQLITE_NOMEM`, and that cleanup permits a subsequent healthy scan. Repair any faulty callback or initializer path in `src/infoschema.c`. Keep instrumentation out of the production interface.
-        - [ ] T-008 — Review application function discovery
+            **Verification.** Private fault injection returned SQLITE_BUSY through the generated dispatcher, SQLITE_NOMEM from both allocators, SQLITE_AUTH at backing prepare and SQLITE_IOERR on first and later backing steps. The SQL caller observed the codes, no prepared statements leaked, and a subsequent healthy scan and normal connection close succeeded. 14 passed in 0.26s.
+        - [x] T-008 — Review application function discovery
             After T-004, T-005, T-006, and T-007, review the application, cursor, and failure paths together. Rerun the shell example and pytest on the verified build. Own the milestone exit and its [report](reports/phases/1/1.2.md).
-    - [ ] Milestone 1.3 — Phase review
-        - [ ] T-009 — Review the function discovery build
+            **Verification.** Reran the verified Conda suite (14 passed) and the fresh CLI comparison (263 rows). SQL access, native cursor ownership, failure codes, and post-error recovery passed together.
+    - [x] Milestone 1.3 — Phase review
+        - [x] T-009 — Review the function discovery build
             After T-003 and T-008 and closure of milestones 1.1 and 1.2, verify immediate access on two fresh connections, schema integrity, cleanup, and the README examples in the combined phase build. Record the [phase report](reports/phases/1/PHASE-REPORT.md) and handoff.
+            **Verification.** Two fresh application handles and two separate shell sessions exposed funcs without setup. The combined build passed the 14 application/native tests, reference comparison, empty catalog and cleanup checks.
 
 ## Phase 2 — Connection and build inventories
 
