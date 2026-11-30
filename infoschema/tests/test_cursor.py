@@ -1,0 +1,41 @@
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+
+import pytest
+
+
+def test_interleaved_sql_scans(db):
+    query = "SELECT rowid,name,narg FROM funcs"
+    expected = db.execute(query).fetchall()
+    first = db.execute(query)
+    second = db.execute(query)
+    assert first.fetchmany(3) == expected[:3]
+    assert second.fetchone() == expected[0]
+    first.close()
+    assert second.fetchall() == expected[1:]
+    second.close()
+    assert db.execute(query).fetchone() == expected[0]
+    assert [r[0] for r in expected] == list(range(1, len(expected) + 1))
+
+
+@pytest.mark.parametrize("case", ["cursor"])
+def test_native_callbacks(case, tmp_path, build_root, sqlite_runtime):
+    source = Path(__file__).with_name("native") / f"{case}.c"
+    include = build_root / "include"
+    env = os.environ.copy()
+    if sys.platform == "win32":
+        exe = tmp_path / f"{case}.exe"
+        cmd = ["cl", "/nologo", f"/I{include}", str(source), f"/Fe:{exe}",
+               str(build_root / "lib/import/sqlite3.lib")]
+        env["PATH"] = str(build_root / "bin") + os.pathsep + env["PATH"]
+    else:
+        exe = tmp_path / case
+        library, _ = sqlite_runtime
+        cmd = [*shlex.split(env.get("CC", "cc")), "-std=c99", "-Wall", "-Wextra",
+               "-I", str(include), str(source), str(library),
+               f"-Wl,-rpath,{library.parent}", "-o", str(exe)]
+    subprocess.run(cmd, cwd=tmp_path, check=True)
+    subprocess.run([str(exe)], cwd=tmp_path, env=env, check=True)
