@@ -58,6 +58,13 @@ int main(void) {
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     refuse_call = 1;
     assert(testDispatcher(db) == SQLITE_BUSY && registrations == 1);
+    registrations = 0;
+    refuse_call = 2;
+    assert(testDispatcher(db) == SQLITE_BUSY && registrations == 2);
+    registrations = 0;
+    refuse_call = 0;
+    assert(testDispatcher(db) == SQLITE_OK);
+    assert(registrations == (int)(sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0])));
     deny_alloc = 1;
     assert(infoschemaConnect(db, (void *)&infoschemaDefs[0], 0, 0, &out, 0) == SQLITE_NOMEM);
     assert(out == 0);

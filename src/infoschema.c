@@ -32,6 +32,20 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
+    {"databases", "CREATE TABLE x(seq,name,file)",
+     "SELECT seq,name,file FROM pragma_database_list"},
+    {"colls", "CREATE TABLE x(seq,name)",
+     "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
+    {"pragmas", "CREATE TABLE x(name)",
+     "SELECT name FROM pragma_pragma_list ORDER BY name"},
+    {"mods", "CREATE TABLE x(name)",
+     "SELECT name FROM pragma_module_list ORDER BY name"},
+    {"comps", "CREATE TABLE x(name,value)",
+     "WITH options(raw,separator) AS ("
+     " SELECT compile_options,instr(compile_options,'=') FROM pragma_compile_options)"
+     " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
+     " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
+     " FROM options ORDER BY 1"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
