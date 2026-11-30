@@ -19,3 +19,37 @@ def test_statistics_schema_rows_and_types(db):
     ]
     assert rows(db, "SELECT rowid FROM stats") == [(n,) for n in range(1, 17)]
     assert rows(db, "SELECT name FROM stats WHERE name='database_count' AND value='1'") == []
+
+
+def test_main_headers_and_connection_local_counts(open_db, tmp_path):
+    db, peer = [open_db(tmp_path / name) for name in ("main.db", "peer.db")]
+    db.execute("ATTACH ? AS aux", (str(tmp_path / "aux.db"),))
+    for handle, schema, app, user, version, mode in [
+        (db, "main", 103, 201, 31, "wal"),
+        (db, "aux", 104, 202, 32, "persist"),
+        (peer, "main", 105, 203, 33, "delete"),
+    ]:
+        handle.execute(f"PRAGMA {schema}.application_id={app}")
+        handle.execute(f"PRAGMA {schema}.user_version={user}")
+        handle.execute(f"PRAGMA {schema}.schema_version={version}")
+        assert handle.execute(f"PRAGMA {schema}.journal_mode={mode}").fetchone() == (mode,)
+    before = dict(compare(db, "stats"))
+    peer_before = dict(compare(peer, "stats"))
+    db.create_collation("STATS_LOCAL", lambda a, b: (a > b) - (a < b))
+    for narg in (1, 2):
+        db.create_function("stats_overload", narg, lambda *args: len(args))
+    actual = dict(compare(db, "stats"))
+    other = dict(compare(peer, "stats"))
+    for handle, m, header in [(db, actual, (103, 201, 31, "wal", 2)),
+                              (peer, other, (105, 203, 33, "delete", 1))]:
+        assert tuple(m[k] for k in ("application_id", "user_version", "schema_version",
+                                    "journal_mode", "database_count")) == header
+        assert (m["sqlite_version"], m["source_id"]) == handle.execute(
+            "SELECT sqlite_version(),sqlite_source_id()").fetchone()
+        assert m["module_count"] == handle.execute("SELECT count(*) FROM pragma_module_list").fetchone()[0]
+        assert m["function_count"] == handle.execute(
+            "SELECT count(DISTINCT name) FROM pragma_function_list").fetchone()[0]
+    assert actual["function_count"] == before["function_count"] + 1
+    assert actual["collation_count"] == before["collation_count"] + 1
+    assert rows(db, "SELECT narg FROM funcs WHERE name='stats_overload'") == [(1,), (2,)]
+    assert other == peer_before

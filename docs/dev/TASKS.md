@@ -107,8 +107,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-025 — Deliver all sixteen statistics in one definition
             After T-024, add `stats` in `src/infoschema.c` and register it through `infoschemaInit`. Read the native sources and reuse all four catalog predicates. Verify exactly sixteen rows in reference order with only untyped `name` and `value` exposed. Check every value, including the three text and thirteen integer storage classes.
             **Verification.** All sixteen statistics matched the native reference in the specified order. Verified two untyped columns, one-based row IDs and the three TEXT and thirteen INTEGER values. The four catalog counts share their listing predicates. 34 passed in 0.26s.
-        - [ ] T-026 — Verify main settings and connection-local counts
+        - [x] T-026 — Verify main settings and connection-local counts
             After T-025, use file-backed main and attached databases with different header values and journal modes. Check the version, source ID, main settings, native row counts, and distinct function names on each handle. Two arities of a new function add just one to `function_count`. Compare `module_count` after both scans' PRAGMA modules have been registered.
+            **Verification.** File-backed main and attached databases had distinct header fields and journal modes. Both handles matched native measurements, two local arities added one distinct function, and only that connection gained a collation. 35 passed in 0.35s.
         - [ ] T-027 — Reconcile statistics with the detail listings
             After T-025 and T-026, compare the four counts on empty and populated main catalogs, including catalog changes followed by rollback. Check that shadowing a shortcut with a stored object cannot redirect a native measurement. Document the statistic keys and an example joining or filtering the result. Own the milestone exit and its [report](reports/phases/4/4.1.md).
     - [ ] Milestone 4.2 — Phase review
