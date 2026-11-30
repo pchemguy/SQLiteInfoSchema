@@ -51,8 +51,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
             After T-010, create a temporary table, attach a database, and detach it on one of two connections. Compare each new scan with its native list and check that the other handle keeps its own inventory. Add the attachment example to the README. Own the milestone exit and its [report](reports/phases/2/2.1.md).
             **Verification.** The temporary and attached databases appeared only on the modified connection. Detaching removed aux from its next scan and both handles matched their native lists. 16 passed in 0.21s.
     - [ ] Milestone 2.2 — Collations, modules, and PRAGMAs
-        - [ ] T-012 — Expose collation and PRAGMA inventories
+        - [x] T-012 — Expose collation and PRAGMA inventories
             After T-011, add `colls` and `pragmas` definitions and their SQL tests. Verify native untyped columns and the specified ordering. Register a collation on one connection and confirm it is visible only there.
+            **Verification.** colls and pragmas matched their native rows and plain scan orders, with untyped columns. A custom collation appeared only on the handle where it was registered. 17 passed in 0.19s.
         - [ ] T-013 — Expose the live module registry
             After T-012, add `mods` and compare it with the native module list in name order. Prepare the relevant PRAGMA references first so both measurements see the same registered modules. Check that all five delivered shortcut names appear.
         - [ ] T-014 — Verify that registration stops at the first failure

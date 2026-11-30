@@ -16,3 +16,14 @@ def test_temp_and_attachment_are_connection_local(db, open_db, tmp_path):
     db.execute("DETACH aux")
     assert compare(db, "databases") == [(0, "main", ""), (1, "temp", "")]
     assert compare(peer, "databases") == [(0, "main", "")]
+
+
+def test_collations_and_pragmas(db, open_db):
+    peer = open_db()
+    db.create_collation("LOCAL_SORT", lambda a, b: (a > b) - (a < b))
+    assert declarations(db, "colls") == [("seq", "", 0), ("name", "", 0)]
+    assert declarations(db, "pragmas") == [("name", "", 0)]
+    assert "LOCAL_SORT" in dict(compare(db, "colls")).values()
+    assert "LOCAL_SORT" not in dict(compare(peer, "colls")).values()
+    for handle in (db, peer):
+        assert ("database_list",) in compare(handle, "pragmas")
