@@ -1,0 +1,27 @@
+# Architecture
+
+The eleven shortcuts in [PROJECT.md](PROJECT.md) share one read-only SQLite virtual table implementation. Each name selects a fixed reflection query. The extension owns the shortcut definitions. SQLite owns the schema, connection registries, and build information those queries read.
+
+## Registration on a new connection
+
+The custom build includes `infoschema.c` in the amalgamation and enables `SQLITE_ENABLE_INFOSCHEMA`. On connection initialization, SQLite's `SQLITE_EXTRA_AUTOEXT` hook invokes the generated `sqlite3ExtraAutoExtInit(db)` dispatcher. Its Info Schema entry calls `sqlite3InfoschemaInit(db)`, which delegates to `infoschemaInit(db)`. The integration points are in the [build harness](../../sqlite_msbuild.bat), [dispatcher generator](../../tool/patch_sqlite_misc_autoext.tcl), and [extension template](../../src/infoschema.c).
+
+All SQL object registration calls occur inside `infoschemaInit`. For each name it calls `sqlite3_create_module` with the supplied connection, the shared `sqlite3_module`, and a pointer to the shortcut's immutable definition. It stops at the first registration error and returns the SQLite result code through the dispatcher. Opening a connection registers names only. Reflection queries run when a shortcut is scanned.
+
+Each name is an eponymous-only virtual table. SQLite can resolve `FROM funcs` directly from the module registration. The module leaves `xCreate` and `xUpdate` unset, so it creates no catalog rows and exposes no writes. Ordinary SQLite name resolution applies if a stored table or view has the same name. See SQLite's [virtual table mechanism](https://sqlite.org/vtab.html#eponymous_only_virtual_tables) and [module registration API](https://sqlite.org/c3ref/create_module.html).
+
+## Query execution and ownership
+
+| Lifetime | Data and responsibility |
+| --- | --- |
+| Custom SQLite library | Each immutable shortcut definition contains its public name, declared columns, and backing `SELECT`. All connections share these definitions and the module callbacks. |
+| Virtual table on one connection | The table retains the calling `sqlite3 *` and its definition. When SQLite connects the virtual table, the module declares the columns from that definition. |
+| One open cursor | The cursor owns its prepared statement and scan position. It executes the backing query on the table's connection and forwards the current row's SQLite values to the outer query. A self-join or an interleaved statement can therefore scan the same shortcut independently. |
+
+The four catalog shortcuts read `main.sqlite_schema`. The registry and database inventories query the active connection. `comps` splits the compile-option text at its first equals sign. `stats` reads the native sources directly and shares the catalog predicates used by the listings. A new scan sees the metadata visible to its connection and transaction. The cursor forwards SQLite values directly, preserving `NULL` index SQL. Declaring `stats.value` without a type lets integer and text measurements keep their native storage classes.
+
+The backing query supplies the plain scan order defined in the brief. For `stats`, an internal ordinal orders the sixteen rows while the public result remains `name, value`. The planner advertises a full scan and leaves outer predicates and explicit ordering to SQLite. This keeps joins, filters, and sorts correct across all eleven shortcuts without a separate planning strategy for each one. A rescan finalizes the cursor's previous statement before preparing the next one on the same connection. Prepare and step errors propagate to the caller, and cursor cleanup finalizes any statement it owns.
+
+## Verification
+
+Fresh connections exercise the dispatcher and name registration. Comparing each shortcut with its native reflection query on the same connection tests its contents, order, and SQLite storage classes. Catalog fixtures can contain identically named objects in `main`, `temp`, and an attached database. A connection-local function distinguishes registration inventories across connections, and a self-join exercises cursor independence. Inventory comparisons use the same registration state because preparing a table-valued PRAGMA can add a module visible in `mods`.

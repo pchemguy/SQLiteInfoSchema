@@ -1,0 +1,91 @@
+# SQLite Info Schema implementation tasks
+
+The first working shell query is `SELECT * FROM funcs` in T-002. T-003 supplies the build and demonstration recipe. The [delivery plan](PLAN.md) defines the phase exits. The [layout](layout.md) assigns source and test locations, the [decomposition](DECOMPOSITION.md) defines the C ownership rules, and the [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define acceptance.
+
+Before work on each eligible phase, verify its GitHub phase label, milestones, and task issues by readback. Each issue must have its phase label and its parent milestone. An unverified association blocks implementation of that phase. Later phases start from the verified integration of their predecessor. The implementation range is selected separately.
+
+Each delivery milestone assigns its exit to a named task below. That task reviews the whole milestone's code, runs the relevant integration and regression checks, fixes blockers, and commits its report and the updated [handoff](HANDOFF.md). After the delivery milestones close, the phase review checks their combined behavior on the phase branch, repairs blockers, and records the result. After the review issue and its milestone close, integrate the phase and verify the merged build before activating a subsequent phase. Report links identify the files those tasks will produce.
+
+## Phase 1 — Function discovery
+
+- [ ] Phase 1 — Function discovery
+    - [ ] Milestone 1.1 — Built-in function listing
+        - [ ] T-001 — Stage the local extension in the custom build
+            Use the root MSVC preset and `sqlite_ext_infoschema.bat` hook to stage [src/infoschema.c](../../src/infoschema.c). Check the feature define, generated dispatcher call, shell, and library together. On a GCC verification host, use a disposable harness checkout with a local-source hook. Record the build invocation and SQLite source ID. Document any reusable project helper in `tools/`.
+        - [ ] T-002 — Make the function list queryable on a fresh connection
+            After T-001, implement the immutable `funcs` definition, shared `sqlite3_module`, connected table, and cursor in `src/infoschema.c`. Declare the six untyped columns, leave `xCreate` and `xUpdate` unset, and register the working definition inside `infoschemaInit`. Return its result through the existing dispatcher entry point. A fresh shell connection must return the native six-column projection. Exercise one-based row IDs, a full scan, an outer filter, and early finalization. Each cursor owns its backing statement and forwards SQLite values with their storage classes.
+        - [ ] T-003 — Verify and document the first shell example
+            After T-001 and T-002, add the build, fresh-shell invocation, and short and long function queries to the root README. Check every row against the native list, allowing ties on the specified keys and retaining their multiplicities. Confirm the module is registered and adds no stored schema objects. Record the working example for the maintainer's assessment. Own the milestone exit and its [report](reports/phases/1/1.1.md).
+    - [ ] Milestone 1.2 — Function discovery in applications
+        - [ ] T-004 — Connect pytest to the built SQLite library
+            After T-003, establish the application connection fixture in `infoschema/tests/` and document how to run it. On Linux, reuse an environment verified against the current build or follow the [GCC/Conda setup](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). In a disposable GCC harness, add a `sqlite_ext_*.sh` hook that passes this checkout's absolute `src/infoschema.c` path and the macro `INFOSCHEMA` to `add_source`. In that prepared harness, `./sqlite_build_conda.sh --preset full` enables project hooks and installs the build in the selected output root. The wrapper checks the mapped library in a fresh prefix Python and compares it byte for byte with the build. From the Info Schema repository root, invoke that environment's Python by absolute path with `-m pytest -c infoschema/pytest.ini infoschema/tests`. On Windows use the project Python environment and verify the loaded custom DLL. In either case, record the interpreter, loaded library, and source ID, then require `SELECT * FROM funcs` to work on a fresh application connection.
+        - [ ] T-005 — Check the SQL interface on two application connections
+            After T-004, add pytest cases for two arities of one function registered on just one handle. Compare declarations, rows, multiplicities, and filter, join, aggregate, limit, and explicit sort results. Distinguish `narg = 1` from `narg = '1'`. Exercise rejected arguments, inserts, updates, deletes, and explicit module creation. Check that failed operations preserve both data and schema and that a stored object named `funcs` resolves normally.
+        - [ ] T-006 — Verify cursor restart and early close
+            After T-004, exercise interleaved scans and restart of a single cursor. Verify the old statement is finalized before a replacement is prepared, row numbering starts again at one, closing one scan preserves the other, and finalizing the callers permits a normal connection close. Keep SQL checks with pytest and any necessary lifetime instrumentation under `infoschema/tests/native/`.
+        - [ ] T-007 — Exercise failure propagation and recovery
+            After T-004, use private test fixtures for a refused registration, failed allocation, and backing prepare and step errors. Check that the original result reaches the dispatcher or caller, including `SQLITE_NOMEM`, and that cleanup permits a subsequent healthy scan. Repair any faulty callback or initializer path in `src/infoschema.c`. Keep instrumentation out of the production interface.
+        - [ ] T-008 — Review application function discovery
+            After T-004, T-005, T-006, and T-007, review the application, cursor, and failure paths together. Rerun the shell example and pytest on the verified build. Own the milestone exit and its [report](reports/phases/1/1.2.md).
+    - [ ] Milestone 1.3 — Phase review
+        - [ ] T-009 — Review the function discovery build
+            After T-003 and T-008 and closure of milestones 1.1 and 1.2, verify immediate access on two fresh connections, schema integrity, cleanup, and the README examples in the combined phase build. Record the [phase report](reports/phases/1/PHASE-REPORT.md) and handoff.
+
+## Phase 2 — Connection and build inventories
+
+- [ ] Phase 2 — Connection and build inventories
+    - [ ] Milestone 2.1 — Open databases
+        - [ ] T-010 — Expose the current connection's database list
+            After T-009, add the `databases` definition in `src/infoschema.c`. Use the existing registration and scan path. Compare `seq`, `name`, and `file`, their declarations, and native row order against `pragma_database_list` on the same handle.
+        - [ ] T-011 — Verify temporary and attached database visibility
+            After T-010, create a temporary table, attach a database, and detach it on one of two connections. Compare each new scan with its native list and check that the other handle keeps its own inventory. Add the attachment example to the README. Own the milestone exit and its [report](reports/phases/2/2.1.md).
+    - [ ] Milestone 2.2 — Collations, modules, and PRAGMAs
+        - [ ] T-012 — Expose collation and PRAGMA inventories
+            After T-011, add `colls` and `pragmas` definitions and their SQL tests. Verify native untyped columns and the specified ordering. Register a collation on one connection and confirm it is visible only there.
+        - [ ] T-013 — Expose the live module registry
+            After T-012, add `mods` and compare it with the native module list in name order. Prepare the relevant PRAGMA references first so both measurements see the same registered modules. Check that all five delivered shortcut names appear.
+        - [ ] T-014 — Verify that registration stops at the first failure
+            After T-012 and T-013, extend the private registration fixture to succeed on an initial call, fail on an interior call, and observe that later calls are skipped. Verify the same SQLite code reaches the dispatcher. Recheck the five genuine registrations on a healthy new handle and document the registry examples. Own the milestone exit and its [report](reports/phases/2/2.2.md).
+    - [ ] Milestone 2.3 — Compile options
+        - [ ] T-015 — Expose compile-option names and values
+            After T-014, implement `comps` as a fixed definition with two untyped columns. Compare every option in the running build with its raw native entry. Check name ordering, text values, and splitting at the first equals sign.
+        - [ ] T-016 — Verify option values the current build may omit
+            After T-015, exercise the delivered splitting expression with controlled bare flags, empty suffixes, embedded quotes, and additional equals signs. Assert the exact name/value pairs and document a real compile-option example. Own the milestone exit and its [report](reports/phases/2/2.3.md).
+    - [ ] Milestone 2.4 — Phase review
+        - [ ] T-017 — Review the six inventories together
+            After T-011, T-014, and T-016 and closure of milestones 2.1–2.3, compare all six shortcuts on the combined phase build. Repeat the two-connection shell and application checks with attachments and local registrations. Record the [phase report](reports/phases/2/PHASE-REPORT.md) and handoff.
+
+## Phase 3 — Main-schema objects
+
+- [ ] Phase 3 — Main-schema objects
+    - [ ] Milestone 3.1 — Tables and views
+        - [ ] T-018 — List main tables with their stored DDL
+            After T-017, add `tables` and its reusable table-selection predicate in `src/infoschema.c`. Check TEXT declarations, stored SQL, name order, and an empty main database. In the populated fixture include `sqliteXdemo` and exclude `sqlite_sequence`.
+        - [ ] T-019 — List views visible in the main transaction
+            After T-018, add `views` and the shared main-view predicate. In pytest, compare both listings against `main.sqlite_schema` with same-named objects in temp and an attached database. Check a new scan after uncommitted DDL and again after rollback.
+        - [ ] T-020 — Check catalog row IDs and independent scans
+            After T-018 and T-019, verify a self-join on `tables.rowid`, interleave scans and close one early. In the two-table fixture, filtering for `widget` must retain row ID 2. Document an example showing which schema is inspected. Own the milestone exit and its [report](reports/phases/3/3.1.md).
+    - [ ] Milestone 3.2 — Indexes and triggers
+        - [ ] T-021 — List explicit and automatic main indexes
+            After T-020, add `indexes` and the reusable main-index predicate. Check `name`, `tbl_name`, and `sql` in table/name order. Cover an explicit index with creation SQL and a catalogued constraint index with SQL NULL.
+        - [ ] T-022 — List the main database's trigger definitions
+            After T-021, add `triggers` and the shared main-trigger predicate. Check TEXT declarations, name order, and actual stored trigger DDL. Add same-named objects in other schemas and confirm neither index nor trigger rows leak into the main listings.
+        - [ ] T-023 — Verify catalog-read errors and recovery
+            After T-021 and T-022, deny a backing catalog read and observe the error at the SQL caller. Restore access and compare a new scan with the main catalog. Verify all four listings on the populated fixture and add index and trigger examples to the README. Own the milestone exit and its [report](reports/phases/3/3.2.md).
+    - [ ] Milestone 3.3 — Phase review
+        - [ ] T-024 — Review the ten detail listings together
+            After T-020 and T-023 and closure of milestones 3.1 and 3.2, compare all ten shortcuts with their reference queries. The four main listings must contain two tables, one view, two indexes, and one trigger in the specification fixture. Rerun earlier inventory checks with the same attachments. Record the [phase report](reports/phases/3/PHASE-REPORT.md) and handoff.
+
+## Phase 4 — Database statistics
+
+- [ ] Phase 4 — Database statistics
+    - [ ] Milestone 4.1 — Connection statistics
+        - [ ] T-025 — Deliver all sixteen statistics in one definition
+            After T-024, add `stats` in `src/infoschema.c` and register it through `infoschemaInit`. Read the native sources and reuse all four catalog predicates. Verify exactly sixteen rows in reference order with only untyped `name` and `value` exposed. Check every value, including the three text and thirteen integer storage classes.
+        - [ ] T-026 — Verify main settings and connection-local counts
+            After T-025, use file-backed main and attached databases with different header values and journal modes. Check the version, source ID, main settings, native row counts, and distinct function names on each handle. Two arities of a new function add just one to `function_count`. Compare `module_count` after both scans' PRAGMA modules have been registered.
+        - [ ] T-027 — Reconcile statistics with the detail listings
+            After T-025 and T-026, compare the four counts on empty and populated main catalogs, including catalog changes followed by rollback. Check that shadowing a shortcut with a stored object cannot redirect a native measurement. Document the statistic keys and an example joining or filtering the result. Own the milestone exit and its [report](reports/phases/4/4.1.md).
+    - [ ] Milestone 4.2 — Phase review
+        - [ ] T-028 — Verify the complete SQL surface
+            After T-027 and closure of milestone 4.1, run the complete specification on the combined custom shell and library. On two fresh connections check all eleven names in `pragma_module_list` and confirm their registration adds no rows to the main or temporary catalog. Verify read-only behavior, reference rows and types, transaction visibility, cursor lifetime, and error recovery. Run the documented shell and Python examples. Publish the [phase report](reports/phases/4/PHASE-REPORT.md), [final implementation report](reports/IMPLEMENTATION-REPORT.md), and handoff. Aggregate outstanding non-critical findings with their owners and resolution references.
