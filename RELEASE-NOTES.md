@@ -1,7 +1,7 @@
-SQLite Info Schema v0.4.0 completes the eleven-shortcut SQL surface with `stats`.
+SQLite Info Schema v0.4.1 updates the Windows build and pytest setup for all eleven SQL shortcuts.
 
-- `SELECT name, value FROM stats;` returns sixteen ordered measurements covering the SQLite build, main database settings, connection inventories and main catalog. Function counts use distinct names. Text and integer measurements keep their SQLite storage classes.
-- All eleven modules are available on a fresh connection. Their catalog and statistics queries see the caller's transaction, including uncommitted changes and rollback.
-- The same 50 pytest tests passed on the Info Schema-only and full ICU-enabled GCC builds with Conda Python. The tests include the documented shell and Python examples. The separately compiled source also loaded into ordinary SQLite 3.46.1.
+- The MSVC preset uses the dedicated `sqlite_ext_infoschema.bat` hook. It downloads or reuses the cached `infoschema.c` and adds it to the SQLite amalgamation. The Linux build hook and development utilities are in `tool/`.
+- With the custom SQLite library installed in Python, run `python -m pytest` from the repository root or `infoschema/`. Both entry points find the Windows DLL helper. A build directory without the root README skips only the documentation example test.
+- The Windows x64 MSVC and Linux GCC builds each passed all 50 tests from both directories. Runs without the root README passed 49 with one skip. [Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46470588526/job/142031040877)
 
-Download `infoschema.c` and `infoschema.c.sha256` for the extension source. The tagged repository includes the build hooks, native reference queries and instructions for running pytest with the custom library. Native Windows/MSVC verification is tracked in [issue #38](https://github.com/pchemguy/SQLiteInfoSchema/issues/38).
+Download `infoschema.c` and `infoschema.c.sha256` for the standalone extension source. The tagged source archive includes the build hooks, tests and documentation.
