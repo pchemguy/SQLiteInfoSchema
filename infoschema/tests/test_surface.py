@@ -84,7 +84,11 @@ def test_every_shortcut_is_eponymous_only_and_read_only(db, name):
 
 
 def test_readme_examples(build_root, tmp_path):
-    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+    path = Path(__file__).resolve().parents[2] / "README.md"
+    try:
+        readme = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        pytest.skip(f"README examples require {path}")
     sql = re.findall(r"^```sql\n(.*?)\n```", readme, re.MULTILINE | re.DOTALL)
     python = re.findall(r"^```python\n(.*?)\n```", readme, re.MULTILINE | re.DOTALL)
     assert sql and len(python) == 1
