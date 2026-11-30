@@ -33,3 +33,31 @@ Both queries return `name`, `builtin`, `type`, `enc`, `narg`, and `flags`. Overl
 SELECT sqlite_compileoption_used('EXTRA_AUTOEXT') AS dispatcher;
 SELECT name FROM pragma_module_list WHERE name = 'funcs';
 ```
+
+## Databases on this connection
+
+```sql
+ATTACH ':memory:' AS aux;
+SELECT seq, name, file FROM databases;
+DETACH aux;
+```
+
+The list follows native attachment order. Creating a temporary table also makes the connection's `temp` database visible.
+
+## Connection registries
+
+```sql
+SELECT seq, name FROM colls;
+SELECT name FROM mods ORDER BY name;
+SELECT name FROM pragmas WHERE name LIKE 'table%';
+```
+
+`colls` includes collations registered on the querying handle. `mods` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
+
+## Compile options
+
+```sql
+SELECT name, value FROM comps WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
+```
+
+A flag such as `EXTRA_AUTOEXT` has an empty text value. A setting such as `THREADSAFE=1` becomes `('THREADSAFE', '1')`. The first equals sign separates the name from the complete suffix.
