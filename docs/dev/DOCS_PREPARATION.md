@@ -12,7 +12,7 @@ The maintainer requested development of the project with human document reviews.
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
 | Maintainer direction at layout approval | When pytest needs a Linux Python environment with custom SQLite, use the [SQLite-ICU-MinGW GCC and Conda protocol](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC). Verify that the tested build includes this repository's Info Schema source. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, specification with its reference SQL, delivery plan, and repository layout. Implementation range selection is pending.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, component decomposition, specification with its reference SQL, delivery plan, repository layout, and implementation task list. The implementation range is pending.
 
 ## DOCS-001 initialization
 
@@ -63,12 +63,14 @@ The [combined plan and layout review](PLAN-REVIEW-REPORT.md), blob `bdb83ce21fe2
 
 The [DOCS-007 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/a1748872f9506152520b138d93f3fbe2d079c01b) was published and its branch, parent, tree, approved layout, guidance, and combined review were verified. GitHub readback confirmed [issue #7](https://github.com/pchemguy/SQLiteInfoSchema/issues/7#issuecomment-7280230801) closed as completed in the documentation milestone.
 
-## Implementation task list proposal
+## Accepted implementation task list
 
 The DOCS-008 [task list](TASKS.md), Git blob `1207f072a93e558383b11182dc8c3e34d3e3f9e6`, assigns 23 delivery tasks, one standalone milestone review, and four phase reviews. Each of the twelve milestones has an exit task and report. T-002 delivers the first working `funcs` query. T-004 covers the Python environment and library checks before pytest runs. It uses the [GCC/Conda protocol at the reviewed revision](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/16992ef590ca2d45bab7224b225fa5c54ada877d/Current/GCC) with a local hook for the Info Schema checkout. The updated [contributor guidance](../../AGENTS.md), blob `9da5ff6b2ba9c544e00f81bcd4eccfe66c9e9e1a`, links to that setup and the task list.
 
 The [task-list conformance review](TASKS-REVIEW-REPORT.md), blob `2cfbf193fec7a0819a8c8efbe8a70ea877fc9545`, records a Ready result. It checked the plan and layout, SQL coverage, task dependencies, ownership of reports, and the milestone review threshold. Revision 1 clarifies when phase integration occurs and makes the final two-connection catalog check explicit.
 
+The maintainer replied “ok” on 30 November 2026 to the [published task list and conformance review](https://github.com/pchemguy/SQLiteInfoSchema/commit/bb5b62429e27d5ad9007ba935df141ae9095868c), accepting the proposed task list and authorizing review of the full documentation package. The approved task list, conformance review, and contributor guidance retain the Git blobs identified above.
+
 ## Pending transitions
 
-Present the published task list and its review for the maintainer's decision. [DOCS-008](https://github.com/pchemguy/SQLiteInfoSchema/issues/8) stays open and unchecked pending that decision. After acceptance, publication, and issue closure, the next step in this interactive pass is review of the complete documentation package. The implementation range is pending.
+Publish and verify the DOCS-008 acceptance and close [issue #8](https://github.com/pchemguy/SQLiteInfoSchema/issues/8) as completed. After confirming closure, review the complete documentation package under [DOCS-009](https://github.com/pchemguy/SQLiteInfoSchema/issues/9). The maintainer will select an implementation range at the separate implementation checkpoint.
