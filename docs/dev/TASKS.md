@@ -75,15 +75,16 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ## Phase 3 — Main-schema objects
 
 - [ ] Phase 3 — Main-schema objects
-    - [ ] Milestone 3.1 — Tables and views
+    - [x] Milestone 3.1 — Tables and views
         - [x] T-018 — List main tables with their stored DDL
             After T-017, add `tables` and its reusable table-selection predicate in `src/infoschema.c`. Check TEXT declarations, stored SQL, name order, and an empty main database. In the populated fixture include `sqliteXdemo` and exclude `sqlite_sequence`.
             **Verification.** Compared empty and populated main table lists, TEXT declarations and stored DDL. The literal-prefix predicate included sqliteXdemo and excluded the existing sqlite_sequence. 23 passed in 0.21s.
         - [x] T-019 — List views visible in the main transaction
             After T-018, add `views` and the shared main-view predicate. In pytest, compare both listings against `main.sqlite_schema` with same-named objects in temp and an attached database. Check a new scan after uncommitted DDL and again after rollback.
             **Verification.** Main table and view DDL matched the native catalog with conflicting names in temp and aux. New scans observed uncommitted main DDL and its rollback. 24 passed in 0.21s.
-        - [ ] T-020 — Check catalog row IDs and independent scans
+        - [x] T-020 — Check catalog row IDs and independent scans
             After T-018 and T-019, verify a self-join on `tables.rowid`, interleave scans and close one early. In the two-table fixture, filtering for `widget` must retain row ID 2. Document an example showing which schema is inspected. Own the milestone exit and its [report](reports/phases/3/3.1.md).
+            **Verification.** The two-table fixture retained row ID 2 for widget under filtering. A rowid self-join matched once per table and an interleaved scan continued after its peer closed. 25 passed in 0.30s.
     - [ ] Milestone 3.2 — Indexes and triggers
         - [ ] T-021 — List explicit and automatic main indexes
             After T-020, add `indexes` and the reusable main-index predicate. Check `name`, `tbl_name`, and `sql` in table/name order. Cover an explicit index with creation SQL and a catalogued constraint index with SQL NULL.

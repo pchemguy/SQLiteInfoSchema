@@ -27,3 +27,18 @@ def test_main_views_and_transaction(catalog):
     catalog.execute("RELEASE ddl")
     for name in expected:
         assert compare(catalog, name) == expected[name]
+
+
+def test_table_scan_positions(catalog):
+    sql = "SELECT rowid,name FROM tables"
+    expected = [(1, "sqliteXdemo"), (2, "widget")]
+    assert rows(catalog, sql) == expected
+    assert rows(catalog, sql + " WHERE name='widget'") == expected[1:]
+    assert rows(catalog, "SELECT a.name,b.name FROM tables a JOIN tables b "
+                         "ON b.rowid=a.rowid ORDER BY a.rowid") == [(n, n) for _, n in expected]
+    first, second = catalog.execute(sql), catalog.execute(sql)
+    assert first.fetchone() == second.fetchone() == expected[0]
+    first.close()
+    assert second.fetchall() == expected[1:]
+    second.close()
+    assert rows(catalog, sql) == expected
