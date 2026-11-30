@@ -50,15 +50,16 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-011 — Verify temporary and attached database visibility
             After T-010, create a temporary table, attach a database, and detach it on one of two connections. Compare each new scan with its native list and check that the other handle keeps its own inventory. Add the attachment example to the README. Own the milestone exit and its [report](reports/phases/2/2.1.md).
             **Verification.** The temporary and attached databases appeared only on the modified connection. Detaching removed aux from its next scan and both handles matched their native lists. 16 passed in 0.21s.
-    - [ ] Milestone 2.2 — Collations, modules, and PRAGMAs
+    - [x] Milestone 2.2 — Collations, modules, and PRAGMAs
         - [x] T-012 — Expose collation and PRAGMA inventories
             After T-011, add `colls` and `pragmas` definitions and their SQL tests. Verify native untyped columns and the specified ordering. Register a collation on one connection and confirm it is visible only there.
             **Verification.** colls and pragmas matched their native rows and plain scan orders, with untyped columns. A custom collation appeared only on the handle where it was registered. 17 passed in 0.19s.
         - [x] T-013 — Expose the live module registry
             After T-012, add `mods` and compare it with the native module list in name order. Prepare the relevant PRAGMA references first so both measurements see the same registered modules. Check that all five delivered shortcut names appear.
             **Verification.** After preparing the native module PRAGMA, mods matched its name-ordered registry, including all five delivered shortcut names. 18 passed in 0.26s.
-        - [ ] T-014 — Verify that registration stops at the first failure
+        - [x] T-014 — Verify that registration stops at the first failure
             After T-012 and T-013, extend the private registration fixture to succeed on an initial call, fail on an interior call, and observe that later calls are skipped. Verify the same SQLite code reaches the dispatcher. Recheck the five genuine registrations on a healthy new handle and document the registry examples. Own the milestone exit and its [report](reports/phases/2/2.2.md).
+            **Verification.** The generated dispatcher stopped on registration call two with SQLITE_BUSY and made no third call. The healthy path registered every current definition, and the fresh CLI inventory contained all five shortcuts. 18 passed in 0.22s.
     - [ ] Milestone 2.3 — Compile options
         - [ ] T-015 — Expose compile-option names and values
             After T-014, implement `comps` as a fixed definition with two untyped columns. Compare every option in the running build with its raw native entry. Check name ordering, text values, and splitting at the first equals sign.

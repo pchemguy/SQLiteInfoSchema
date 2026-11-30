@@ -43,3 +43,13 @@ DETACH aux;
 ```
 
 The list follows native attachment order. Creating a temporary table also makes the connection's `temp` database visible.
+
+## Connection registries
+
+```sql
+SELECT seq, name FROM colls;
+SELECT name FROM mods ORDER BY name;
+SELECT name FROM pragmas WHERE name LIKE 'table%';
+```
+
+`colls` includes collations registered on the querying handle. `mods` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
