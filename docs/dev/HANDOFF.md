@@ -1,15 +1,19 @@
 # Project handoff
 
-## Initialization checkpoint
+## Documentation package checkpoint
 
-The SQLite Info Schema Extension is in main documentation preparation. GitHub milestone [sdd-docs-main](https://github.com/pchemguy/SQLiteInfoSchema/milestone/1) and its nine task associations were verified before setup. The four existing root guidance files and the established manual provenance were retained. The project implementation baseline contains an initializer stub in [src/infoschema.c](../../src/infoschema.c) and a Windows/MSVC build harness.
+The maintainer approved the brief, architecture, decomposition, specification and reference SQL, plan, repository layout, and 28-task implementation list in one interactive pass. Whole-package review passed. The review reconciled the architecture with the accepted cursor rescan contract and checked the reference SQL and dispatcher staging. [Package review](DOCS-QC-REPORT.md) · [Preparation decisions](DOCS_PREPARATION.md) · [Preparation checklist](DOCS_TASKS.md)
 
-## Scope and sources
+The preparation branch is `design-docs/main`. It started from `main` at `9262eb89d053f03e5b1cdeb52406236b7d76370f` and integrates back into `main`. The separate `design-docs/ai-logs` branch is for manual provenance.
 
-[DOCS_PREPARATION.md](DOCS_PREPARATION.md) records the eleven requested shortcuts, the built-in-only delivery decision, and the requirement to make every object registration call in `infoschemaInit`. [DOCS_TASKS.md](DOCS_TASKS.md) tracks preparation. The repository supplies [SDD Manager](../../.agents/plugins/sdd-manager/PLUGIN.md). The maintainer requests verified GitHub phase labels, milestones, and task issues before implementation of each eligible phase.
+## Implementation scope
 
-The working branch is `design-docs/main`. Its parent and eventual integration target are `main`. The branch point is `9262eb89d053f03e5b1cdeb52406236b7d76370f`. The separate `design-docs/ai-logs` branch is for manual conversation records.
+The [implementation tasks](TASKS.md) cover four phases. The first milestone stages the local C source, delivers `SELECT * FROM funcs` on a fresh connection, and documents the shell example. The four later application tasks in milestone 1.2 cover the custom library, SQL interface, cursor lifetime, and errors. Use the GCC/Conda protocol when Linux pytest needs a custom SQLite environment. [Build and test guidance](../../AGENTS.md#project-guidance) · [Plan](PLAN.md)
+
+The source is still an initializer stub. All SQL registrations belong in `infoschemaInit`, reached through `sqlite3InfoschemaInit` in the built-in dispatcher. [Extension source](../../src/infoschema.c) · [SQL contracts](SPEC.md)
 
 ## Next checkpoint
 
-After verified publication and closure of [DOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/1), publish the project brief and present it for the maintainer's review. Architecture requires acceptance of the brief. The current pass uses interactive document reviews and Standard progress reporting. Later document approvals and an implementation range remain open. Recover any activity after this checkpoint from the preparation record, Git, and the milestone.
+At this commit, publish the package review and verify closure of [DOCS-009](https://github.com/pchemguy/SQLiteInfoSchema/issues/9), merge the accepted preparation into `main`, verify the merged package, and close the [documentation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/1). Recover subsequent effects from the default branch and GitHub before repeating an operation.
+
+After integration and milestone closure, the maintainer selects an implementation range. Before starting its first eligible phase, verify the phase label, every milestone, and each task issue's label and milestone membership by readback.

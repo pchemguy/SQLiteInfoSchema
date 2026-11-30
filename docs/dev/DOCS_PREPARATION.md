@@ -71,6 +71,12 @@ The [task-list conformance review](TASKS-REVIEW-REPORT.md), blob `2cfbf193fec7a0
 
 The maintainer replied “ok” on 30 November 2026 to the [published task list and conformance review](https://github.com/pchemguy/SQLiteInfoSchema/commit/bb5b62429e27d5ad9007ba935df141ae9095868c), accepting the proposed task list and authorizing review of the full documentation package. The approved task list, conformance review, and contributor guidance retain the Git blobs identified above.
 
+The [DOCS-008 acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/80f6bfc213a381fc36b7c4c0e1beaeb7ef08b73b) was published on `design-docs/main`. Its parent, tree, approved task-list and review blobs, decision record, and initial checkbox transition were verified. GitHub confirmed [issue #8](https://github.com/pchemguy/SQLiteInfoSchema/issues/8#issuecomment-7280657436) closed as completed in the documentation milestone.
+
+## Whole-package review
+
+The [documentation package review](DOCS-QC-REPORT.md), Git blob `7834f35a5133bf9c231f5214e98fa82f596c6ea2`, records a passing result. It checked the accepted source and decision history, all nine issue associations, task dependencies, eleven reference queries, sixteen statistics, build staging, and the Linux pytest route. QC-01 aligned the architecture's rescan sentence with the already accepted callback contract. The resulting architecture blob is `2a0d205597954d94a0d725a56aec7e4468b02fd6`. End-to-end shortcut and platform checks remain assigned to the implementation tasks.
+
 ## Pending transitions
 
-Publish and verify the DOCS-008 acceptance and close [issue #8](https://github.com/pchemguy/SQLiteInfoSchema/issues/8) as completed. After confirming closure, review the complete documentation package under [DOCS-009](https://github.com/pchemguy/SQLiteInfoSchema/issues/9). The maintainer will select an implementation range at the separate implementation checkpoint.
+Publish and verify the package review, updated handoff, and checked DOCS-009 together. Close [issue #9](https://github.com/pchemguy/SQLiteInfoSchema/issues/9) as completed, verify the two-parent merge into `main`, and close the [documentation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/1) after publication. The next human decision is the implementation range.
