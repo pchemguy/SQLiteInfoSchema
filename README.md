@@ -61,3 +61,23 @@ SELECT name, value FROM comps WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
 ```
 
 A flag such as `EXTRA_AUTOEXT` has an empty text value. A setting such as `THREADSAFE=1` becomes `('THREADSAFE', '1')`. The first equals sign separates the name from the complete suffix.
+
+## Main tables and views
+
+```sql
+CREATE TABLE main.widget(id INTEGER PRIMARY KEY, code TEXT);
+CREATE TEMP TABLE widget(local_code);
+SELECT rowid, name, sql FROM tables WHERE name = 'widget';
+SELECT name, sql FROM views;
+```
+
+The catalog shortcuts read `main.sqlite_schema` in the current transaction. The query above returns the main table's stored creation SQL. Temporary and attached objects have their own catalogs.
+
+```sql
+CREATE INDEX main.widget_code ON widget(code);
+CREATE TRIGGER main.widget_changed AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END;
+SELECT name, tbl_name, sql FROM indexes;
+SELECT name, sql FROM triggers;
+```
+
+`indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.

@@ -74,24 +74,31 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 ## Phase 3 — Main-schema objects
 
-- [ ] Phase 3 — Main-schema objects
-    - [ ] Milestone 3.1 — Tables and views
-        - [ ] T-018 — List main tables with their stored DDL
+- [x] Phase 3 — Main-schema objects
+    - [x] Milestone 3.1 — Tables and views
+        - [x] T-018 — List main tables with their stored DDL
             After T-017, add `tables` and its reusable table-selection predicate in `src/infoschema.c`. Check TEXT declarations, stored SQL, name order, and an empty main database. In the populated fixture include `sqliteXdemo` and exclude `sqlite_sequence`.
-        - [ ] T-019 — List views visible in the main transaction
+            **Verification.** Compared empty and populated main table lists, TEXT declarations and stored DDL. The literal-prefix predicate included sqliteXdemo and excluded the existing sqlite_sequence. 23 passed in 0.21s.
+        - [x] T-019 — List views visible in the main transaction
             After T-018, add `views` and the shared main-view predicate. In pytest, compare both listings against `main.sqlite_schema` with same-named objects in temp and an attached database. Check a new scan after uncommitted DDL and again after rollback.
-        - [ ] T-020 — Check catalog row IDs and independent scans
+            **Verification.** Main table and view DDL matched the native catalog with conflicting names in temp and aux. New scans observed uncommitted main DDL and its rollback. 24 passed in 0.21s.
+        - [x] T-020 — Check catalog row IDs and independent scans
             After T-018 and T-019, verify a self-join on `tables.rowid`, interleave scans and close one early. In the two-table fixture, filtering for `widget` must retain row ID 2. Document an example showing which schema is inspected. Own the milestone exit and its [report](reports/phases/3/3.1.md).
-    - [ ] Milestone 3.2 — Indexes and triggers
-        - [ ] T-021 — List explicit and automatic main indexes
+            **Verification.** The two-table fixture retained row ID 2 for widget under filtering. A rowid self-join matched once per table and an interleaved scan continued after its peer closed. 25 passed in 0.30s.
+    - [x] Milestone 3.2 — Indexes and triggers
+        - [x] T-021 — List explicit and automatic main indexes
             After T-020, add `indexes` and the reusable main-index predicate. Check `name`, `tbl_name`, and `sql` in table/name order. Cover an explicit index with creation SQL and a catalogued constraint index with SQL NULL.
-        - [ ] T-022 — List the main database's trigger definitions
+            **Verification.** Indexes matched main.sqlite_schema in table/name order, including the explicit definition and an automatic constraint index with SQL NULL. Verified all three TEXT declarations. 26 passed in 0.24s.
+        - [x] T-022 — List the main database's trigger definitions
             After T-021, add `triggers` and the shared main-trigger predicate. Check TEXT declarations, name order, and actual stored trigger DDL. Add same-named objects in other schemas and confirm neither index nor trigger rows leak into the main listings.
-        - [ ] T-023 — Verify catalog-read errors and recovery
+            **Verification.** The trigger listing returned the main trigger's exact stored SQL with two TEXT columns. Same-named temp and aux triggers and indexes stayed outside both listings. 27 passed in 0.26s.
+        - [x] T-023 — Verify catalog-read errors and recovery
             After T-021 and T-022, deny a backing catalog read and observe the error at the SQL caller. Restore access and compare a new scan with the main catalog. Verify all four listings on the populated fixture and add index and trigger examples to the README. Own the milestone exit and its [report](reports/phases/3/3.2.md).
-    - [ ] Milestone 3.3 — Phase review
-        - [ ] T-024 — Review the ten detail listings together
+            **Verification.** Denied main catalog reads in each of the four backing queries. Every SQL caller received SQLITE_AUTH, and a fresh scan after restoring access returned the original rows. 31 passed in 0.27s.
+    - [x] Milestone 3.3 — Phase review
+        - [x] T-024 — Review the ten detail listings together
             After T-020 and T-023 and closure of milestones 3.1 and 3.2, compare all ten shortcuts with their reference queries. The four main listings must contain two tables, one view, two indexes, and one trigger in the specification fixture. Rerun earlier inventory checks with the same attachments. Record the [phase report](reports/phases/3/PHASE-REPORT.md) and handoff.
+            **Verification.** All ten shortcuts matched the reference SQL in both the built CLI and Conda Python. Main catalog counts were 2 tables, 1 view, 2 indexes and 1 trigger with temp and aux attached. 33 passed in 0.31s.
 
 ## Phase 4 — Database statistics
 

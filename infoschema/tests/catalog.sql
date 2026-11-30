@@ -1,0 +1,14 @@
+CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE);
+CREATE TABLE sqliteXdemo(id INTEGER);
+CREATE VIEW widget_view AS SELECT code FROM widget;
+CREATE TEMP TABLE widget(temp_code);
+CREATE TEMP VIEW widget_view AS SELECT temp_code FROM widget;
+ATTACH ':memory:' AS aux;
+CREATE TABLE aux.widget(aux_code);
+CREATE VIEW aux.widget_view AS SELECT aux_code FROM widget;
+CREATE INDEX main.idx_widget_code ON widget(code);
+CREATE INDEX temp.idx_widget_code ON widget(temp_code);
+CREATE INDEX aux.idx_widget_code ON widget(aux_code);
+CREATE TRIGGER main.widget_change AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END;
+CREATE TRIGGER temp.widget_change AFTER UPDATE OF temp_code ON widget BEGIN SELECT NEW.temp_code; END;
+CREATE TRIGGER aux.widget_change AFTER UPDATE OF aux_code ON widget BEGIN SELECT NEW.aux_code; END;

@@ -28,6 +28,14 @@ typedef struct {
     int eof;
 } InfoschemaCursor;
 
+#define INFOSCHEMA_TABLES "type='table' AND name NOT GLOB 'sqlite_*'"
+
+#define INFOSCHEMA_VIEWS "type='view'"
+
+#define INFOSCHEMA_INDEXES "type='index'"
+
+#define INFOSCHEMA_TRIGGERS "type='trigger'"
+
 static const InfoschemaDef infoschemaDefs[] = {
     {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
@@ -46,6 +54,15 @@ static const InfoschemaDef infoschemaDefs[] = {
      " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
      " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
      " FROM options ORDER BY 1"},
+    {"tables", "CREATE TABLE x(name TEXT,sql TEXT)",
+     "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
+    {"views", "CREATE TABLE x(name TEXT,sql TEXT)",
+     "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_VIEWS " ORDER BY name"},
+    {"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
+     "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
+     " ORDER BY tbl_name,name"},
+    {"triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
+     "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TRIGGERS " ORDER BY name"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,

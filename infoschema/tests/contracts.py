@@ -25,10 +25,14 @@ def compare(db, name):
     rows(db, query)
     expected = rows(db, query)
     actual = rows(db, f"SELECT * FROM {name}")
+    assert_rows(name, actual, expected)
+    return actual
+
+
+def assert_rows(name, actual, expected):
     if name == "funcs":
         assert Counter(actual) == Counter(expected)
         keys = [(row[1], row[0], row[4]) for row in actual]
         assert keys == sorted(keys)
     else:
         assert actual == expected
-    return actual

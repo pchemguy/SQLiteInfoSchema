@@ -67,3 +67,9 @@ def open_db(sqlite_runtime):
 @pytest.fixture
 def db(open_db):
     return open_db()
+
+
+@pytest.fixture
+def catalog(db):
+    db.executescript(Path(__file__).with_name("catalog.sql").read_text(encoding="utf-8"))
+    return db
