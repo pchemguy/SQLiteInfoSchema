@@ -33,3 +33,11 @@ def test_module_registry(db):
     assert declarations(db, "mods") == [("name", "", 0)]
     names = {row[0] for row in compare(db, "mods")}
     assert {"funcs", "databases", "colls", "pragmas", "mods"} <= names
+
+
+def test_real_compile_options(db):
+    assert declarations(db, "comps") == [("name", "", 0), ("value", "", 0)]
+    raw = [r[0] for r in db.execute("PRAGMA compile_options")]
+    expected = sorted((text.partition("=")[0], text.partition("=")[2]) for text in raw)
+    assert compare(db, "comps") == expected
+    assert db.execute("SELECT DISTINCT typeof(name),typeof(value) FROM comps").fetchall() == [("text", "text")]
