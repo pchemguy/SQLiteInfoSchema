@@ -13,14 +13,14 @@ url: https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
 
 SQLite Info Schema Extension develops a loadable SQLite auto-extension that exposes common SQLite reflection queries through virtual tables with short names.
 
-For example, `pfl` provides a shortcut for listing the SQL functions registered on the current connection in `builtin`, `name`, `narg` order:
+For example, `funcs` provides a shortcut for listing the SQL functions registered on the current connection in `builtin`, `name`, `narg` order:
 
 ```sql
 -- Full reflection query
 SELECT * FROM pragma_function_list() ORDER BY builtin, name, narg;
 
 -- Virtual table shortcut
-SELECT * FROM pfl;
+SELECT * FROM funcs;
 ```
 
 ### Repository and GitHub access
