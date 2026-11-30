@@ -1,7 +1,7 @@
-SQLite Info Schema v0.3.0 adds four listings for the main database's stored catalog.
+SQLite Info Schema v0.4.0 completes the eleven-shortcut SQL surface with `stats`.
 
-- `tables` and `views` return names and creation SQL. `indexes` includes the owning table and preserves SQL NULL for catalogued automatic indexes. `triggers` returns stored trigger definitions.
-- New scans see uncommitted DDL and its rollback. Identically named objects in temporary and attached databases stay in their own catalogs.
-- The custom GCC shell and Conda Python matched all ten shortcuts against their reference SQL, including a populated main database with two tables, one view, two indexes and one trigger. Native Windows execution remains unverified.
+- `SELECT name, value FROM stats;` returns sixteen ordered measurements covering the SQLite build, main database settings, connection inventories and main catalog. Function counts use distinct names. Text and integer measurements keep their SQLite storage classes.
+- All eleven modules are available on a fresh connection. Their catalog and statistics queries see the caller's transaction, including uncommitted changes and rollback.
+- The same 50 pytest tests passed on the Info Schema-only and full ICU-enabled GCC builds with Conda Python. The tests include the documented shell and Python examples. The separately compiled source also loaded into ordinary SQLite 3.46.1.
 
-Download `infoschema.c` and its SHA-256 checksum, or use the tagged repository to build and run the shell and pytest suite.
+Download `infoschema.c` and `infoschema.c.sha256` for the extension source. The tagged repository includes the build hooks, native reference queries and instructions for running pytest with the custom library. Native Windows/MSVC verification is tracked in [issue #38](https://github.com/pchemguy/SQLiteInfoSchema/issues/38).
