@@ -15,7 +15,51 @@ urls:
 
 Help me develop the project briefly described in project instructions using $sdd-manager.
 
-Preliminary project description:
+Include in scope SQL shortcuts described below.
+
+### Desired SQL shortcuts (virtual tables)
+
+#### databases
+
+```sql
+SELECT * FROM pragma_database_list AS database_list;
+```
+
+#### tables
+
+```sql
+SELECT name, sql
+FROM sqlite_master
+WHERE type = 'table' AND (name NOT LIKE 'sqlite_%')
+ORDER BY table_name;
+```
+
+#### views
+
+```sql
+SELECT name, sql
+FROM sqlite_master
+WHERE type = 'view'
+ORDER BY name;
+```
+
+#### indexes
+
+```sql
+SELECT name, tbl_name, sql
+FROM sqlite_master
+WHERE type = 'index'
+ORDER BY tbl_name, name;
+```
+
+#### triggers
+
+```sql
+SELECT name, sql
+FROM sqlite_master
+WHERE type = 'trigger'
+ORDER BY name;
+```
 
 #### funcs
 
