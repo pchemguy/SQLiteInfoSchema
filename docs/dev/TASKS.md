@@ -8,7 +8,7 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 ## Phase 1 — Function discovery
 
-- [ ] Phase 1 — Function discovery
+- [x] Phase 1 — Function discovery
     - [x] Milestone 1.1 — Built-in function listing
         - [x] T-001 — Stage the local extension in the custom build
             Use the root MSVC preset and `sqlite_ext_infoschema.bat` hook to stage [src/infoschema.c](../../src/infoschema.c). Check the feature define, generated dispatcher call, shell, and library together. On a GCC verification host, use a disposable harness checkout with a local-source hook. Record the build invocation and SQLite source ID. Document any reusable project helper in `tools/`.
@@ -35,9 +35,10 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-008 — Review application function discovery
             After T-004, T-005, T-006, and T-007, review the application, cursor, and failure paths together. Rerun the shell example and pytest on the verified build. Own the milestone exit and its [report](reports/phases/1/1.2.md).
             **Verification.** Reran the verified Conda suite (14 passed) and the fresh CLI comparison (263 rows). SQL access, native cursor ownership, failure codes, and post-error recovery passed together.
-    - [ ] Milestone 1.3 — Phase review
-        - [ ] T-009 — Review the function discovery build
+    - [x] Milestone 1.3 — Phase review
+        - [x] T-009 — Review the function discovery build
             After T-003 and T-008 and closure of milestones 1.1 and 1.2, verify immediate access on two fresh connections, schema integrity, cleanup, and the README examples in the combined phase build. Record the [phase report](reports/phases/1/PHASE-REPORT.md) and handoff.
+            **Verification.** Two fresh application handles and two separate shell sessions exposed funcs without setup. The combined build passed the 14 application/native tests, reference comparison, empty catalog and cleanup checks.
 
 ## Phase 2 — Connection and build inventories
 
