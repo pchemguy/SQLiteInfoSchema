@@ -34,6 +34,8 @@ typedef struct {
 
 #define INFOSCHEMA_INDEXES "type='index'"
 
+#define INFOSCHEMA_TRIGGERS "type='trigger'"
+
 static const InfoschemaDef infoschemaDefs[] = {
     {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
@@ -59,6 +61,8 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
      " ORDER BY tbl_name,name"},
+    {"triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
+     "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TRIGGERS " ORDER BY name"},
 };
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,

@@ -52,3 +52,13 @@ def test_explicit_and_automatic_indexes(catalog):
         ("sqlite_autoindex_widget_1", "widget", None),
     ]
     assert rows(catalog, "SELECT typeof(sql) FROM indexes WHERE sql IS NULL") == [("null",)]
+
+
+def test_main_trigger_and_index_scope(catalog):
+    assert declarations(catalog, "triggers") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    assert compare(catalog, "triggers") == [
+        ("widget_change", "CREATE TRIGGER widget_change AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END"),
+    ]
+    for name in ("indexes", "triggers"):
+        listed = compare(catalog, name)
+        assert "temp_code" not in repr(listed) and "aux_code" not in repr(listed)

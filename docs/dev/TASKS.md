@@ -89,8 +89,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
         - [x] T-021 — List explicit and automatic main indexes
             After T-020, add `indexes` and the reusable main-index predicate. Check `name`, `tbl_name`, and `sql` in table/name order. Cover an explicit index with creation SQL and a catalogued constraint index with SQL NULL.
             **Verification.** Indexes matched main.sqlite_schema in table/name order, including the explicit definition and an automatic constraint index with SQL NULL. Verified all three TEXT declarations. 26 passed in 0.24s.
-        - [ ] T-022 — List the main database's trigger definitions
+        - [x] T-022 — List the main database's trigger definitions
             After T-021, add `triggers` and the shared main-trigger predicate. Check TEXT declarations, name order, and actual stored trigger DDL. Add same-named objects in other schemas and confirm neither index nor trigger rows leak into the main listings.
+            **Verification.** The trigger listing returned the main trigger's exact stored SQL with two TEXT columns. Same-named temp and aux triggers and indexes stayed outside both listings. 27 passed in 0.26s.
         - [ ] T-023 — Verify catalog-read errors and recovery
             After T-021 and T-022, deny a backing catalog read and observe the error at the SQL caller. Restore access and compare a new scan with the main catalog. Verify all four listings on the populated fixture and add index and trigger examples to the README. Own the milestone exit and its [report](reports/phases/3/3.2.md).
     - [ ] Milestone 3.3 — Phase review
