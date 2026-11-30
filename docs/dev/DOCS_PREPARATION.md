@@ -26,6 +26,12 @@ The maintainer requested development of the project with human document reviews.
 
 The accepted scope uses the main schema for the four catalog listings and their counts, sorts `tables` by the catalog's `name` column, excludes the literal `sqlite_` prefix from tables, and splits compile options at the first `=`. Before review, checks on SQLite 3.53.1 exercised the reference queries with a main, temporary, and attached database, an implicit index, overloaded functions, and a connection-local collation. The corrected queries returned the expected rows and storage classes.
 
+## Architecture proposal
+
+[ARCHITECTURE.md](ARCHITECTURE.md) is the first-pass DOCS-003 proposal, identified by Git blob `f0818ec04d8fbff4893ce9026d2aafc0736891b6`. The proposed design registers one shared eponymous-only module under the eleven shortcut names, passes a fixed definition for each name, and runs a cursor-owned statement on the caller's connection. It leaves outer filtering and sorting to SQLite and uses common catalog predicates for listings and counts.
+
+The repository's Tcl generator recognized the existing entry point in a disposable copy of `src/infoschema.c` and emitted a call guarded by `SQLITE_ENABLE_INFOSCHEMA`. The staged source and generated dispatcher passed a C syntax check with the SQLite 3.53.1 header. Preprocessing with `SQLITE_CORE` produced identical C before and after staging. Separate SQLite 3.53.1 connections confirmed the connection scope of function registrations and attachments. Native queries also checked main-schema selection, `NULL` autoindex SQL, and ordinary table-name precedence over an eponymous module. These checks exercise the existing build inputs and SQLite behavior. End-to-end verification of the eleven shortcuts belongs to implementation.
+
 ## Pending transitions
 
-Initialization was published in `533a92ea7adf8a0e6290ad59e3d638b719f66342`, and GitHub readback confirmed that [DOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/1) closed as completed. After verified publication of this acceptance, close and read back [DOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/2). The next human checkpoint is the [DOCS-003 architecture proposal](https://github.com/pchemguy/SQLiteInfoSchema/issues/3).
+The accepted project brief was published in `83fde9ada31a67212859a581331cf7d9471defec`, and GitHub readback confirmed that [DOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/2) closed as completed. Present the published architecture for human review. [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3) remains open and unchecked until the maintainer accepts it. Decomposition follows architecture acceptance.
