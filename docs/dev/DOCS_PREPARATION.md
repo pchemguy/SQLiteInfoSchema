@@ -11,7 +11,7 @@ The maintainer requested development of the project with human document reviews.
 | Maintainer clarification | Use the existing C entry points. All SQL object registration calls belong inside `infoschemaInit(sqlite3 *db)`. The built-in entry point `sqlite3InfoschemaInit` delegates to it. |
 | Project instructions | New development utilities belong in `tools/` by default. Document their purpose, invocation, inputs, outputs, dependencies, and side effects. |
 
-[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief and architecture. Implementation range selection is pending.
+[DOCS_TASKS.md](DOCS_TASKS.md) owns the preparation task list. The maintainer has accepted the brief, architecture, and component decomposition. Implementation range selection is pending.
 
 ## DOCS-001 initialization
 
@@ -32,12 +32,12 @@ The accepted scope uses the main schema for the four catalog listings and their 
 
 The repository's Tcl generator recognized the existing entry point in a disposable copy of `src/infoschema.c` and emitted a call guarded by `SQLITE_ENABLE_INFOSCHEMA`. The staged source and generated dispatcher passed a C syntax check with the SQLite 3.53.1 header. Preprocessing with `SQLITE_CORE` produced identical C before and after staging. Separate SQLite 3.53.1 connections confirmed the connection scope of function registrations and attachments. Native queries also checked main-schema selection, `NULL` autoindex SQL, and ordinary table-name precedence over an eponymous module. These checks exercise the existing build inputs and SQLite behavior. End-to-end verification of the eleven shortcuts belongs to implementation.
 
-## Component decomposition proposal
+## Accepted component decomposition
 
-[DECOMPOSITION.md](DECOMPOSITION.md) is the first-pass DOCS-004 proposal, Git blob `a0da40f4680076072e50f60d338c6a6c75c24d26`. Its component model, types, and API design are all inline. It specifies the dispatcher's C interface, registration inside `infoschemaInit`, the immutable definition for each shortcut, the connected table, and the cursor. It assigns ownership of statements and borrowed values, defines how the planner and cursor callbacks cooperate, and selects a fresh prepared statement on each scan start and one-based scan-local row IDs.
+The maintainer replied “ok” to the DOCS-004 review request on 30 November 2026, accepting [DECOMPOSITION.md](DECOMPOSITION.md) and its inline model and API design. The accepted first-pass Git blob is `a0da40f4680076072e50f60d338c6a6c75c24d26` at proposal commit `bef84a6f13a31475f3696438368f699e9cca1da6`. It specifies the dispatcher's C interface, registration inside `infoschemaInit`, the immutable shortcut definition, the connected table, and the cursor. Each scan owns a fresh prepared statement and exposes one-based row IDs. The definitions preserve the native PRAGMA column declarations.
 
 On SQLite 3.53.1, inspection confirmed untyped visible columns for the five PRAGMA shortcuts and TEXT declarations for the four schema projections. A native one-argument function matched `narg = 1` and did not match `narg = '1'`. Separate statements on one connection advanced independently, and closing one preserved the other's position. The native queries also preserved NULL autoindex SQL and integer/text result types. The SQLite callback declarations and column-value interface were checked against the proposed design. Extension behavior will be exercised during implementation.
 
 ## Pending transitions
 
-Architecture acceptance was published in `c232456306e9208a7cb25eaf4786fd7304cecd00`. GitHub readback confirmed [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3) closed as completed. Present the published component decomposition for human review. [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4) stays open and unchecked until acceptance. The specification follows this review.
+Architecture acceptance was published in `c232456306e9208a7cb25eaf4786fd7304cecd00`, and [DOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/3) closed as completed. After publishing and verifying the decomposition acceptance, close and read back [DOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/4). The next human checkpoint is the [DOCS-005 specification](https://github.com/pchemguy/SQLiteInfoSchema/issues/5) with its conformance review.
