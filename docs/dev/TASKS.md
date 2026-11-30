@@ -76,8 +76,9 @@ Each delivery milestone assigns its exit to a named task below. That task review
 
 - [ ] Phase 3 — Main-schema objects
     - [ ] Milestone 3.1 — Tables and views
-        - [ ] T-018 — List main tables with their stored DDL
+        - [x] T-018 — List main tables with their stored DDL
             After T-017, add `tables` and its reusable table-selection predicate in `src/infoschema.c`. Check TEXT declarations, stored SQL, name order, and an empty main database. In the populated fixture include `sqliteXdemo` and exclude `sqlite_sequence`.
+            **Verification.** Compared empty and populated main table lists, TEXT declarations and stored DDL. The literal-prefix predicate included sqliteXdemo and excluded the existing sqlite_sequence. 23 passed in 0.21s.
         - [ ] T-019 — List views visible in the main transaction
             After T-018, add `views` and the shared main-view predicate. In pytest, compare both listings against `main.sqlite_schema` with same-named objects in temp and an attached database. Check a new scan after uncommitted DDL and again after rollback.
         - [ ] T-020 — Check catalog row IDs and independent scans
