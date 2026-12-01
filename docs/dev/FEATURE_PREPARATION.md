@@ -1,9 +1,3 @@
-Warning: truncated output (original token count: 1064)
-Total output lines: 36
-
-Warning: truncated output (original token count: 1014)
-Total output lines: 33
-
 # Innocuous virtual tables — feature preparation
 
 ## Identity and scope
@@ -23,7 +17,7 @@ The maintainer requested a feature campaign to call `sqlite3_vtab_config(db, SQL
 
 This is one autodoc pass covering the innocuous virtual-table declaration. The maintainer reviews the feature brief first. Its acceptance preapproves the subsequent document checkpoints through FEATURE-TASKS. Each applicable technical review still runs. The pass ends after FDOCS-008, before the whole-package review at FDOCS-009.
 
-The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design us…64 tokens truncated… [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
+The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design uses that callback for the requested SQLite option. The [feature brief](FEATURE.md) proposes uniform configuration and identifies the metadata visible to persistent schema objects. Its acceptance criteria include the trust review of backing queries and propagation of authorizer denials. [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
 
 ## Stage evidence
 
