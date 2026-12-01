@@ -28,4 +28,6 @@ The released source registers all shortcut definitions with one module and suppl
 
 FDOCS-001 was [published](https://github.com/pchemguy/SQLiteInfoSchema/commit/9a55e7c4bacfb2112fb10e25b60f2764f5089c24) and [closed as completed](https://github.com/pchemguy/SQLiteInfoSchema/issues/39). The accepted brief requires a review of backing names and application callbacks before delivery.
 
+FDOCS-003 is in review. The [architecture assessment](FEATURE_ARCHITECTURE.md) records the source audit and a SQLite 3.54.1 preparation check. Backing-name substitution is the outstanding compatibility decision.
+
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.

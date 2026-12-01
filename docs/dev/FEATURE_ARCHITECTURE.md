@@ -1,0 +1,22 @@
+# Trust boundary for Info Schema scans
+
+The eleven public names use one module and one constructor. A successful `infoschemaConnect` declares the columns and applies `SQLITE_VTAB_INNOCUOUS` before publishing its table wrapper. A failed operation frees the wrapper and returns the original SQLite result. The application owns the database handle and chooses its trust setting. Registration, read-only operation and the eponymous-only module interface follow the [main architecture](ARCHITECTURE.md).
+
+## Review of the released implementation
+
+| Public shortcuts | Data and dependency on the caller |
+| --- | --- |
+| `databases`, `funcs`, `colls`, `mods`, `pragmas` | Read connection-specific paths and registries through named table-valued PRAGMAs. Reporting a registered function, module or collation requires its metadata. Its user callback is independent of that metadata. |
+| `comps` | Reads compile options through a named source, then calls `instr` and `substr` to split each option. An existing regression deliberately supplies a TEMP table with the backing name. |
+| `tables`, `views`, `indexes`, `triggers` | Read names and stored DDL from the qualified `main.sqlite_schema`. The table listing additionally uses the SQL `GLOB` operator, whose implementation can be replaced by an application. |
+| `stats` | Reads header fields, connection inventories and catalog counts. Its current SQL also resolves functions such as `sqlite_version`, `sqlite_source_id` and `count` on the calling connection. |
+
+An outer view or trigger is authorized to see the documented metadata once the public table is declared innocuous. The backing query is separately prepared inside `xFilter`. Selecting metadata must respect the connection's authorizer and the trust rules for application code. The name of a stored table or view that shadows a **public** shortcut continues to resolve normally. Substituting a **backing** source for a native metadata source is a distinct behavior. [Reviewed source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c) · [Existing substitution test](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/infoschema/tests/test_inventories.py)
+
+## SQLite verification
+
+On SQLite 3.54.1, a fresh in-memory connection successfully prepared both `SELECT name FROM pragma_function_list` and `PRAGMA function_list` with `sqlite3_prepare_v3` and `SQLITE_PREPARE_FROM_DDL` when `trusted_schema=ON`. With it explicitly set to `OFF`, the SELECT returned `SQLITE_ERROR` with `unsafe use of virtual table "pragma_function_list"`; the literal PRAGMA prepared successfully. Applying that prepare flag wholesale to the existing SELECTs therefore fails the required stored-view case. [SQLite prepare flags](https://sqlite.org/c3ref/c_prepare_dont_log.html) · [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html)
+
+## Pending compatibility decision
+
+Using fixed native metadata reads would change the observed TEMP source substitution in `comps`. The maintainer has been asked to choose between native metadata for all eleven shortcuts and preserving backing-name overrides with an explicit coverage review. The [approved feature brief](FEATURE.md) makes this decision material to the declaration.
