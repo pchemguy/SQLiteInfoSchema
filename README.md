@@ -99,6 +99,24 @@ SELECT name, value FROM stats WHERE name IN ('journal_mode', 'function_count', '
 
 `function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
 
+## Stored views and triggers
+
+The reflection tables operate on the connection that executes the SQL. They expose engine metadata such as build options, database metadata such as attachments and settings, and schema metadata such as main-table and view definitions. The extension sets `SQLITE_VTAB_INNOCUOUS` on each table so stored views and triggers can read it with `trusted_schema=OFF`.
+
+Here the application attaches an in-memory database and creates two companion views over the public shortcuts. The table listing still describes `main`.
+
+```sql
+PRAGMA trusted_schema=OFF;
+ATTACH ':memory:' AS info_schema;
+CREATE VIEW info_schema.build_options AS SELECT name, value FROM comps;
+CREATE VIEW info_schema.main_tables AS SELECT name, sql FROM tables;
+SELECT * FROM info_schema.build_options WHERE name = 'THREADSAFE';
+SELECT name FROM info_schema.main_tables;
+DETACH info_schema;
+```
+
+The setting applies to the Info Schema virtual tables. A view that selects a native `pragma_*` virtual table directly is subject to that table’s own declaration. The reflection queries use ordinary SQLite name and function resolution on the caller’s connection. Substituted backing objects and application-defined function overrides can therefore affect what a read returns or invokes. The connection’s authorizer continues to govern the underlying reads. [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html#sqlitevtabinnocuous)
+
 ## Python
 
 Use the Python environment linked to the custom library. A fresh application connection has the same shortcuts as the shell.

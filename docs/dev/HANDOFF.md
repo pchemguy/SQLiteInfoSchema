@@ -1,7 +1,5 @@
-# SQLite Info Schema feature handoff
+# SQLite Info Schema phase 5 handoff
 
-Campaign `001_335f2a9` starts from v0.4.1. The maintainer approved the [feature](FEATURE.md), the documentation pass, final QC and implementation. The [final package review](FEATURE-QC-REPORT.md) passed after the [preparation stages](FEATURE_DOCS_TASKS.md).
+The approved feature documentation is on main. Phase activation verified [the phase label](https://github.com/pchemguy/SQLiteInfoSchema/labels/sdd-phase-5-Stored-schema-reflection), milestones [5.1](https://github.com/pchemguy/SQLiteInfoSchema/milestone/15) and [5.2](https://github.com/pchemguy/SQLiteInfoSchema/milestone/16), and issues #48, #49, #50. The [delivery milestone review](features/001_335f2a9-innocuous-vtables/5.1.md) records the constructor and SQL results.
 
-The [specification](FEATURE-SPEC.md), [plan](FEATURE-PLAN.md) and [implementation tasks](FEATURE-TASKS.md) define phase 5. The constructor configures the public tables. The current extension reads an existing connection. The planned in-memory companion schema is a later consumer, represented by application-created views in the tests.
-
-After verified preparation integration into main and closure of preparation milestone 14, create the recorded campaign branch from that merge. Verify the phase label, milestones and issues before starting T-029. [Tracking and approvals](FEATURE_PREPARATION.md)
+After closure of 5.1, [T-031](FEATURE-TASKS.md) owns the phase review, scoped main-document incorporation, source release and integration. The future in-memory schema attachment and companion-view creation are a later expansion.
