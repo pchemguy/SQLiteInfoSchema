@@ -1,15 +1,9 @@
-# SQLite Info Schema implementation handoff
+# SQLite Info Schema feature handoff
 
-## Phase 4 integration
+The maintainer opened campaign `001_335f2a9` for the `SQLITE_VTAB_INNOCUOUS` declaration on every Info Schema virtual table. Development of the released SQL shortcuts is recorded in the [v0.4.1 handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md).
 
-The maintainer authorized the full [implementation task list](TASKS.md). Its [reference queries](spec/shortcuts.md) and [specification](SPEC.md) define the SQL surface. The [phase report](reports/phases/4/PHASE-REPORT.md) records acceptance through T-028.
+## Preparation checkpoint
 
-The integrated branch is `phase/4-database-statistics` at `99707e677ef5e3043d2ee677914ed84b2b0ac1da`, based on `acc503f9337a7ef9ba077af4cd2798746ab490c3`. All 4 phase task issues and 2 milestones were read back closed. The closing commits each contain their task's first checkbox transition and evidence. 28 of 28 implementation tasks are complete.
-
-Pytest on the merged tree reported 50 passed in 0.58s. The fresh CLI comparison also passed.
-
-The authorized scope is complete. The [implementation report](reports/IMPLEMENTATION-REPORT.md) records the final build, test evidence and platform coverage.
-
-## Windows verification after integration
-
-WIN-001 is closed. The maintainer confirmed the Windows suite passes locally. The x64 MSVC and Linux GCC runs each passed all 50 tests from the repository root and from `infoschema/`. Omitting the root README skipped only its example test on both platforms. [Acceptance evidence](reports/IMPLEMENTATION-REPORT.md#native-windows-verification)
+- The preparation branch `design-docs/001_335f2a9-innocuous-vtables` starts from `main` at `335f2a93aba9a309a2acec4763b18ae8ea272d7e` and targets `main`.
+- [Feature preparation](FEATURE_PREPARATION.md) records the source baseline, mode, decisions and [GitHub milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/14). The [preparation task list](FEATURE_DOCS_TASKS.md) tracks all nine stages.
+- FDOCS-001 establishes the campaign. The next step is to publish the feature brief for the maintainer’s first approval. One-pass autodoc then covers the documents through FEATURE-TASKS and stops before whole-package review.
