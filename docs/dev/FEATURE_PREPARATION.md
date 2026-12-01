@@ -37,3 +37,5 @@ The branch and active files in `docs/dev/` belong to this campaign. The accepted
 **FDOCS-004 completed.** Accepted the shared constructor, existing SQL projections and the reviewed lookup behavior for the maintainer’s stated scope. Future in-memory companion views consume the public vtables. The current extension opens no schemas. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/42)
 
 **FDOCS-005 completed.** [Specification](FEATURE-SPEC.md) requirements FS-1 through FS-5 passed [technical review](FEATURE-SPEC-REVIEW-REPORT.md) under the approved documentation pass. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/43)
+
+**FDOCS-006 completed.** The [delivery plan](FEATURE-PLAN.md) and [review](FEATURE-PLAN-REVIEW-REPORT.md) place implementation, SQL consumption and release in phase 5. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/44)
