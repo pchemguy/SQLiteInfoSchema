@@ -1,13 +1,13 @@
 # SQLite Info Schema repository layout
 
-All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of the `is_` SQL table names and their columns. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
+All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of `main_sqlite_schema`, the `is_` table names, and their visible columns. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
 
 ## Extension source
 
 | Owner | Contents |
 | --- | --- |
 | [src/infoschema.c](../../src/infoschema.c) | The existing source template owns both entry points. The built-in `sqlite3InfoschemaInit(db)` delegates to the private `infoschemaInit(db)`. Every SQL object registration call belongs inside `infoschemaInit`. |
-| Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The four catalog predicates are defined here and shared with the corresponding `is_stats` counts. The SQL ships with the compiled module. |
+| Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The first entry defines the mixed main catalog and its visible native rowid. The four type-specific catalog predicates are defined here and shared with the corresponding `is_stats` counts. The SQL ships with the compiled module. |
 | Private virtual table code in the same file | One `sqlite3_module` supplies the callbacks for every name. The connected table (`InfoschemaVtab`) and per-scan cursor (`InfoschemaCursor`) own the state identified in the [component decomposition](DECOMPOSITION.md). |
 
 This single C source is the input to the amalgamation. Applications use SQLite's existing interface. The dispatcher generator supplies the internal entry point declaration, so the extension needs no public C header or separately distributed binary.
@@ -30,7 +30,7 @@ The shared virtual-table constructor in `src/infoschema.c` owns the innocuous co
 | Repository path | Responsibility |
 | --- | --- |
 | [pytest.ini](../../pytest.ini), [infoschema/pytest.ini](../../infoschema/pytest.ini) and `infoschema/tests/` | Both configurations discover the same `test_*.py` files and locate the DLL helper in `tool/`. Keep SQL tests and shared connection and registration fixtures here. File-backed databases and test binaries belong in pytest temporary directories. Verify the custom SQLite build in the shell and in the library used by the tests. Compare each shortcut with its reference SQL on the same handle. |
-| `infoschema/tests/native/` (test support when needed) | Small C fixtures for controlled registration, allocation, prepare, or step failures and statement-lifetime observations belong with their pytest callers. Build any instrumented code for tests only and keep its symbols out of the production SQL and C interfaces. |
+| `infoschema/tests/native/` (test support when needed) | Small C fixtures for controlled registration, allocation, prepare, or step failures and statement-lifetime observations belong with their pytest callers. The fault fixture checks the attempted module names in registration order. Build any instrumented code for tests only and keep its symbols out of the production SQL and C interfaces. |
 | [pyenv/](../../pyenv) | The Conda bootstrap and environment definition provide the Python test environment. |
 | [README.md](../../README.md) and [AGENTS.md](../../AGENTS.md) | The README owns the user-facing build, verification, and query examples as capabilities land. Contributor guidance links to the governing documents and verified entry points. |
 | [docs/dev/](.) | The [brief](PROJECT.md), [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), and [plan](PLAN.md) own scope, integration, C interfaces and lifetimes, SQL behavior, and delivery order respectively. The [reference SQL](spec/shortcuts.md) is the independent contract for comparisons with the compiled definitions. |

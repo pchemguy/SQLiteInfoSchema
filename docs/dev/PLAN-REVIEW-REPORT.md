@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [PLAN.md](PLAN.md) incorporates Phase 6. Revision 4 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
+**Ready.** The current [PLAN.md](PLAN.md) incorporates Phase 7. Revision 5 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -71,3 +71,7 @@ The plan and layout assign phase 5 one delivery milestone and a single-task phas
 ## Revision 4. Prefixed SQL names
 
 Phase 6 follows the completed five phases, records the single rename and migration milestone and a dedicated phase review, and preserves earlier phase evidence. The allocated source and consumer paths match the tested tree. The layout blob is `b6e19c998f199e7022b18fd0c614a0e74266106c`. Reviewed [PLAN.md](PLAN.md) at blob `bf9a0615749d2bf77811d6b87b1dabf8977f296b`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)
+
+## Revision 5. Main schema catalog
+
+The phase follows completed Phase 6. The delivery milestone owns the catalog and its consumers, and the final milestone owns both platforms, integration and the release. The layout assigns each change to its tested owner. The reviewed layout blob is `fa5cfd46502d2afb0870a3e47e49fa7d712a3b3a`. Reviewed [PLAN.md](PLAN.md) at blob `0c9857987675db1e29b2d84b3a67adfc852cf689`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)

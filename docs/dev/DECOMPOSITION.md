@@ -1,10 +1,10 @@
 # Component decomposition
 
-SQL callers query the eleven zero-argument shortcuts by name. SQLite calls a shared virtual table module to plan and execute each scan. The shortcut names, columns, and default orders are defined in the [project brief](PROJECT.md). The [architecture](ARCHITECTURE.md) defines their integration into the custom build.
+SQL callers query the zero-argument shortcuts by name. SQLite calls a shared virtual table module to plan and execute each scan. The shortcut names, columns, and default orders are defined in the [project brief](PROJECT.md). The [architecture](ARCHITECTURE.md) defines their integration into the custom build.
 
 ## Registration and shortcut definitions
 
-The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter iterates the definitions and makes every `sqlite3_create_module` call itself. For each name it passes the same module callback table and the address of that name's definition as client data. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
+The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter starts with `main_sqlite_schema`, iterates the definitions and makes every `sqlite3_create_module` call itself. For each name it passes the same module callback table and the address of that name's definition as client data. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
 
 | Internal type | Owner and fields |
 | --- | --- |
@@ -16,6 +16,7 @@ The definitions own the following SQL details. The module can handle every short
 
 | Shortcuts | Column declarations and query ownership |
 | --- | --- |
+| `main_sqlite_schema` | Declares the visible column `rowid INTEGER` followed by `type`, `name`, `tbl_name` and `sql`, each declared `TEXT`. The fixed query projects the native rowid and applies its name filter to every object type. |
 | `is_tables`, `is_views`, `is_indexes`, `is_triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `is_stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
 | `is_databases`, `is_funcs`, `is_colls`, `is_mods`, `is_pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
 | `is_comps`, `is_stats` | Declare `name` and `value` without a type. The `is_comps` query splits option text at the first `=`. The `is_stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
@@ -29,7 +30,7 @@ The definitions own the following SQL details. The module can handle every short
 | `xOpen` / `xClose` | Open allocates an empty cursor for this table. Close finalizes any statement it owns and frees the cursor, including when the caller stops after the first row. |
 | `xFilter` / `xNext` | Filter starts or restarts the full scan. It finalizes the cursor's previous statement, resets the row number, prepares `zSql` with `sqlite3_prepare_v2` on the table's connection, and takes the first step. Next steps the same statement. |
 | `xEof` / `xRowid` | Eof reports whether the cursor is past the last row. Rowid writes the current one-based scan position to SQLite's `sqlite3_int64 *` output. Metadata changes can give the same row number to a different row on a later scan. |
-| `xColumn` | For zero-based column index `i` on a valid row, forward `sqlite3_column_value(stmt, i)` directly to `sqlite3_result_value`. The cursor retains no pointer to that value across steps. |
+| `xColumn` | For zero-based column index `i` on a valid row, forward `sqlite3_column_value(stmt, i)` directly to `sqlite3_result_value`. For `main_sqlite_schema`, column zero supplies the declared `rowid` and preserves the source identifier through filtering and sorting. The cursor retains no pointer to that value across steps. |
 
 `SQLITE_ROW` makes a row available and advances its number. `SQLITE_DONE` sets end-of-scan, including on the first step of an empty result. In both cases, `xFilter` or `xNext` returns `SQLITE_OK`. A failed prepare or step returns its SQLite error code. Failed allocations return `SQLITE_NOMEM`. Each failure path releases resources it acquired and preserves the original error during cleanup. The module leaves `xCreate`, `xDestroy`, and `xUpdate` unset. See SQLite's [module callback interfaces](https://sqlite.org/c3ref/module.html) and [column-value API](https://sqlite.org/c3ref/column_blob.html).
 

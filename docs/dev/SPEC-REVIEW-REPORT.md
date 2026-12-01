@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 6. Revision 3 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
+**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 7. Revision 4 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -49,3 +49,7 @@ The five accepted feature requirements are incorporated. The reference SQL and d
 ## Revision 3. Prefixed SQL names
 
 Each prefixed name is the sole registration for its corresponding released module. Checked the full map, ordinary name resolution, stored and attached SQL and the application-managed upgrade. Removing only the eleven heading prefixes reproduces the v0.5.0 SQL reference. The reference blob is `6cffeecb1a190956a5636edfc3774bc3666ed22c`. Reviewed [SPEC.md](SPEC.md) at blob `a2b4621fd7c631a97886665a853fb76703ec10d9`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)
+
+## Revision 4. Main schema catalog
+
+Compared the first registration, five visible columns, catalog rowid, literal name filter, ordered main-only result, and stored use with the checked implementation and oracle. Removing the new reference block restores the v0.6.0 reference collection. The current reference blob is `c6b4497b8b4a9da7d78a78818fe430b64e907ba7`. Reviewed [SPEC.md](SPEC.md) at blob `4e1601079e762c4ea287c016d73e22927ffee73e`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)

@@ -18,7 +18,7 @@ The predicate applies to each object’s `name`. It excludes names beginning wit
 
 Register the single public spelling `main_sqlite_schema`, without an `is_` prefix. It is the **first** `sqlite3_create_module` call made by `infoschemaInit(db)` on each connection. The eleven `is_*` registrations follow in their existing relative order. Registration contributes a row to the module inventory. The table itself creates no entry in `main.sqlite_schema`.
 
-The module follows the project’s zero-argument, read-only and stored-SQL contracts, including use from views and firing triggers at either `trusted_schema` setting. The existing `is_tables`, `is_views`, `is_indexes` and `is_triggers` continue to provide their own projections and filters. [Project SQL contract](SPEC.md)
+The module follows the project’s zero-argument, read-only and stored-SQL contracts, including use from views and firing triggers at either `trusted_schema` setting. The existing `is_tables`, `is_views`, `is_indexes` and `is_triggers` continue to provide their own projections and filters. [Project SQL contract](../../SPEC.md)
 
 ## Acceptance
 

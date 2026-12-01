@@ -1,5 +1,5 @@
-# SQLite Info Schema feature handoff
+# SQLite Info Schema handoff
 
-Milestone 7.1 delivered `main_sqlite_schema`. First-registration and failure observation, the native-rowid fixture, stored and attached views, a firing trigger, authorizer recovery and both Linux pytest entry points passed. The [milestone report](features/003_47cded7-main-sqlite-schema/7.1.md) records the observed rows and checks. The [Phase 7 checklist](FEATURE-TASKS.md) owns T-035 through T-037.
+Phase 7 adds the first-registered `main_sqlite_schema` table. Its public `rowid` is the rowid in the main catalog. The [SQL contract](SPEC.md), [native reference query](spec/shortcuts.md#main_sqlite_schema) and [main task list](TASKS.md#phase-7--main-schema-catalog) own the current behavior. The [campaign archive](features/003_47cded7-main-sqlite-schema/README.md) contains the approved preparation package and its reviews.
 
-After [milestone 7.1](https://github.com/pchemguy/SQLiteInfoSchema/milestone/21) closes, T-037 verifies the combined candidate on the custom Linux and Windows builds, reconciles the live contracts, archives the campaign and publishes v0.7.0 from the verified merge. [Phase review #74](https://github.com/pchemguy/SQLiteInfoSchema/issues/74)
+The custom Linux GCC and native Windows MSVC builds both passed 81 tests from each pytest root. Without a root README, each passed 80 tests with only the README example skipped. The [phase report](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md) records the tested revisions, loaders and source assets. Release publication follows the verified merge into `main`. [Release v0.7.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.7.0) · [Release notes](../../RELEASE-NOTES.md)

@@ -10,6 +10,7 @@ The current function listing is `SELECT * FROM is_funcs;` on a newly opened SQLi
 | 4. Database statistics | `stats` | Sixteen ordered version, settings, and count measurements alongside all ten detail listings. |
 | 5. Stored-schema reflection | Existing public tables | Persistent views and firing triggers and caller-created companion views can read each public table at either trust setting. |
 | 6. Prefixed SQL names | All public names use `is_` | One public map serves direct, stored and attached SQL consumers. Applications migrate their stored definitions. |
+| 7. Main schema catalog | `main_sqlite_schema` | A single read returns the main catalog’s source rowids, object names and definitions. |
 
 ## Phase 1. Function discovery
 
@@ -72,6 +73,15 @@ The extension consumes the caller's existing connection. The tests own the in-me
 | 6.2 Phase review | Verify custom Linux GCC and native Windows MSVC builds, both pytest roots, the missing-README layout and the release source and checksum. Integrate the result and publish v0.6.0 with the breaking migration map. |
 
 The [campaign record](features/002_c0633ee-is-vtable-prefix/README.md) contains the reviewed design and verification. The [upgrade guide](../../README.md#upgrading-from-v050) describes the user-facing change.
+
+## Phase 7. Main schema catalog
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 7.1 Main catalog access | Register `main_sqlite_schema` first and expose the native five-column projection. Compare complete ordered results, visible catalog rowids, main-only scope, transaction visibility, authorized reads and stored consumers. Observe registration order and controlled failures in the native test. |
+| 7.2 Phase review | Verify the custom Linux GCC and native Windows MSVC builds, both pytest roots, the missing-README layout, and release source and checksum. Publish v0.7.0 from the verified integration. |
+
+The [campaign record](features/003_47cded7-main-sqlite-schema/README.md) contains the accepted design and verification.
 
 ## Integration and review
 
