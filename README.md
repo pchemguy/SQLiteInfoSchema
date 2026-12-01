@@ -117,6 +117,37 @@ DETACH info_schema;
 
 The innocuous declaration belongs to each Info Schema virtual table. A view that selects a native `pragma_*` virtual table directly is subject to that table’s own declaration. The reflection queries use ordinary SQLite name and function resolution on the caller’s connection. Substituted backing objects and application-defined function overrides can therefore affect what a read returns or invokes. The connection’s authorizer continues to govern the underlying reads. [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html#sqlitevtabinnocuous)
 
+## Upgrading from v0.5.0
+
+Version 0.6.0 registers the reflection tables under the following SQL names. Update queries, scripts, and stored definitions that refer to the extension.
+
+| v0.5.0 | v0.6.0 |
+| --- | --- |
+| `databases` | `is_databases` |
+| `tables` | `is_tables` |
+| `views` | `is_views` |
+| `indexes` | `is_indexes` |
+| `triggers` | `is_triggers` |
+| `funcs` | `is_funcs` |
+| `colls` | `is_colls` |
+| `mods` | `is_mods` |
+| `pragmas` | `is_pragmas` |
+| `comps` | `is_comps` |
+| `stats` | `is_stats` |
+
+For example, change `SELECT name, narg FROM funcs` to `SELECT name, narg FROM is_funcs` when you intend to list functions. An application table called `funcs` still has its original name and data. A table or view called `is_funcs` can also take precedence over the new module. Check which object each reference means before editing it.
+
+SQLite preserves the definitions already stored in the database. You can inspect the persistent views and triggers in `main` with this query.
+
+```sql
+SELECT type, name, sql
+FROM main.sqlite_schema
+WHERE type IN ('view', 'trigger')
+ORDER BY type, name;
+```
+
+In a transaction, drop and recreate each affected view or trigger, preserving its name, columns, trigger conditions and application logic. Change the reflection source in its defining SQL. An unresolved legacy reference can surface when a view is read or a trigger fires. Verify both operations after reopening the file. A caller-created companion view, such as `info_schema.main_tables` above, can keep its own name and read from `is_tables`.
+
 ## Python
 
 Use the Python environment linked to the custom library. A fresh application connection has the same shortcuts as the shell.

@@ -51,8 +51,13 @@ def test_rejected_operation_preserves_data_and_schema(db, statement):
 
 
 def test_stored_name_resolves_normally(db):
+    db.execute("CREATE TABLE funcs(label TEXT)")
+    db.execute("INSERT INTO funcs VALUES('application')")
+    assert rows(db, "SELECT * FROM funcs") == [("application",)]
+    compare(db, "is_funcs")
     db.execute("CREATE TABLE is_funcs(label TEXT)")
     db.execute("INSERT INTO is_funcs VALUES('stored')")
     assert rows(db, "SELECT * FROM is_funcs") == [("stored",)]
     db.execute("DROP TABLE is_funcs")
     compare(db, "is_funcs")
+    assert rows(db, "SELECT * FROM funcs") == [("application",)]
