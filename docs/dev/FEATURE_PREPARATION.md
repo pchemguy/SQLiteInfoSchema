@@ -39,3 +39,5 @@ The branch and active files in `docs/dev/` belong to this campaign. The accepted
 **FDOCS-005 completed.** [Specification](FEATURE-SPEC.md) requirements FS-1 through FS-5 passed [technical review](FEATURE-SPEC-REVIEW-REPORT.md) under the approved documentation pass. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/43)
 
 **FDOCS-006 completed.** The [delivery plan](FEATURE-PLAN.md) and [review](FEATURE-PLAN-REVIEW-REPORT.md) place implementation, SQL consumption and release in phase 5. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/44)
+
+**FDOCS-007 completed.** Accepted the [layout](FEATURE-PLAN.md#repository-layout) and rechecked the [combined plan review](FEATURE-PLAN-REVIEW-REPORT.md). [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/45)
