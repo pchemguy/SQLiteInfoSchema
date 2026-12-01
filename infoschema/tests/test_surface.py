@@ -13,7 +13,7 @@ from contracts import REFERENCES, assert_rows, compare, declarations
 
 INVENTORIES = ("is_databases", "is_funcs", "is_colls", "is_pragmas", "is_mods", "is_comps")
 CATALOGS = ("is_tables", "is_views", "is_indexes", "is_triggers")
-SHORTCUTS = INVENTORIES + CATALOGS + ("is_stats",)
+SHORTCUTS = ("main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is_stats",)
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -61,14 +61,15 @@ def test_shell_references(build_root):
 def test_complete_surface_on_fresh_handles(open_db):
     released_names = ("databases", "tables", "views", "indexes", "triggers", "funcs",
                       "colls", "mods", "pragmas", "comps", "stats")
-    expected = {"is_" + name for name in released_names}
+    expected = {"is_" + name for name in released_names} | {"main_sqlite_schema"}
+    absent = set(released_names) | {"is_main_sqlite_schema"}
     assert expected == set(SHORTCUTS) == set(REFERENCES)
     for db in (open_db(), open_db()):
         registered = {name for name, in db.execute("SELECT name FROM pragma_module_list")}
-        assert registered & (expected | set(released_names)) == expected
+        assert registered & (expected | absent) == expected
         for schema in ("main", "temp"):
             assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
-        for name in released_names:
+        for name in sorted(absent):
             with pytest.raises(sqlite3.OperationalError, match=rf"^no such table: {name}$"):
                 db.execute(f"SELECT * FROM {name}")
         for name in SHORTCUTS:

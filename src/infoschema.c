@@ -37,6 +37,9 @@ typedef struct {
 #define INFOSCHEMA_TRIGGERS "type='trigger'"
 
 static const InfoschemaDef infoschemaDefs[] = {
+    {"main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
+     "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
+     "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, tbl_name, name"},
     {"is_funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},

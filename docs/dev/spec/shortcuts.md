@@ -2,6 +2,15 @@
 
 Each statement gives the result of a plain scan of the named shortcut on the same connection. The select list defines the visible column names and order. The [specification](../SPEC.md) defines declared types, cursor behavior, and acceptance.
 
+## main_sqlite_schema
+
+```sql
+SELECT rowid, type, name, tbl_name, sql
+FROM main.sqlite_schema
+WHERE name NOT GLOB 'sqlite_*'
+ORDER BY type, tbl_name, name;
+```
+
 ## is_databases
 
 ```sql
