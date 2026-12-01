@@ -2,9 +2,9 @@
 
 These tasks implement the [stored-schema specification](FEATURE-SPEC.md) and [phase plan](FEATURE-PLAN.md). The last completed main task is T-028.
 
-## Phase 5 — Reflection in stored views and triggers
+## Phase 5 — Stored-schema reflection
 
-- [ ] Phase 5 — Reflection in stored views and triggers
+- [ ] Phase 5 — Stored-schema reflection
     - [ ] Milestone 5.1 — Stored-schema access
         - [ ] T-029 — Configure the shared virtual-table constructor
             After T-028, apply the innocuous option in the shared xConnect, propagate the original configuration error, and retain ownership until success. Exercise the option, injected failure and healthy retry in the existing native callback probe. Check the custom SQLite runtime and earlier regressions.

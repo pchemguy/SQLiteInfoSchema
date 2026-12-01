@@ -10,3 +10,5 @@
 | Readiness | Verified all nine original preparation stages, local package links, the eleven current definitions and the identity and order of T-029 through T-031. Issues #39 through #46 were closed in milestone 14. #47 remained open during this review. Phase 5 has a delivery milestone and a single-task phase review. |
 
 The two incomplete preparation records discovered during review were restored and checked against the original published stages. The maintainer approved the final review and requested implementation. Integration of this preparation package and readback of phase tracking precede implementation.
+
+**Tracking-name recheck.** The phase title is now **Stored-schema reflection**. Its GitHub label `sdd-phase-5-Stored-schema-reflection` fits the 50-character limit. The phase ID, task identities, dependencies, scope and release criteria are the same.

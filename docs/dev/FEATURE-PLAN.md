@@ -1,4 +1,4 @@
-# Phase 5 — Reflection in stored views and triggers
+# Phase 5 — Stored-schema reflection
 
 Phase 5 follows the released [phase 4](PLAN.md) and v0.4.1. It delivers the stored-schema behavior as one backwards-compatible feature release, v0.5.0. The campaign branch starts at the verified preparation merge into `main`.
 
