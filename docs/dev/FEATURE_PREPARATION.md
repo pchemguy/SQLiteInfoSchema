@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 1064)
+Total output lines: 36
+
 Warning: truncated output (original token count: 1014)
 Total output lines: 33
 
@@ -20,7 +23,7 @@ The maintainer requested a feature campaign to call `sqlite3_vtab_config(db, SQL
 
 This is one autodoc pass covering the innocuous virtual-table declaration. The maintainer reviews the feature brief first. Its acceptance preapproves the subsequent document checkpoints through FEATURE-TASKS. Each applicable technical review still runs. The pass ends after FDOCS-008, before the whole-package review at FDOCS-009.
 
-The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design uses that callback for the requested SQLite option. The [feature brief](FEATURE.m…14 tokens truncated…adata visible to persistent schema objects. Its acceptance criteria include the trust review of backing queries and propagation of authorizer denials. [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
+The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design us…64 tokens truncated… [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
 
 ## Stage evidence
 
@@ -32,5 +35,7 @@ The released source registers all shortcut definitions with one module and suppl
 FDOCS-001 was [published](https://github.com/pchemguy/SQLiteInfoSchema/commit/9a55e7c4bacfb2112fb10e25b60f2764f5089c24) and [closed as completed](https://github.com/pchemguy/SQLiteInfoSchema/issues/39). The accepted brief requires a review of backing names and application callbacks before delivery.
 
 FDOCS-003 accepted the [feature architecture](FEATURE_ARCHITECTURE.md) under the approved autodoc pass. The shared constructor, connection ownership, independent cursors and trust boundary apply to every shortcut. The baseline section records the GCC custom-build checks. FDOCS-004 owns the choice of backing sources and the existing TEMP substitution behavior.
+
+The [component proposal](FEATURE_DECOMPOSITION.md) specifies constructor ownership and records the two possible treatments of backing-name overrides, with their consequences for the existing tests. The decision is tracked in [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/42).
 
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.
