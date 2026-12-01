@@ -28,3 +28,15 @@ The maintainer selected SQL for the compile-option projection and intends to reu
 ## Released baseline on the custom build
 
 The GCC and Conda harness built SQLite 3.55.0 from source ID `2026-12-01 12:28:04 11e29bab479771685ef816043c124ab1115711d1a8e9c529a7b48ee241912517` with Info Schema enabled. All 50 existing tests passed from both supported pytest directories. A separate file-database check created a persistent view and trigger per shortcut, closed the database, and reopened it. With `trusted_schema=OFF`, all eleven view reads and eleven trigger firings reported unsafe virtual-table use. With `trusted_schema=ON`, all 22 operations succeeded. This establishes the pre-change result for the acceptance tests. [GCC harness](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/9bf8ac241538c7aee51f60f04c4a528c8cf2f743/Current/GCC)
+
+## Attached `info_schema` consumer
+
+The following three views were exercised in a manually attached in-memory `info_schema` on the released extension with custom SQLite 3.55.0. The sample input for the projection was `OPT=a=b`.
+
+| View's SELECT | `trusted_schema=ON` | `trusted_schema=OFF` on v0.4.1 |
+| --- | --- | --- |
+| `SELECT name, value FROM comps` | 70 build options | SQLite rejected `comps` |
+| `SELECT compile_options FROM pragma_compile_options` | 70 build options | SQLite rejected `pragma_compile_options` |
+| Split the supplied text with the built-in `instr` and `substr` | `('OPT', 'a=b')` | `('OPT', 'a=b')` |
+
+The requested configuration applies to the first view's source. A future view that reads a raw table-valued PRAGMA refers to a different virtual table. The test isolates that choice of source from the SQL projection. The option count describes this build.

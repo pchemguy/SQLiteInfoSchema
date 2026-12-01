@@ -12,6 +12,6 @@ The feature gives stored views and triggers access to the existing eponymous tab
 
 ## Trust review
 
-The constructor controls whether stored SQL may use an Info Schema table. Its backing SELECT is prepared separately. Table-name lookup and application overrides of functions such as `substr` are distinct from the SQL projection itself. The [architecture assessment](FEATURE_ARCHITECTURE.md) records the affected sources. Checking these dependencies belongs at the point where a query is prepared or a connection is admitted, and requires no second implementation of string splitting.
+The constructor controls whether stored SQL may use an Info Schema table. Its backing SELECT is prepared separately. Table-name lookup and application overrides of functions such as `substr` are distinct from the SQL projection itself. The [architecture assessment](FEATURE_ARCHITECTURE.md) records the affected sources. The remaining product question is which database schemas and application registrations may supply these names. An application-controlled contract can preserve the current backing statements. Supporting arbitrary third-party databases requires a design that also enforces that trust boundary during the inner reads. Both cases retain SQL parsing.
 
 A persistent view and a firing trigger must each be tested after reopening the database, with both trust settings set explicitly. Results are compared on the handle that executes the stored SQL. The existing [native fault tests](../../infoschema/tests/native/faults.c) cover constructor and cursor ownership.
