@@ -98,6 +98,9 @@ static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
     if (!tab) return SQLITE_NOMEM;
     memset(tab, 0, sizeof(*tab));
     rc = sqlite3_declare_vtab(db, def->zDecl);
+    if (rc == SQLITE_OK) {
+        rc = sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS);
+    }
     if (rc != SQLITE_OK) {
         sqlite3_free(tab);
         return rc;

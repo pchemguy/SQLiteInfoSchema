@@ -6,8 +6,9 @@ These tasks implement the [stored-schema specification](FEATURE-SPEC.md) and [ph
 
 - [ ] Phase 5 — Stored-schema reflection
     - [ ] Milestone 5.1 — Stored-schema access
-        - [ ] T-029 — Configure the shared virtual-table constructor
+        - [x] T-029 — Configure the shared virtual-table constructor
             After T-028, apply the innocuous option in the shared xConnect, propagate the original configuration error, and retain ownership until success. Exercise the option, injected failure and healthy retry in the existing native callback probe. Check the custom SQLite runtime and earlier regressions.
+            **Verification.** The new native callback assertion failed on the released constructor, then passed with the configuration call. An injected SQLITE_AUTH returned through xConnect with an empty output pointer, followed by a successful retry. All 50 existing tests passed on the rebuilt custom SQLite 3.55.0, and a stored view read the registered abs function with trusted_schema off.
         - [ ] T-030 — Verify stored and attached SQL consumers
             After T-029, verify all public shortcuts through reopened persistent views and firing triggers and through caller-created in-memory info_schema views at both trust settings. Compare actual rows and connection-local behavior, test an authorizer denial and recovery, document the usage and record the 5.1 milestone review.
     - [ ] Milestone 5.2 — Phase review
