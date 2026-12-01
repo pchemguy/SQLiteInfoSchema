@@ -24,7 +24,7 @@ The definitions own the following SQL details. The module can handle every short
 
 | Callback | Inputs, result, and ownership |
 | --- | --- |
-| `xConnect` / `xDisconnect` | Connect receives the database handle and definition, calls `sqlite3_declare_vtab(db, zDecl)`, and hands SQLite a table wrapper on success. Disconnect frees the wrapper. SQLite retains ownership of the database handle. |
+| `xConnect` / `xDisconnect` | Connect receives the database handle and definition, calls `sqlite3_declare_vtab(db, zDecl)`, and then applies `SQLITE_VTAB_INNOCUOUS` with `sqlite3_vtab_config`. It hands SQLite a wrapper only after both calls succeed. On failure it frees the allocation, leaves the output null and returns the original SQLite result. Disconnect frees the wrapper. SQLite retains ownership of the database handle. |
 | `xBestIndex` | Advertise one full scan (`idxNum = 0`) with zero constraint arguments. Leave constraints and requested sort order for SQLite to evaluate. |
 | `xOpen` / `xClose` | Open allocates an empty cursor for this table. Close finalizes any statement it owns and frees the cursor, including when the caller stops after the first row. |
 | `xFilter` / `xNext` | Filter starts or restarts the full scan. It finalizes the cursor's previous statement, resets the row number, prepares `zSql` with `sqlite3_prepare_v2` on the table's connection, and takes the first step. Next steps the same statement. |

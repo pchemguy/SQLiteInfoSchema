@@ -11,7 +11,7 @@
 | Reserved archive location | `docs/dev/features/001_335f2a9-innocuous-vtables/` |
 | GitHub preparation tracking | [Milestone 14](https://github.com/pchemguy/SQLiteInfoSchema/milestone/14), issues [#39](https://github.com/pchemguy/SQLiteInfoSchema/issues/39) through [#47](https://github.com/pchemguy/SQLiteInfoSchema/issues/47) |
 
-The maintainer requested a feature campaign to call `sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS)` in `xConnect` or `xCreate` for every Info Schema virtual table and selected SDD Manager autodoc. The [project brief](PROJECT.md), [architecture](ARCHITECTURE.md), [specification](SPEC.md) and [reflection queries](spec/shortcuts.md) describe the accepted baseline. [Preparation tasks](FEATURE_DOCS_TASKS.md) own the checkoffs.
+The maintainer requested a feature campaign to call `sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS)` in `xConnect` or `xCreate` for every Info Schema virtual table and selected SDD Manager autodoc. The [project brief](../../PROJECT.md), [architecture](../../ARCHITECTURE.md), [specification](../../SPEC.md) and [reflection queries](../../spec/shortcuts.md) describe the accepted baseline. [Preparation tasks](FEATURE_DOCS_TASKS.md) own the checkoffs.
 
 ## Pass and decisions
 

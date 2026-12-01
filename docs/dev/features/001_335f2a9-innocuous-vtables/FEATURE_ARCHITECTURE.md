@@ -1,6 +1,6 @@
 # Trust boundary for Info Schema scans
 
-The eleven public names use one module and one constructor. A successful `infoschemaConnect` declares the columns and applies `SQLITE_VTAB_INNOCUOUS` before publishing its table wrapper. A failed operation frees the wrapper and returns the original SQLite result. The application owns the database handle and chooses its trust setting. Registration, read-only operation and the eponymous-only module interface follow the [main architecture](ARCHITECTURE.md).
+The eleven public names use one module and one constructor. A successful `infoschemaConnect` declares the columns and applies `SQLITE_VTAB_INNOCUOUS` before publishing its table wrapper. A failed operation frees the wrapper and returns the original SQLite result. The application owns the database handle and chooses its trust setting. Registration, read-only operation and the eponymous-only module interface follow the [main architecture](../../ARCHITECTURE.md).
 
 ## Review of the released implementation
 

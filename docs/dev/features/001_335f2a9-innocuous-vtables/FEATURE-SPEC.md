@@ -1,6 +1,6 @@
 # Stored access to reflection metadata
 
-The [brief](FEATURE.md) and [component design](FEATURE_DECOMPOSITION.md) apply to the existing public shortcuts in the [SQL reference](spec/shortcuts.md).
+The [brief](FEATURE.md) and [component design](FEATURE_DECOMPOSITION.md) apply to the existing public shortcuts in the [SQL reference](../../spec/shortcuts.md).
 
 | Requirement | Observable result |
 | --- | --- |

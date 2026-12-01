@@ -9,6 +9,12 @@ SQLite Info Schema exposes eleven read-only virtual tables to SQL clients of the
 - A shortcut takes zero arguments and exposes only the columns in its reference query. An argument, a write through a shortcut (`INSERT`, `UPDATE`, or `DELETE`), or an attempt to `CREATE VIRTUAL TABLE` using its module must fail. The failed operation leaves the database contents and schema intact.
 - Filters, joins, aggregates, `LIMIT`, and caller-specified ordering use normal SQLite semantics. In a plain scan, rows follow the order in the reference query. Rows equal on every specified sort key may occur in either order. `databases` retains SQLite's native database-list order. A comparison must preserve all rows and their multiplicities, including tied function registrations.
 
+## Stored-schema access
+
+The shared constructor marks every public table `SQLITE_VTAB_INNOCUOUS`. With `trusted_schema` set to either `OFF` or `ON`, a persistent view and a firing persistent trigger can read each shortcut after the database is reopened. The values and their storage classes follow the same-connection direct query. A view in a caller-attached in-memory `info_schema` can select an unqualified public shortcut. The four catalog tables continue to describe `main`.
+
+The application owns the handle, attachments, trust setting and registrations. A denied backing read propagates to the stored SQL caller. Ordinary name and function resolution applies inside the separate backing statement, including substitutions supplied on the connection. The [shortcut queries](spec/shortcuts.md) also retain the SQL first-equals split for compile options.
+
 ## Data visible to a scan
 
 | Shortcuts | Required scope and values |
@@ -33,6 +39,7 @@ Restart finalizes the previous backing statement before preparing the next one o
 | Check | Observable result in the custom build |
 | --- | --- |
 | New connections and read-only use | Open two connections without setup SQL. On each, find all eleven module names, scan each shortcut, and verify that registration added zero catalog rows for them. Supplying an argument to a shortcut, each form of write, and `CREATE VIRTUAL TABLE alias USING funcs` fail against the registered module. An ordinary stored table named `funcs` still resolves normally. |
+| Stored SQL | On reopened handles, compare each persistent view, trigger capture and manually attached in-memory companion view with the direct rows at both trust settings. Check the original configuration error and retry, and deny and restore a main catalog read through a stored view. |
 | Catalog boundaries | In an otherwise empty main database, create `widget` with an autoincrement key and a unique text column, `sqliteXdemo`, one explicit index, one view, and one trigger. Add objects to `temp` and an attached database. The main object counts are 2 tables, 1 view, 2 indexes, and 1 trigger. The implicit index has `sql IS NULL`. A table created under a savepoint appears in a new scan and disappears after rollback. |
 | Connection and build metadata | Attach a database and register a collation and two arities of one new function on only one connection. Compare each inventory with its reference on that handle. The new function appears twice in `funcs` and adds one to `function_count`. The second connection retains its own inventory. Raw entries `FLAG`, `EMPTY=`, and `OPT=a=b` map to `('FLAG','')`, `('EMPTY','')`, and `('OPT','a=b')` when present. |
 | Schemas, affinities, and statistics | Compare the declared types, column order, storage classes, and plain scan order with the contracts above. `funcs.narg = 1` matches a one-argument function and `funcs.narg = '1'` does not. Give `main` and an attached database different header values and journal modes. All sixteen `stats` rows must match the reference on the active connection, including zero object counts on an empty main schema. |

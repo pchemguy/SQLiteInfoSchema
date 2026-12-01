@@ -115,7 +115,7 @@ SELECT name FROM info_schema.main_tables;
 DETACH info_schema;
 ```
 
-The setting applies to the Info Schema virtual tables. A view that selects a native `pragma_*` virtual table directly is subject to that table’s own declaration. The reflection queries use ordinary SQLite name and function resolution on the caller’s connection. Substituted backing objects and application-defined function overrides can therefore affect what a read returns or invokes. The connection’s authorizer continues to govern the underlying reads. [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html#sqlitevtabinnocuous)
+The innocuous declaration belongs to each Info Schema virtual table. A view that selects a native `pragma_*` virtual table directly is subject to that table’s own declaration. The reflection queries use ordinary SQLite name and function resolution on the caller’s connection. Substituted backing objects and application-defined function overrides can therefore affect what a read returns or invokes. The connection’s authorizer continues to govern the underlying reads. [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html#sqlitevtabinnocuous)
 
 ## Python
 

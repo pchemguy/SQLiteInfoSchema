@@ -1,0 +1,5 @@
+# Stored-schema reflection campaign
+
+This directory preserves the completed preparation and implementation evidence for campaign `001_335f2a9`, opened from v0.4.1 and incorporated in v0.5.0. The archived [feature brief](FEATURE.md), [component design](FEATURE_DECOMPOSITION.md), [preparation record](FEATURE_PREPARATION.md), [preparation tasks](FEATURE_DOCS_TASKS.md), [historical implementation tasks](FEATURE-TASKS.md) and [final documentation review](FEATURE-QC-REPORT.md) describe that campaign.
+
+The current [specification](../../SPEC.md), [architecture](../../ARCHITECTURE.md), [component decomposition](../../DECOMPOSITION.md), [plan](../../PLAN.md), [layout](../../layout.md) and [implementation task list](../../TASKS.md) own the incorporated behavior. The [milestone](5.1.md), [phase](PHASE-REPORT.md) and [implementation](IMPLEMENTATION-REPORT.md) reports give the verification results. [Windows build and checks](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46683602199/job/142771373768)

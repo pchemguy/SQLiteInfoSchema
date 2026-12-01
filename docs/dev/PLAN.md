@@ -8,6 +8,7 @@ The first usable build answers `SELECT * FROM funcs;` on a newly opened SQLite c
 | 2. Connection and build inventories | `databases`, `colls`, `mods`, `pragmas`, `comps` | Which databases are open, which facilities the connection exposes, and which options SQLite was built with. |
 | 3. Main-schema objects | `tables`, `views`, `indexes`, `triggers` | What is defined in the main database, including creation SQL and SQLite-created indexes. |
 | 4. Database statistics | `stats` | Sixteen ordered version, settings, and count measurements alongside all ten detail listings. |
+| 5. Stored-schema reflection | Existing public tables | Persistent views and firing triggers and caller-created companion views can read each public table at either trust setting. |
 
 ## Phase 1. Function discovery
 
@@ -52,6 +53,15 @@ The main/attached example gives the maintainer a concrete way to assess whether 
 | --- | --- |
 | 4.1 Connection statistics | Expose only `name` and `value`, both untyped. Compare all sixteen keys and their values in the reference order, including three text and thirteen integer values. Give main and an attached database distinct header values and journal modes. Check an empty main schema, then reconcile the populated fixture's four counts with its listings. Two arities add one distinct function name. Compare the module count at a fixed registration state. |
 | 4.2 Phase review | Run the full specification on two fresh connections to the integrated build. Verify all eleven names and their read-only behavior, reference rows and SQLite types, transaction visibility, independent cursors, and recovery after errors. Verify the user documentation's shell and application examples. Record the final result and aggregate any outstanding non-critical findings with their follow-up owners. |
+
+## Phase 5. Stored-schema reflection
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 5.1 Stored-schema access | Configure the shared constructor. Compare all eleven public tables with persistent views, executed triggers and in-memory companion views over reopened connections. The native fault probe verifies failure cleanup and retry. |
+| 5.2 Phase review | Review the combined custom build, incorporate accepted contracts, archive the feature preparation records and publish v0.5.0 after verified integration. |
+
+The extension consumes the caller's existing connection. The tests own the in-memory attachment and its companion views. The [campaign records](features/001_335f2a9-innocuous-vtables/README.md) link the verification evidence.
 
 ## Integration and review
 

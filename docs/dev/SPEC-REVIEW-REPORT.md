@@ -1,5 +1,11 @@
 # Specification conformance review
 
+## Current gate
+
+**Ready.** The accepted phase 5 changes are incorporated in [SPEC.md](SPEC.md). See Revision 2 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+
+## Original preparation gate
+
 **Ready for human review.** The system specification and its SQL reference conform to the accepted brief, architecture, and component decomposition. Both review findings are resolved. Planning requires the maintainer's acceptance of this specification.
 
 ## Reviewed documents
@@ -35,3 +41,7 @@ The specification author reviewed the contracts on 30 November 2026. The initial
 The specification author changed the final `stats` projection to `+value AS value`. SQLite 3.53.1 then reported an empty declared type for both columns in a view of the reference query. At a fixed registry state, all sixteen values and their storage classes matched the original projection. The revised lifecycle text separates finalizing the previous statement from releasing the cursor and specifies `SQLITE_OK` for successful row and end-of-scan callbacks. The acceptance table now states explicit registration, allocation, and query failure outcomes. The reviewed blobs above identify the corrected documents.
 
 All eleven SQL blocks ran on SQLite 3.53.1 against an empty main database, a populated connection with temporary and attached objects, and a second independent connection. Checks compared column order, row multiplicities, sort keys, all sixteen statistics, and their three TEXT and thirteen INTEGER values with native PRAGMAs and catalog rows. Additional cases covered different main and attached journal modes and header settings, rollback of DDL, two function arities, typed and untyped comparisons, six compile-option inputs, an automatic index with NULL SQL, interleaved statements, and a denied catalog read followed by recovery. A native zero-argument eponymous module also rejected arguments, writes, and explicit creation in the reference environment.
+
+## Revision 2. Stored-schema reflection
+
+The five accepted feature requirements are incorporated. The reference SQL and declared types match the already delivered tables. Stored-schema access covers both trust settings, reopened handles, firing triggers, attached companion views, retained name resolution and authorization errors. Verified [SPEC.md](SPEC.md) at blob `40153719d8ba8a227cdc9e2e39cf5e96b2dac021`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)

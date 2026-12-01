@@ -2,6 +2,10 @@
 
 ## Current gate
 
+**Ready.** The accepted phase 5 changes are incorporated in [TASKS.md](TASKS.md). See Revision 2 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+
+## Original preparation gate
+
 **Ready for human review.** [TASKS.md](TASKS.md), Git blob `1207f072a93e558383b11182dc8c3e34d3e3f9e6`, covers the accepted four phases and twelve milestones. Its 28 unchecked tasks comprise 23 delivery tasks, one standalone milestone review, and four phase reviews. Both findings from the initial draft are resolved. The [contributor guidance](../../AGENTS.md), blob `9da5ff6b2ba9c544e00f81bcd4eccfe66c9e9e1a`, points to the task list and the Linux pytest setup. The maintainer's decision on the task list is pending.
 
 The following governing files were verified at the [published layout acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/a1748872f9506152520b138d93f3fbe2d079c01b).
@@ -49,3 +53,7 @@ The review matched all phase and milestone names with PLAN, checked the four-spa
 T-001 and T-004 distinguish integrating the current checkout's C source from verifying Python's loaded SQLite. The upstream `full` preset enables project hooks. Its supplied hooks cover ICUex, PBLOB, and RegexpMatches. A local hook supplies `infoschema.c` and `INFOSCHEMA` to `add_source`. The Conda wrapper installs the built library in its prefix and compares the file mapped by a fresh Python process with the build output. The environment manifest includes pytest. [GCC harness at the reviewed revision](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/16992ef590ca2d45bab7224b225fa5c54ada877d/Current/GCC)
 
 Bash syntax checks, the wrapper's help command, and the builder's preset checks passed. The upstream source-registration helper accepted this checkout's C path and produced the expected filename and macro. Both Tcl staging helpers matched the project's Git blobs. These checks establish the setup instructions. Provisioning a suitable prefix and running pytest against working shortcuts belong to T-004.
+
+## Revision 2. Stored-schema reflection
+
+T-029 through T-031 follow the 28 earlier tasks. Each task has one active owner and retained execution evidence. The two phase milestones map to the published issues and reports. Verified [TASKS.md](TASKS.md) at blob `c47974c02a67d1545611047f45967e06a742b495`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)
