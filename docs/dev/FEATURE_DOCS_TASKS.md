@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 1381)
+Total output lines: 39
+
 # Innocuous virtual tables — feature documentation tasks
 
 GitHub tracks these stages under campaign `001_335f2a9`. The [preparation record](FEATURE_PREPARATION.md) contains the decisions and evidence.
@@ -5,7 +8,7 @@ GitHub tracks these stages under campaign `001_335f2a9`. The [preparation record
 - [x] FDOCS-001 — Establish feature preparation context.
     - Confirm the accepted main baseline, delta scope, campaign/branches, active source ownership, selected mode/tracking and applicable provenance setup. Initialize these task-only records, FEATURE_PREPARATION and HANDOFF after enabled projection. Do not replay main root initialization.
     - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
-- [ ] FDOCS-002 — Prepare and accept FEATURE.
+- [x] FDOCS-002 — Prepare and accept FEATURE.
     - Depends on FDOCS-001 and required publication/issue closure.
     - Define intended outcome, included/non-goal delta, retained behavior, compatibility/constraints and material decisions. Present first brief approval unless explicitly preapproved; retain decision provenance.
     - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
@@ -15,16 +18,7 @@ GitHub tracks these stages under campaign `001_335f2a9`. The [preparation record
     - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
 - [ ] FDOCS-004 — Assess and accept feature decomposition.
     - Depends on FDOCS-003 and required publication/issue closure.
-    - Assess affected components, external/internal APIs and models against accepted architecture; prepare FEATURE_DECOMPOSITION and selected model/API-design artifacts where required. Include them in this task's reuse assessment or proposal/acceptance.
-    - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
-- [ ] FDOCS-005 — Prepare and accept FEATURE-SPEC.
-    - Depends on FDOCS-004 and required publication/issue closure.
-    - Define precise changed behavior and API/data contracts against accepted FEATURE/design, including selected contract artifacts and referenced model/API owners. Complete scoped SPEC QC/report and this task's human approval/preapproval.
-    - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
-- [ ] FDOCS-006 — Prepare and accept feature delivery strategy.
-    - Depends on FDOCS-005 and required publication/issue closure.
-    - Define bounded changed outcomes, phases/milestones/dependencies and exits, including needed API/model/contract refinement and consumer verification, in FEATURE-PLAN where needed, or assess sufficient existing strategy. Complete strategy QC/report and applicable approval without imposing a new MVP.
-    - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
+    - Assess affected components, external/internal APIs and models aga…381 tokens truncated…ogether; publish/read back before enabled issue closure or dependent work.
 - [ ] FDOCS-007 — Assess and accept feature layout.
     - Depends on FDOCS-006 and required publication/issue closure.
     - Define affected public API, implementation, schema, test and documentation placement using the established layout/feature-plan owner, or assess sufficient existing allocation. Complete combined PLAN/layout QC and applicable approval; no FEATURE-LAYOUT filename is introduced.
