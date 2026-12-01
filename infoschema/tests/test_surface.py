@@ -11,9 +11,9 @@ import pytest
 from contracts import REFERENCES, assert_rows, compare, declarations
 
 
-INVENTORIES = ("databases", "funcs", "colls", "pragmas", "mods", "comps")
-CATALOGS = ("tables", "views", "indexes", "triggers")
-SHORTCUTS = INVENTORIES + CATALOGS + ("stats",)
+INVENTORIES = ("is_databases", "is_funcs", "is_colls", "is_pragmas", "is_mods", "is_comps")
+CATALOGS = ("is_tables", "is_views", "is_indexes", "is_triggers")
+SHORTCUTS = INVENTORIES + CATALOGS + ("is_stats",)
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -25,8 +25,8 @@ def test_inventories_on_two_connections(db, open_db):
     for handle in (db, peer):
         for name in INVENTORIES:
             compare(handle, name)
-    assert db.execute("SELECT count(*) FROM funcs WHERE name='surface_fn'").fetchone() == (2,)
-    assert peer.execute("SELECT count(*) FROM funcs WHERE name='surface_fn'").fetchone() == (0,)
+    assert db.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (2,)
+    assert peer.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (0,)
 
 
 def test_catalog_and_inventories_together(catalog):
@@ -59,14 +59,21 @@ def test_shell_references(build_root):
 
 
 def test_complete_surface_on_fresh_handles(open_db):
-    expected = set(REFERENCES)
-    assert len(expected) == 11 and expected == set(SHORTCUTS)
+    released_names = ("databases", "tables", "views", "indexes", "triggers", "funcs",
+                      "colls", "mods", "pragmas", "comps", "stats")
+    expected = {"is_" + name for name in released_names}
+    assert expected == set(SHORTCUTS) == set(REFERENCES)
     for db in (open_db(), open_db()):
-        assert expected <= {name for name, in db.execute("SELECT name FROM pragma_module_list")}
+        registered = {name for name, in db.execute("SELECT name FROM pragma_module_list")}
+        assert registered & (expected | set(released_names)) == expected
         for schema in ("main", "temp"):
             assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
+        for name in released_names:
+            with pytest.raises(sqlite3.OperationalError, match=rf"^no such table: {name}$"):
+                db.execute(f"SELECT * FROM {name}")
         for name in SHORTCUTS:
-            compare(db, name)
+            direct = compare(db, name)
+            assert_rows(name, db.execute(f"SELECT * FROM {name}()").fetchall(), direct)
 
 
 @pytest.mark.parametrize("name", SHORTCUTS)
@@ -118,11 +125,58 @@ def test_stored_reflection(open_db, tmp_path, name, trusted):
         assert_rows(name, actual, expected)
         assert [tuple(map(type, row)) for row in actual] == expected_types
 
-    if name == "funcs":
+    if name == "is_funcs":
         assert any(row[0] == "reader_only_fn" for row in expected)
-    if name == "tables":
+    if name == "is_tables":
         assert {row[0] for row in expected} == {"event", "captured"}
     assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
+
+
+@pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
+def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
+    path = tmp_path / "upgrade.db"
+    definitions = ("SELECT name, sql FROM main.sqlite_schema "
+                   "WHERE name IN ('app_functions', 'capture_functions') ORDER BY name")
+    # SQLite stores the SQL text even if its source module is absent on this handle.
+    with closing(sqlite3.connect(path)) as setup:
+        setup.executescript("""
+            CREATE TABLE tables(value TEXT);
+            INSERT INTO tables VALUES('application row');
+            CREATE TABLE event(id INTEGER);
+            CREATE TABLE captured(narg INTEGER);
+            CREATE VIEW app_functions AS SELECT narg FROM funcs WHERE name='abs';
+            CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
+                INSERT INTO captured SELECT narg FROM funcs WHERE name='abs';
+            END;
+        """)
+        original = setup.execute(definitions).fetchall()
+        assert len(original) == 2
+
+    with closing(sqlite3.connect(path)) as upgrade:
+        upgrade.execute(f"PRAGMA trusted_schema={trusted}")
+        assert upgrade.execute(definitions).fetchall() == original
+        for sql in ("SELECT * FROM app_functions", "INSERT INTO event VALUES(1)"):
+            with pytest.raises(sqlite3.OperationalError, match=r"no such table: (main\.)?funcs$"):
+                upgrade.execute(sql).fetchall()
+        assert upgrade.execute("SELECT * FROM event").fetchall() == []
+        upgrade.executescript("""
+            BEGIN;
+            DROP VIEW app_functions;
+            DROP TRIGGER capture_functions;
+            CREATE VIEW app_functions AS SELECT narg FROM is_funcs WHERE name='abs';
+            CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
+                INSERT INTO captured SELECT narg FROM is_funcs WHERE name='abs';
+            END;
+            COMMIT;
+        """)
+
+    with closing(sqlite3.connect(path)) as reader:
+        reader.execute(f"PRAGMA trusted_schema={trusted}")
+        assert reader.execute("SELECT * FROM app_functions").fetchall() == [(1,)]
+        reader.execute("INSERT INTO event VALUES(1)")
+        assert reader.execute("SELECT * FROM captured").fetchall() == [(1,)]
+        assert reader.execute("SELECT * FROM tables").fetchall() == [("application row",)]
+        assert reader.execute("SELECT name FROM is_tables WHERE name='tables'").fetchall() == [("tables",)]
 
 
 def test_readme_examples(build_root, tmp_path):

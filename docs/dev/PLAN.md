@@ -1,6 +1,6 @@
 # SQLite Info Schema delivery plan
 
-The first usable build answers `SELECT * FROM funcs;` on a newly opened SQLite connection. Three later increments add connection and build inventories, main-schema listings, and a sixteen-row summary. Each increment runs through the same built-in dispatcher. The [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define what each shortcut must return.
+The current function listing is `SELECT * FROM is_funcs;` on a newly opened SQLite connection. Phases 1 through 5 below use the SQL names shipped in those releases. Phases 2 through 4 add connection and build inventories, main-schema listings, and a sixteen-row summary. Each increment runs through the same built-in dispatcher. The [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define what each shortcut must return.
 
 | Phase | New shortcuts | What the user can inspect at phase exit |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ The first usable build answers `SELECT * FROM funcs;` on a newly opened SQLite c
 | 3. Main-schema objects | `tables`, `views`, `indexes`, `triggers` | What is defined in the main database, including creation SQL and SQLite-created indexes. |
 | 4. Database statistics | `stats` | Sixteen ordered version, settings, and count measurements alongside all ten detail listings. |
 | 5. Stored-schema reflection | Existing public tables | Persistent views and firing triggers and caller-created companion views can read each public table at either trust setting. |
+| 6. Prefixed SQL names | All public names use `is_` | One public map serves direct, stored and attached SQL consumers. Applications migrate their stored definitions. |
 
 ## Phase 1. Function discovery
 
@@ -62,6 +63,15 @@ The main/attached example gives the maintainer a concrete way to assess whether 
 | 5.2 Phase review | Review the combined custom build, incorporate accepted contracts, archive the feature preparation records and publish v0.5.0 after verified integration. |
 
 The extension consumes the caller's existing connection. The tests own the in-memory attachment and its companion views. The [campaign records](features/001_335f2a9-innocuous-vtables/README.md) link the verification evidence.
+
+## Phase 6. Prefixed SQL names
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 6.1 SQL rename and migration | Register the eleven prefixed names and update SQL consumers and reference headings. Compare direct and stored results with their native sources, demonstrate old-name retirement and normal object precedence, and migrate a working stored view and firing trigger across a reopen. |
+| 6.2 Phase review | Verify custom Linux GCC and native Windows MSVC builds, both pytest roots, the missing-README layout and the release source and checksum. Integrate the result and publish v0.6.0 with the breaking migration map. |
+
+The [campaign record](features/002_c0633ee-is-vtable-prefix/README.md) contains the reviewed design and verification. The [upgrade guide](../../README.md#upgrading-from-v050) describes the user-facing change.
 
 ## Integration and review
 

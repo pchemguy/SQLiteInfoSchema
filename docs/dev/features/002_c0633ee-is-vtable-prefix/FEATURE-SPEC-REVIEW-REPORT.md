@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready for delivery planning.** Reviewed [FEATURE-SPEC.md](FEATURE-SPEC.md), Git blob `087b2fc0bbf0dadc25d99f9e52e777c7a677db8e`, against the [approved feature brief](FEATURE.md), blob `c4a706678266f440f0099e411f6ea5c142ea0e0a`. The [v0.5.0 baseline](https://github.com/pchemguy/SQLiteInfoSchema/tree/c0633ee54be6dfe1e7525cbe272628e3d20b2fc2) supplies the [SQL specification](SPEC.md) (`40153719d8ba8a227cdc9e2e39cf5e96b2dac021`), [reference queries](spec/shortcuts.md) (`83e857e632a82f9fcf12b15591ec9df563cbeb95`), [architecture](ARCHITECTURE.md) and [component decomposition](DECOMPOSITION.md). The [preparation record](FEATURE_PREPARATION.md) records approval and assessed component identities.
+**Ready for delivery planning.** Reviewed [FEATURE-SPEC.md](FEATURE-SPEC.md), Git blob `087b2fc0bbf0dadc25d99f9e52e777c7a677db8e`, against the [approved feature brief](FEATURE.md), blob `c4a706678266f440f0099e411f6ea5c142ea0e0a`. The [v0.5.0 baseline](https://github.com/pchemguy/SQLiteInfoSchema/tree/c0633ee54be6dfe1e7525cbe272628e3d20b2fc2) supplies the [SQL specification](../../SPEC.md) (`40153719d8ba8a227cdc9e2e39cf5e96b2dac021`), [reference queries](../../spec/shortcuts.md) (`83e857e632a82f9fcf12b15591ec9df563cbeb95`), [architecture](../../ARCHITECTURE.md) and [component decomposition](../../DECOMPOSITION.md). The [preparation record](FEATURE_PREPARATION.md) records approval and assessed component identities.
 
 ## Initial review
 

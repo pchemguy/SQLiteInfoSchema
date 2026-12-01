@@ -4,7 +4,7 @@ SQLite Info Schema gives developers short, read-only virtual table names for ins
 
 ```sql
 SELECT * FROM pragma_function_list ORDER BY builtin, name, narg;
-SELECT * FROM funcs;
+SELECT * FROM is_funcs;
 ```
 
 The extension uses the connection supplied by SQLite. Its reflection tables expose engine metadata, non-schema database metadata and schema metadata. Applications can reference the public names from their own stored views and triggers, including companion views in an explicitly attached in-memory database.
@@ -15,23 +15,23 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 
 ## SQL shortcuts
 
-The four schema-object listings query `main.sqlite_schema`, also known as `sqlite_master`. The database list and registration inventories describe the querying connection. A plain scan follows the order shown below. Callers can apply their own `WHERE` and `ORDER BY` clauses.
+Every Info Schema module has the `is_` prefix. The four schema-object listings query `main.sqlite_schema`, also known as `sqlite_master`. The database list and registration inventories describe the querying connection. A plain scan follows the order shown below. Callers can apply their own `WHERE` and `ORDER BY` clauses.
 
 | Shortcut | Result columns | Rows and plain scan order |
 | --- | --- | --- |
-| `databases` | `seq`, `name`, `file` | One row per database reported by `pragma_database_list`, in its native order. Includes attached databases and the temporary database when present. |
-| `tables` | `name`, `sql` | Catalog rows of type `table`, excluding names with the reserved `sqlite_` prefix, ordered by `name`. |
-| `views` | `name`, `sql` | Views ordered by `name`. |
-| `indexes` | `name`, `tbl_name`, `sql` | Indexes ordered by `tbl_name`, then `name`. Includes SQLite-created indexes that have a catalog row, preserving their `NULL` creation SQL. |
-| `triggers` | `name`, `sql` | Triggers ordered by `name`. |
-| `funcs` | `name`, `builtin`, `type`, `enc`, `narg`, `flags` | Every row from `pragma_function_list`, ordered by `builtin`, `name`, then `narg`. |
-| `colls` | `seq`, `name` | Registered collations ordered by `seq`. |
-| `mods` | `name` | Registered virtual table modules ordered by `name`. |
-| `pragmas` | `name` | Supported PRAGMA names ordered by `name`. |
-| `comps` | `name`, `value` | Compile options ordered by `name`. Split at the first `=` and retain the remaining text. A flag without `=` has an empty text value. |
-| `stats` | `name`, `value` | Sixteen measurements in the sequence below. Each value retains the SQLite storage class of the underlying query. |
+| `is_databases` | `seq`, `name`, `file` | One row per database reported by `pragma_database_list`, in its native order. Includes attached databases and the temporary database when present. |
+| `is_tables` | `name`, `sql` | Catalog rows of type `table`, excluding names with the reserved `sqlite_` prefix, ordered by `name`. |
+| `is_views` | `name`, `sql` | Views ordered by `name`. |
+| `is_indexes` | `name`, `tbl_name`, `sql` | Indexes ordered by `tbl_name`, then `name`. Includes SQLite-created indexes that have a catalog row, preserving their `NULL` creation SQL. |
+| `is_triggers` | `name`, `sql` | Triggers ordered by `name`. |
+| `is_funcs` | `name`, `builtin`, `type`, `enc`, `narg`, `flags` | Every row from `pragma_function_list`, ordered by `builtin`, `name`, then `narg`. |
+| `is_colls` | `seq`, `name` | Registered collations ordered by `seq`. |
+| `is_mods` | `name` | Registered virtual table modules ordered by `name`. |
+| `is_pragmas` | `name` | Supported PRAGMA names ordered by `name`. |
+| `is_comps` | `name`, `value` | Compile options ordered by `name`. Split at the first `=` and retain the remaining text. A flag without `=` has an empty text value. |
+| `is_stats` | `name`, `value` | Sixteen measurements in the sequence below. Each value retains the SQLite storage class of the underlying query. |
 
-The underscore in the reserved `sqlite_` prefix is literal. For example, a user table named `sqliteXdemo` appears in `tables` and contributes to `table_count`. See SQLite's [schema table](https://www.sqlite.org/schematab.html) and [PRAGMA reference](https://www.sqlite.org/pragma.html).
+The underscore in the reserved `sqlite_` prefix is literal. For example, a user table named `sqliteXdemo` appears in `is_tables` and contributes to `table_count`. See SQLite's [schema table](https://www.sqlite.org/schematab.html) and [PRAGMA reference](https://www.sqlite.org/pragma.html).
 
 ## Statistics
 

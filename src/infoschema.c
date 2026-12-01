@@ -37,33 +37,33 @@ typedef struct {
 #define INFOSCHEMA_TRIGGERS "type='trigger'"
 
 static const InfoschemaDef infoschemaDefs[] = {
-    {"funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
+    {"is_funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
-    {"databases", "CREATE TABLE x(seq,name,file)",
+    {"is_databases", "CREATE TABLE x(seq,name,file)",
      "SELECT seq,name,file FROM pragma_database_list"},
-    {"colls", "CREATE TABLE x(seq,name)",
+    {"is_colls", "CREATE TABLE x(seq,name)",
      "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
-    {"pragmas", "CREATE TABLE x(name)",
+    {"is_pragmas", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_pragma_list ORDER BY name"},
-    {"mods", "CREATE TABLE x(name)",
+    {"is_mods", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_module_list ORDER BY name"},
-    {"comps", "CREATE TABLE x(name,value)",
+    {"is_comps", "CREATE TABLE x(name,value)",
      "WITH options(raw,separator) AS ("
      " SELECT compile_options,instr(compile_options,'=') FROM pragma_compile_options)"
      " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
      " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
      " FROM options ORDER BY 1"},
-    {"tables", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is_tables", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
-    {"views", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is_views", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_VIEWS " ORDER BY name"},
-    {"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
+    {"is_indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
      " ORDER BY tbl_name,name"},
-    {"triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is_triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TRIGGERS " ORDER BY name"},
-    {"stats", "CREATE TABLE x(name,value)",
+    {"is_stats", "CREATE TABLE x(name,value)",
      "WITH measurements(position,name,value) AS (VALUES"
      " (1,'sqlite_version',sqlite_version()),"
      " (2,'source_id',sqlite_source_id()),"

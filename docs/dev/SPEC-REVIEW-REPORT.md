@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The accepted phase 5 changes are incorporated in [SPEC.md](SPEC.md). See Revision 2 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 6. Revision 3 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -45,3 +45,7 @@ All eleven SQL blocks ran on SQLite 3.53.1 against an empty main database, a pop
 ## Revision 2. Stored-schema reflection
 
 The five accepted feature requirements are incorporated. The reference SQL and declared types match the already delivered tables. Stored-schema access covers both trust settings, reopened handles, firing triggers, attached companion views, retained name resolution and authorization errors. Verified [SPEC.md](SPEC.md) at blob `40153719d8ba8a227cdc9e2e39cf5e96b2dac021`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)
+
+## Revision 3. Prefixed SQL names
+
+Each prefixed name is the sole registration for its corresponding released module. Checked the full map, ordinary name resolution, stored and attached SQL and the application-managed upgrade. Removing only the eleven heading prefixes reproduces the v0.5.0 SQL reference. The reference blob is `6cffeecb1a190956a5636edfc3774bc3666ed22c`. Reviewed [SPEC.md](SPEC.md) at blob `a2b4621fd7c631a97886665a853fb76703ec10d9`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)

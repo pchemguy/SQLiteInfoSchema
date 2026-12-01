@@ -6,19 +6,19 @@ KEYS = (
     "journal_mode", "database_count", "function_count", "collation_count", "module_count",
     "pragma_count", "compile_option_count", "table_count", "view_count", "index_count", "trigger_count",
 )
-OBJECTS = {"table_count": "tables", "view_count": "views", "index_count": "indexes", "trigger_count": "triggers"}
+OBJECTS = {"table_count": "is_tables", "view_count": "is_views", "index_count": "is_indexes", "trigger_count": "is_triggers"}
 
 
 def test_statistics_schema_rows_and_types(db):
-    assert declarations(db, "stats") == [("name", "", 0), ("value", "", 0)]
-    measured = compare(db, "stats")
+    assert declarations(db, "is_stats") == [("name", "", 0), ("value", "", 0)]
+    measured = compare(db, "is_stats")
     assert tuple(key for key, _ in measured) == KEYS
     text = {"sqlite_version", "source_id", "journal_mode"}
-    assert rows(db, "SELECT typeof(name),typeof(value) FROM stats") == [
+    assert rows(db, "SELECT typeof(name),typeof(value) FROM is_stats") == [
         ("text", "text" if key in text else "integer") for key in KEYS
     ]
-    assert rows(db, "SELECT rowid FROM stats") == [(n,) for n in range(1, 17)]
-    assert rows(db, "SELECT name FROM stats WHERE name='database_count' AND value='1'") == []
+    assert rows(db, "SELECT rowid FROM is_stats") == [(n,) for n in range(1, 17)]
+    assert rows(db, "SELECT name FROM is_stats WHERE name='database_count' AND value='1'") == []
 
 
 def test_main_headers_and_connection_local_counts(open_db, tmp_path):
@@ -33,13 +33,13 @@ def test_main_headers_and_connection_local_counts(open_db, tmp_path):
         handle.execute(f"PRAGMA {schema}.user_version={user}")
         handle.execute(f"PRAGMA {schema}.schema_version={version}")
         assert handle.execute(f"PRAGMA {schema}.journal_mode={mode}").fetchone() == (mode,)
-    before = dict(compare(db, "stats"))
-    peer_before = dict(compare(peer, "stats"))
+    before = dict(compare(db, "is_stats"))
+    peer_before = dict(compare(peer, "is_stats"))
     db.create_collation("STATS_LOCAL", lambda a, b: (a > b) - (a < b))
     for narg in (1, 2):
         db.create_function("stats_overload", narg, lambda *args: len(args))
-    actual = dict(compare(db, "stats"))
-    other = dict(compare(peer, "stats"))
+    actual = dict(compare(db, "is_stats"))
+    other = dict(compare(peer, "is_stats"))
     for handle, m, header in [(db, actual, (103, 201, 31, "wal", 2)),
                               (peer, other, (105, 203, 33, "delete", 1))]:
         assert tuple(m[k] for k in ("application_id", "user_version", "schema_version",
@@ -51,13 +51,13 @@ def test_main_headers_and_connection_local_counts(open_db, tmp_path):
             "SELECT count(DISTINCT name) FROM pragma_function_list").fetchone()[0]
     assert actual["function_count"] == before["function_count"] + 1
     assert actual["collation_count"] == before["collation_count"] + 1
-    assert rows(db, "SELECT narg FROM funcs WHERE name='stats_overload'") == [(1,), (2,)]
+    assert rows(db, "SELECT narg FROM is_funcs WHERE name='stats_overload'") == [(1,), (2,)]
     assert other == peer_before
 
 
 def assert_object_counts(db, expected):
     detail = [db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in OBJECTS.values()]
-    stats = dict(compare(db, "stats"))
+    stats = dict(compare(db, "is_stats"))
     assert detail == [stats[key] for key in OBJECTS] == expected
 
 
@@ -76,8 +76,8 @@ def test_object_counts_and_rollback(catalog, open_db):
 
 
 def test_measurements_survive_shortcut_shadowing(catalog):
-    before = dict(compare(catalog, "stats"))
-    for name in (*OBJECTS.values(), "funcs", "mods", "colls", "pragmas", "comps", "databases"):
+    before = dict(compare(catalog, "is_stats"))
+    for name in (*OBJECTS.values(), "is_funcs", "is_mods", "is_colls", "is_pragmas", "is_comps", "is_databases"):
         catalog.execute(f"CREATE TEMP TABLE {name}(decoy)")
         assert rows(catalog, f"SELECT * FROM {name}") == []
-    assert dict(compare(catalog, "stats")) == before
+    assert dict(compare(catalog, "is_stats")) == before
