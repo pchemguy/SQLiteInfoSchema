@@ -1,4 +1,12 @@
 ```sql
+-- main_sqlite_schema
+SELECT rowid, type, name, tbl_name, sql
+FROM main.sqlite_schema
+WHERE name NOT GLOB 'sqlite_*'
+ORDER BY type, tbl_name, name;
+```
+
+```sql
 DROP VIEW IF EXISTS temp.functions;
 DROP VIEW IF EXISTS temp.modules;
 DROP VIEW IF EXISTS temp.collations;
