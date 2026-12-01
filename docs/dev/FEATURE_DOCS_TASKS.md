@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 1027)
+Total output lines: 33
+
 Warning: truncated output (original token count: 1381)
 Total output lines: 39
 
@@ -12,13 +15,12 @@ GitHub tracks these stages under campaign `001_335f2a9`. The [preparation record
     - Depends on FDOCS-001 and required publication/issue closure.
     - Define intended outcome, included/non-goal delta, retained behavior, compatibility/constraints and material decisions. Present first brief approval unless explicitly preapproved; retain decision provenance.
     - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
-- [ ] FDOCS-003 — Assess and accept feature architecture.
+- [x] FDOCS-003 — Assess and accept feature architecture.
     - Depends on FDOCS-002 and required publication/issue closure.
     - Assess affected main architecture; prepare FEATURE_ARCHITECTURE and children only where required. Record evidenced reuse or review/acceptance of the necessary new proposal.
     - Commit the accepted source or assessed reusable inputs, required QC, FEATURE_PREPARATION evidence and initial checked task together; publish/read back before enabled issue closure or dependent work.
 - [ ] FDOCS-004 — Assess and accept feature decomposition.
-    - Depends on FDOCS-003 and required publication/issue closure.
-    - Assess affected components, external/internal APIs and models aga…381 tokens truncated…ogether; publish/read back before enabled issue closure or dependent work.
+    - Depends on FDOCS-003 and required publication/issue c…27 tokens truncated…ogether; publish/read back before enabled issue closure or dependent work.
 - [ ] FDOCS-007 — Assess and accept feature layout.
     - Depends on FDOCS-006 and required publication/issue closure.
     - Define affected public API, implementation, schema, test and documentation placement using the established layout/feature-plan owner, or assess sufficient existing allocation. Complete combined PLAN/layout QC and applicable approval; no FEATURE-LAYOUT filename is introduced.

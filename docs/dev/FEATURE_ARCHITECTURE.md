@@ -17,6 +17,14 @@ An outer view or trigger is authorized to see the documented metadata once the p
 
 On SQLite 3.54.1, a fresh in-memory connection successfully prepared both `SELECT name FROM pragma_function_list` and `PRAGMA function_list` with `sqlite3_prepare_v3` and `SQLITE_PREPARE_FROM_DDL` when `trusted_schema=ON`. With it explicitly set to `OFF`, the SELECT returned `SQLITE_ERROR` with `unsafe use of virtual table "pragma_function_list"`; the literal PRAGMA prepared successfully. Applying that prepare flag wholesale to the existing SELECTs therefore fails the required stored-view case. [SQLite prepare flags](https://sqlite.org/c3ref/c_prepare_dont_log.html) · [SQLite virtual-table options](https://sqlite.org/c3ref/c_vtab_constraint_support.html)
 
-## Pending compatibility decision
+## Scan ownership
 
-Using fixed native metadata reads would change the observed TEMP source substitution in `comps`. The maintainer has been asked to choose between native metadata for all eleven shortcuts and preserving backing-name overrides with an explicit coverage review. The [approved feature brief](FEATURE.md) makes this decision material to the declaration.
+Every scan uses the invoking connection, its transaction, attachments, registries and authorizer. A cursor owns its resources, including any statement needed to collect metadata. Results and state are private to each scan. Public names, declared columns, SQLite storage classes, scan order and failure cleanup are the compatibility checks for either internal design. The definition of each backing source belongs to component design.
+
+## Component decision
+
+Using fixed native metadata reads would change the observed TEMP source substitution in `comps`. Component design requires the maintainer to choose between native metadata for all eleven shortcuts and preserving backing-name overrides with an explicit coverage review. The [approved feature brief](FEATURE.md) makes this decision material to the declaration.
+
+## Released baseline on the custom build
+
+The GCC and Conda harness built SQLite 3.55.0 from source ID `2026-12-01 12:28:04 11e29bab479771685ef816043c124ab1115711d1a8e9c529a7b48ee241912517` with Info Schema enabled. All 50 existing tests passed from both supported pytest directories. A separate file-database check created a persistent view and trigger per shortcut, closed the database, and reopened it. With `trusted_schema=OFF`, all eleven view reads and eleven trigger firings reported unsafe virtual-table use. With `trusted_schema=ON`, all 22 operations succeeded. This establishes the pre-change result for the acceptance tests. [GCC harness](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/9bf8ac241538c7aee51f60f04c4a528c8cf2f743/Current/GCC)
