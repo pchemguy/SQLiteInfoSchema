@@ -6,4 +6,5 @@ The maintainer opened campaign `001_335f2a9` for the `SQLITE_VTAB_INNOCUOUS` dec
 
 - The preparation branch `design-docs/001_335f2a9-innocuous-vtables` starts from `main` at `335f2a93aba9a309a2acec4763b18ae8ea272d7e` and targets `main`.
 - [Feature preparation](FEATURE_PREPARATION.md) records the source baseline, mode, decisions and [GitHub milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/14). The [preparation task list](FEATURE_DOCS_TASKS.md) tracks all nine stages.
-- FDOCS-001 establishes the campaign. The next step is to publish the feature brief for the maintainer’s first approval. One-pass autodoc then covers the documents through FEATURE-TASKS and stops before whole-package review.
+- [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/39) is complete. The [feature brief](FEATURE.md), Git blob `1dfc6005d4dc1953fde6af427f6ea866dfbfbe00`, is ready for the maintainer’s first review in [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/40).
+- After acceptance, autodoc covers the design, specification, plan, layout and implementation tasks through FDOCS-008. The pass stops before the whole-package review.

@@ -17,13 +17,15 @@ The maintainer requested a feature campaign to call `sqlite3_vtab_config(db, SQL
 
 This is one autodoc pass covering the innocuous virtual-table declaration. The maintainer reviews the feature brief first. Its acceptance preapproves the subsequent document checkpoints through FEATURE-TASKS. Each applicable technical review still runs. The pass ends after FDOCS-008, before the whole-package review at FDOCS-009.
 
-The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design uses that callback for the requested SQLite option. The brief will identify the connection metadata visible to persistent schema objects and the authorization guarantees to preserve. [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
+The released source registers all shortcut definitions with one module and supplies only `infoschemaConnect` as its constructor. The proposed design uses that callback for the requested SQLite option. The [feature brief](FEATURE.md) proposes uniform configuration and identifies the metadata visible to persistent schema objects. Its acceptance criteria include the trust review of backing queries and propagation of authorizer denials. [Current C source](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/src/infoschema.c)
 
 ## Stage evidence
 
 | Stage | Evidence |
 | --- | --- |
 | FDOCS-001 | Verified the released baseline, the available feature identity and the existing manual provenance setup. Read back the open milestone and the exact nine campaign-qualified issues, their task markers and milestone associations before creating the preparation branch. The task list derives from the [pinned preparation template](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/.agents/plugins/sdd-manager/assets/FEATURE_DOCS_TASKS_TEMPLATE.md). |
-| FDOCS-002 | Next. Prepare the feature brief for the maintainer’s review. |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), Git blob `1dfc6005d4dc1953fde6af427f6ea866dfbfbe00`, is proposed for the maintainer’s first approval. It covers the shared callback, persisted view and trigger access, both trust settings, data exposure and authorization. [Brief review issue #40](https://github.com/pchemguy/SQLiteInfoSchema/issues/40) stays open until acceptance is recorded. |
+
+FDOCS-001 was [published](https://github.com/pchemguy/SQLiteInfoSchema/commit/9a55e7c4bacfb2112fb10e25b60f2764f5089c24) and [closed as completed](https://github.com/pchemguy/SQLiteInfoSchema/issues/39). The current decision is acceptance or revision of the proposed brief. After acceptance, FDOCS-003 assesses the existing architecture.
 
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.
