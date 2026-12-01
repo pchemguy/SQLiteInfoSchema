@@ -23,7 +23,7 @@ Every scan uses the invoking connection, its transaction, attachments, registrie
 
 ## Component decision
 
-The maintainer selected SQL for the compile-option projection and intends to reuse the expressions in custom `info_schema` views. The [component design](FEATURE_DECOMPOSITION.md) distinguishes the stored-view permission from how backing object and function names resolve.
+The maintainer selected SQL for the compile-option projection and intends to reuse the expressions in custom `info_schema` views. The maintainer clarified that the current extension opens no schemas. The later in-memory attachment will expose the same reflection tables through companion views. The [component design](FEATURE_DECOMPOSITION.md) distinguishes the stored-view permission from how backing object and function names resolve.
 
 ## Released baseline on the custom build
 

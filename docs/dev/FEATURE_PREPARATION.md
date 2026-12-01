@@ -39,3 +39,5 @@ FDOCS-003 accepted the [feature architecture](FEATURE_ARCHITECTURE.md) under the
 The maintainer selected SQL for compile-option parsing and identified the future `info_schema` views as consumers. The [component design](FEATURE_DECOMPOSITION.md) records this decision, the existing test evidence and the attached-schema acceptance case. [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/42)
 
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.
+
+**FDOCS-004 completed.** Accepted the shared constructor, existing SQL projections and the reviewed lookup behavior for the maintainer’s stated scope. Future in-memory companion views consume the public vtables. The current extension opens no schemas. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/42)
