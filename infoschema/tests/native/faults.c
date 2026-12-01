@@ -1,7 +1,13 @@
 /* Inject one failure at an API boundary in a private copy of the implementation. */
 #include <assert.h>
+#include <string.h>
 #include "sqlite3.h"
 
+static const char *const registration_order[] = {
+    "main_sqlite_schema", "is_funcs", "is_databases", "is_colls", "is_pragmas", "is_mods",
+    "is_comps", "is_tables", "is_views", "is_indexes", "is_triggers", "is_stats"
+};
+static void *funcs_definition;
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
 
 static int deny_config, configurations;
@@ -14,7 +20,10 @@ static int configure_table(sqlite3 *db, int option) {
 
 static int register_module(sqlite3 *db, const char *name, const sqlite3_module *mod,
                            void *data) {
+    assert((size_t)registrations < sizeof(registration_order) / sizeof(registration_order[0]));
+    assert(strcmp(name, registration_order[registrations]) == 0);
     if (++registrations == refuse_call) return SQLITE_BUSY;
+    if (strcmp(name, "is_funcs") == 0) funcs_definition = data;
     return sqlite3_create_module(db, name, mod, data);
 }
 
@@ -85,15 +94,15 @@ int main(void) {
     registrations = 0;
     refuse_call = 0;
     assert(testDispatcher(db) == SQLITE_OK);
-    assert(registrations == (int)(sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0])));
+    assert((size_t)registrations == sizeof(registration_order) / sizeof(registration_order[0]));
+    assert(funcs_definition != 0);
     deny_alloc = 1;
-    assert(infoschemaConnect(db, (void *)&infoschemaDefs[0], 0, 0, &out, 0) == SQLITE_NOMEM);
+    assert(infoschemaConnect(db, funcs_definition, 0, 0, &out, 0) == SQLITE_NOMEM);
     assert(out == 0);
     assert(infoschemaOpen(0, &cur) == SQLITE_NOMEM && cur == 0);
     deny_alloc = 0;
     probe.xConnect = observe_connect;
-    assert(sqlite3_create_module(db, "probe_funcs", &probe,
-                                 (void *)&infoschemaDefs[0]) == SQLITE_OK);
+    assert(sqlite3_create_module(db, "probe_funcs", &probe, funcs_definition) == SQLITE_OK);
     deny_config = 1;
     assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &healthy, 0) != SQLITE_OK);
     assert(healthy == 0 && configurations == 1);

@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [TASKS.md](TASKS.md) incorporates Phase 6. Revision 3 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
+**Ready.** The current [TASKS.md](TASKS.md) incorporates Phase 7. Revision 4 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -63,3 +63,9 @@ T-029 through T-031 follow the 28 earlier tasks. Each task has one active owner 
 The main checklist owns the three new global IDs T-032 through T-034. The two delivery tasks and one phase-review task match the published issues and milestones. Earlier completed tasks retain their original checks. Reviewed the evidence, report links and unique ownership after archiving the feature checklist. Reviewed [TASKS.md](TASKS.md) at blob `09fdb176f3d5b06ce7cc468d57c6e04c063c9a1d`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)
 
 After the three issues and both native milestones closed, reconciled the two parent checkboxes. All 34 task IDs and their evidence are identical to the reviewed list. The final checklist blob is `36f89db85f5b35e8b21a68f7de42e6a5cf54e26e`.
+
+## Revision 4. Main schema catalog
+
+Checked unique T-001 through T-037 and the unchanged order of the preceding tasks. Phase 7 has two delivery tasks and one phase review with their original prerequisites. The main checklist owns execution and the archived checklist records campaign history. Both platforms, release inputs and tracking are assigned to their verified tasks. Reviewed [TASKS.md](TASKS.md) at blob `79d1b894ccfa8caa10967faa08bc74e68a25168f`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)
+
+After verified closure of all three issues and both Phase 7 milestones, reconciled the two remaining parent checkboxes. All task evidence is identical to the reviewed list. The final checklist blob is `2775587f5f1f77c7f87e7b908c4455e5fc7a13b5`.

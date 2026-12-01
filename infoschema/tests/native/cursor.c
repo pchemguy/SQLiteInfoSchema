@@ -29,9 +29,16 @@ int main(void) {
     InfoschemaVtab tab = {0};
     sqlite3_vtab_cursor *first = 0, *second = 0;
     sqlite3_int64 id = 0;
+    size_t i;
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     tab.db = db;
-    tab.def = &infoschemaDefs[0];
+    for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
+        if (strcmp(infoschemaDefs[i].zName, "is_funcs") == 0) {
+            tab.def = &infoschemaDefs[i];
+            break;
+        }
+    }
+    assert(tab.def != 0);
     assert(infoschemaOpen(&tab.base, &first) == SQLITE_OK);
     assert(infoschemaFilter(first, 0, 0, 0, 0) == SQLITE_OK);
     assert(infoschemaNext(first) == SQLITE_OK);

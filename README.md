@@ -7,7 +7,7 @@ urls:
 
 # SQLite Info Schema Extension
 
-The custom SQLite build registers eleven read-only virtual tables on every connection. They expose function and module registrations, database settings, and main-schema objects through short names such as `is_funcs`, `is_stats`, and `is_tables`.
+The custom SQLite build registers read-only virtual tables on every connection. They expose function and module registrations, database settings, and main-schema objects through short names such as `is_funcs`, `is_stats`, and `is_tables`.
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
 
@@ -81,6 +81,14 @@ SELECT name, sql FROM is_triggers;
 ```
 
 `is_indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.
+
+## Main schema catalog
+
+```sql
+SELECT * FROM main_sqlite_schema;
+```
+
+This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. The filter `name NOT GLOB 'sqlite_*'` excludes SQLite’s internal names, including automatic indexes. A name such as `sqliteXdemo` is included. The [reference query](docs/dev/spec/shortcuts.md#main_sqlite_schema) gives the exact SQL.
 
 ## Database statistics
 
@@ -160,4 +168,4 @@ with closing(sqlite3.connect(":memory:")) as db:
     print(db.execute("SELECT name, narg FROM is_funcs WHERE name = 'abs'").fetchall())
 ```
 
-The [GCC/Conda setup and pytest commands](tool/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for all eleven tables. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.
+The [GCC/Conda setup and pytest commands](tool/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for each table. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.

@@ -50,7 +50,7 @@ Follow `sdd-manage`'s preparation and phase-activation workflows for required tr
 
 Maintain project-specific navigation and validated setup/check commands here as they become established. Do not invent commands, paths, requirements or completion claims.
 
-The [project brief](docs/dev/PROJECT.md) defines the eleven SQL shortcuts. Use the [architecture](docs/dev/ARCHITECTURE.md) and [component decomposition](docs/dev/DECOMPOSITION.md) for integration and C interfaces, the [specification](docs/dev/SPEC.md) for SQL behavior, and the [delivery plan](docs/dev/PLAN.md) and [repository layout](docs/dev/layout.md) for phases and file ownership. [Preparation tasks](docs/dev/DOCS_TASKS.md) and the [decision record](docs/dev/DOCS_PREPARATION.md) track document reviews.
+The [project brief](docs/dev/PROJECT.md) defines the SQL shortcuts. Use the [architecture](docs/dev/ARCHITECTURE.md) and [component decomposition](docs/dev/DECOMPOSITION.md) for integration and C interfaces, the [specification](docs/dev/SPEC.md) for SQL behavior, and the [delivery plan](docs/dev/PLAN.md) and [repository layout](docs/dev/layout.md) for phases and file ownership. [Preparation tasks](docs/dev/DOCS_TASKS.md) and the [decision record](docs/dev/DOCS_PREPARATION.md) track document reviews.
 
 All SQL object registrations belong in `infoschemaInit` in [src/infoschema.c](src/infoschema.c). The [MSVC build driver](sqlite_msbuild.bat) discovers project hooks at the root. Run `pytest` from the repository root or from `infoschema/` to collect the same suite. Put new development utilities in `tool/` and document them there.
 

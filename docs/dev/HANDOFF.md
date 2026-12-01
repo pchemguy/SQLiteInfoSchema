@@ -1,5 +1,7 @@
-# SQLite Info Schema feature handoff
+# SQLite Info Schema handoff
 
-The maintainer approved final package review and full implementation of `main_sqlite_schema`. [Final review](FEATURE-QC-REPORT.md) passed for the [Phase 7 plan](FEATURE-PLAN.md) and [implementation tasks](FEATURE-TASKS.md). The [preparation record](FEATURE_PREPARATION.md) records the source identities and approvals.
+Phase 7 adds the first-registered `main_sqlite_schema` table. Its public `rowid` is the rowid in the main catalog. The [SQL contract](SPEC.md), [native reference query](spec/shortcuts.md#main_sqlite_schema) and [main task list](TASKS.md#phase-7--main-schema-catalog) own the current behavior. The [campaign archive](features/003_47cded7-main-sqlite-schema/README.md) contains the approved preparation package and its reviews.
 
-Integrate the verified preparation branch into `main` and close [milestone 20](https://github.com/pchemguy/SQLiteInfoSchema/milestone/20) after readback. Activate Phase 7 by verifying the phase label, two milestones and all three task issues. T-035 begins on the implementation branch from the verified merge. The target release is v0.7.0.
+The custom Linux GCC and native Windows MSVC builds both passed 81 tests from each pytest root. Without a root README, each passed 80 tests with only the README example skipped. The [phase report](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md) records the tested revisions, loaders and source assets. [Release v0.7.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.7.0) · [Release notes](../../RELEASE-NOTES.md)
+
+All three product issues and both Phase 7 milestones closed after their results were published. The [delivery milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/21) and the [phase review milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/22) retain the tracking history.
