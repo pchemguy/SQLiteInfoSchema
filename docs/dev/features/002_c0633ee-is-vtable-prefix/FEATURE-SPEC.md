@@ -11,7 +11,7 @@ On each new SQLite connection, Info Schema registers the eleven public module na
 
 ## Result contract
 
-For every pair in the map, the prefixed table implements the matching [native reference query](spec/shortcuts.md). Its public columns, declarations, storage classes, row multiplicities, scan order and rowid behavior follow the [project specification](SPEC.md). Predicates, joins, aggregates and caller-specified ordering continue to use SQLite semantics. Each cursor prepares the same backing SQL on the querying handle. Registration, authorization, allocation and scan failures propagate according to the existing contract.
+For every pair in the map, the prefixed table implements the matching [native reference query](../../spec/shortcuts.md). Its public columns, declarations, storage classes, row multiplicities, scan order and rowid behavior follow the [project specification](../../SPEC.md). Predicates, joins, aggregates and caller-specified ordering continue to use SQLite semantics. Each cursor prepares the same backing SQL on the querying handle. Registration, authorization, allocation and scan failures propagate according to the existing contract.
 
 | Reflection scope | Evidence under the prefixed names |
 | --- | --- |

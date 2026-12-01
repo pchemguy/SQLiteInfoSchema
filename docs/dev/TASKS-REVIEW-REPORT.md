@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The accepted phase 5 changes are incorporated in [TASKS.md](TASKS.md). See Revision 2 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+**Ready.** The current [TASKS.md](TASKS.md) incorporates Phase 6. Revision 3 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -57,3 +57,7 @@ Bash syntax checks, the wrapper's help command, and the builder's preset checks 
 ## Revision 2. Stored-schema reflection
 
 T-029 through T-031 follow the 28 earlier tasks. Each task has one active owner and retained execution evidence. The two phase milestones map to the published issues and reports. Verified [TASKS.md](TASKS.md) at blob `c47974c02a67d1545611047f45967e06a742b495`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)
+
+## Revision 3. Prefixed SQL names
+
+The main checklist owns the three new global IDs T-032 through T-034. The two delivery tasks and one phase-review task match the published issues and milestones. Earlier completed tasks retain their original checks. Reviewed the evidence, report links and unique ownership after archiving the feature checklist. Reviewed [TASKS.md](TASKS.md) at blob `09fdb176f3d5b06ce7cc468d57c6e04c063c9a1d`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)

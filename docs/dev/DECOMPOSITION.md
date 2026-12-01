@@ -16,9 +16,9 @@ The definitions own the following SQL details. The module can handle every short
 
 | Shortcuts | Column declarations and query ownership |
 | --- | --- |
-| `tables`, `views`, `indexes`, `triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
-| `databases`, `funcs`, `colls`, `mods`, `pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
-| `comps`, `stats` | Declare `name` and `value` without a type. The `comps` query splits option text at the first `=`. The `stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
+| `is_tables`, `is_views`, `is_indexes`, `is_triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `is_stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
+| `is_databases`, `is_funcs`, `is_colls`, `is_mods`, `is_pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
+| `is_comps`, `is_stats` | Declare `name` and `value` without a type. The `is_comps` query splits option text at the first `=`. The `is_stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
 
 ## SQLite callback interfaces
 

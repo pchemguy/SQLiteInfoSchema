@@ -1,13 +1,13 @@
 # SQLite Info Schema repository layout
 
-All paths are relative to the repository root. The extension is built into SQLite. Its public interface is the eleven SQL table names and their columns. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
+All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of the `is_` SQL table names and their columns. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
 
 ## Extension source
 
 | Owner | Contents |
 | --- | --- |
 | [src/infoschema.c](../../src/infoschema.c) | The existing source template owns both entry points. The built-in `sqlite3InfoschemaInit(db)` delegates to the private `infoschemaInit(db)`. Every SQL object registration call belongs inside `infoschemaInit`. |
-| Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The four catalog predicates are defined here and shared with the corresponding `stats` counts. The SQL ships with the compiled module. |
+| Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The four catalog predicates are defined here and shared with the corresponding `is_stats` counts. The SQL ships with the compiled module. |
 | Private virtual table code in the same file | One `sqlite3_module` supplies the callbacks for every name. The connected table (`InfoschemaVtab`) and per-scan cursor (`InfoschemaCursor`) own the state identified in the [component decomposition](DECOMPOSITION.md). |
 
 This single C source is the input to the amalgamation. Applications use SQLite's existing interface. The dispatcher generator supplies the internal entry point declaration, so the extension needs no public C header or separately distributed binary.

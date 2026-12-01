@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The accepted phase 5 changes are incorporated in [PLAN.md](PLAN.md). See Revision 3 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+**Ready.** The current [PLAN.md](PLAN.md) incorporates Phase 6. Revision 4 records the checks against the [phase evidence](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -67,3 +67,7 @@ Both repository Tcl helpers ran in a disposable directory against a copy of `src
 ## Revision 3. Stored-schema reflection
 
 The plan and layout assign phase 5 one delivery milestone and a single-task phase review. The phase includes the shared constructor, stored SQL consumers, main-document incorporation and source release. Verified [PLAN.md](PLAN.md) at blob `4cda7401210140a528c4ecbb75446c191ac53f8f`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)
+
+## Revision 4. Prefixed SQL names
+
+Phase 6 follows the completed five phases, records the single rename and migration milestone and a dedicated phase review, and preserves earlier phase evidence. The allocated source and consumer paths match the tested tree. The layout blob is `b6e19c998f199e7022b18fd0c614a0e74266106c`. Reviewed [PLAN.md](PLAN.md) at blob `bf9a0615749d2bf77811d6b87b1dabf8977f296b`. [Campaign evidence](features/002_c0633ee-is-vtable-prefix/README.md)

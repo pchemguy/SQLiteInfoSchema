@@ -1,5 +1,5 @@
-# SQLite Info Schema feature handoff
+# SQLite Info Schema handoff
 
-The implementation branch `feature/002_c0633ee-is-vtable-prefix` starts at the [verified preparation merge](https://github.com/pchemguy/SQLiteInfoSchema/commit/54ab422cc5d15fd266c384e9622b2b3affbc35ea). The Phase 6 label, [delivery milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/18), [review milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/19) and all three tasks were verified before work began.
+Phase 6 delivers the eleven prefixed virtual tables and the v0.5.0-to-v0.6.0 migration. The [project specification](SPEC.md), [native SQL reference](spec/shortcuts.md) and [main task list](TASKS.md#phase-6--prefixed-sql-names) own the current behavior. The [campaign archive](features/002_c0633ee-is-vtable-prefix/README.md) contains the approved preparation package and its reviews.
 
-The [milestone report](features/002_c0633ee-is-vtable-prefix/6.1.md) records the source rename, 74 passing Linux tests from each root, and a real upgrade of a database created by v0.5.0 at both trust settings. Full implementation including phase review and v0.6.0 release is authorized. T-034 follows verified milestone 6.1 closure. [Implementation tasks](FEATURE-TASKS.md)
+The GCC/Conda and native Windows MSVC builds each passed 74 tests from both pytest roots. A database created by the released v0.5.0 build was reopened and migrated under both trust settings. The [phase report](features/002_c0633ee-is-vtable-prefix/PHASE-REPORT.md) records the environments, release checksum and verification evidence. [Release v0.6.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.6.0) · [Release notes](../../RELEASE-NOTES.md)
