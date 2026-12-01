@@ -35,3 +35,5 @@ The maintainer selected SQL for compile-option parsing and identified the future
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.
 
 **FDOCS-004 completed.** Accepted the shared constructor, existing SQL projections and the reviewed lookup behavior for the maintainer’s stated scope. Future in-memory companion views consume the public vtables. The current extension opens no schemas. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/42)
+
+**FDOCS-005 completed.** [Specification](FEATURE-SPEC.md) requirements FS-1 through FS-5 passed [technical review](FEATURE-SPEC-REVIEW-REPORT.md) under the approved documentation pass. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/43)
