@@ -67,3 +67,5 @@ After the three issues and both native milestones closed, reconciled the two par
 ## Revision 4. Main schema catalog
 
 Checked unique T-001 through T-037 and the unchanged order of the preceding tasks. Phase 7 has two delivery tasks and one phase review with their original prerequisites. The main checklist owns execution and the archived checklist records campaign history. Both platforms, release inputs and tracking are assigned to their verified tasks. Reviewed [TASKS.md](TASKS.md) at blob `79d1b894ccfa8caa10967faa08bc74e68a25168f`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)
+
+After verified closure of all three issues and both Phase 7 milestones, reconciled the two remaining parent checkboxes. All task evidence is identical to the reviewed list. The final checklist blob is `2775587f5f1f77c7f87e7b908c4455e5fc7a13b5`.
