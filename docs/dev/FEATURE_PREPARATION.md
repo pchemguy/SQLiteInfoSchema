@@ -18,13 +18,11 @@ The maintainer requested a feature campaign to prefix the SQL names of all defin
 
 This single pass covers the name change and its SQL consumers. The maintainer reviews the feature brief first. Acceptance covers the remaining design, specification, delivery plan, layout and implementation task documents in this pass. Technical reviews still apply. The pass ends after FDOCS-008, before the final package review.
 
-The requested change specifies the prefix for every registered name. The proposed migration retires the unprefixed registrations in the same release. The brief review owns that compatibility decision. The future in-memory companion schema is a consumer of the renamed tables. Its automatic attachment and creation are a separate feature.
+The maintainer approved retiring all unprefixed registrations in v0.6.0 when accepting the feature brief. The future in-memory companion schema is a consumer of the renamed tables. Its automatic attachment and creation are a separate feature.
 
 ## Stage evidence
 
 | Stage | Source and verification |
 | --- | --- |
 | FDOCS-001 | Compared all eleven `infoschemaDefs` entries with the native-query reference headings and confirmed their shared registration through `sqlite3_create_module`. A fresh connection on the custom SQLite 3.55.0 build exposed all eleven released names and zero proposed names in `pragma_module_list`. Verified the v0.5.0 tag target, campaign sequence, unoccupied preparation branch and existing [manual provenance setup](https://github.com/pchemguy/SQLiteInfoSchema/blob/c0633ee54be6dfe1e7525cbe272628e3d20b2fc2/AI_DISCLOSURE.md). Read back all nine campaign-qualified issues, their task markers and native milestone associations before creating the branch. [Pinned task template](https://github.com/pchemguy/SQLiteInfoSchema/blob/c0633ee54be6dfe1e7525cbe272628e3d20b2fc2/.agents/plugins/sdd-manager/assets/FEATURE_DOCS_TASKS_TEMPLATE.md) |
-| FDOCS-002 | The [feature brief](FEATURE.md), Git blob `c4a706678266f440f0099e411f6ea5c142ea0e0a`, proposes the full rename map, retiring the former registrations and a v0.6.0 migration note. It covers registry visibility, client SQL, stored views and triggers, and companion-view sources. The proposal awaits the maintainer’s first approval. [Brief review #52](https://github.com/pchemguy/SQLiteInfoSchema/issues/52) |
-
-FDOCS-001 was [published](https://github.com/pchemguy/SQLiteInfoSchema/commit/019c3c31c00c3f92457d0abe8a7d5ec241b9ff71) and [closed as completed](https://github.com/pchemguy/SQLiteInfoSchema/issues/51). FDOCS-003 becomes eligible after the brief is accepted and FDOCS-002 is published and closed.
+| FDOCS-002 | The maintainer accepted the [published feature brief](https://github.com/pchemguy/SQLiteInfoSchema/blob/8e48307a1e79c77f5169514819f565dd2e2bd164/docs/dev/FEATURE.md), blob `c4a706678266f440f0099e411f6ea5c142ea0e0a`, in response to the question naming retirement of the old names. Approval covers all eleven mappings, the breaking v0.6.0 migration and the document pass through FDOCS-008. The final package review has its own checkpoint. [Brief review #52](https://github.com/pchemguy/SQLiteInfoSchema/issues/52) |
