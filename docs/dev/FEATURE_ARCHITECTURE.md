@@ -23,7 +23,7 @@ Every scan uses the invoking connection, its transaction, attachments, registrie
 
 ## Component decision
 
-Using fixed native metadata reads would change the observed TEMP source substitution in `comps`. Component design requires the maintainer to choose between native metadata for all eleven shortcuts and preserving backing-name overrides with an explicit coverage review. The [approved feature brief](FEATURE.md) makes this decision material to the declaration.
+The maintainer selected SQL for the compile-option projection and intends to reuse the expressions in custom `info_schema` views. The [component design](FEATURE_DECOMPOSITION.md) distinguishes the stored-view permission from how backing object and function names resolve.
 
 ## Released baseline on the custom build
 

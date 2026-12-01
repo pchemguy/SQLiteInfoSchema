@@ -36,6 +36,6 @@ FDOCS-001 was [published](https://github.com/pchemguy/SQLiteInfoSchema/commit/9a
 
 FDOCS-003 accepted the [feature architecture](FEATURE_ARCHITECTURE.md) under the approved autodoc pass. The shared constructor, connection ownership, independent cursors and trust boundary apply to every shortcut. The baseline section records the GCC custom-build checks. FDOCS-004 owns the choice of backing sources and the existing TEMP substitution behavior.
 
-The [component proposal](FEATURE_DECOMPOSITION.md) specifies constructor ownership and records the two possible treatments of backing-name overrides, with their consequences for the existing tests. The decision is tracked in [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/42).
+The maintainer selected SQL for compile-option parsing and identified the future `info_schema` views as consumers. The [component design](FEATURE_DECOMPOSITION.md) records this decision, the existing test evidence and the attached-schema acceptance case. [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/42)
 
 The branch and active files in `docs/dev/` belong to this campaign. The accepted project documents and the [main handoff](https://github.com/pchemguy/SQLiteInfoSchema/blob/335f2a93aba9a309a2acec4763b18ae8ea272d7e/docs/dev/HANDOFF.md) remain the baseline for later comparison.
