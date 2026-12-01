@@ -7,6 +7,8 @@ SELECT * FROM pragma_function_list ORDER BY builtin, name, narg;
 SELECT * FROM funcs;
 ```
 
+The extension uses the connection supplied by SQLite. Its reflection tables expose engine metadata, non-schema database metadata and schema metadata. Applications can reference the public names from their own stored views and triggers, including companion views in an explicitly attached in-memory database.
+
 ## Build and registration
 
 The extension is built into the custom SQLite amalgamation. Every new connection must be able to query the shortcuts immediately. The build's auto-extension dispatcher calls the existing `sqlite3InfoschemaInit` entry point, which delegates to `infoschemaInit(sqlite3 *db)`. All SQL object registration calls must occur inside `infoschemaInit`. The template for both functions is in [src/infoschema.c](../../src/infoschema.c).

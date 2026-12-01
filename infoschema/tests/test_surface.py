@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 from pathlib import Path
 import re
@@ -81,6 +82,47 @@ def test_every_shortcut_is_eponymous_only_and_read_only(db, name):
     assert db.execute("SELECT * FROM keep").fetchall() == [(5,)]
     assert db.execute("SELECT * FROM main.sqlite_schema").fetchall() == original
     compare(db, name)
+
+
+@pytest.mark.parametrize("name", SHORTCUTS)
+@pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
+def test_stored_reflection(open_db, tmp_path, name, trusted):
+    path = tmp_path / "reflection.db"
+    with closing(sqlite3.connect(path)) as setup:
+        setup.execute(f"PRAGMA trusted_schema={trusted}")
+        columns = setup.execute(f"SELECT * FROM {name} LIMIT 0").description
+        capture_columns = ", ".join(f"c{i}" for i in range(len(columns)))
+        setup.executescript(f"""
+            CREATE TABLE event(id INTEGER UNIQUE);
+            CREATE TABLE captured({capture_columns});
+            CREATE VIEW reflected AS SELECT * FROM {name};
+            CREATE TRIGGER capture_event AFTER INSERT ON event BEGIN
+                INSERT INTO captured SELECT * FROM {name};
+            END;
+        """)
+
+    db = open_db(path)
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    assert [row[1] for row in db.execute("PRAGMA database_list")] == ["main"]
+    db.create_function("reader_only_fn", 0, lambda: 1)
+    db.execute("ATTACH ':memory:' AS info_schema")
+    db.execute("CREATE TABLE info_schema.companion_only(value)")
+    db.execute(f"CREATE VIEW info_schema.companion AS SELECT * FROM {name}")
+
+    expected = compare(db, name)
+    expected_types = [tuple(map(type, row)) for row in expected]
+    db.execute("INSERT INTO event VALUES(1)")
+    for query in ("SELECT * FROM reflected", "SELECT * FROM info_schema.companion",
+                  "SELECT * FROM captured ORDER BY rowid"):
+        actual = db.execute(query).fetchall()
+        assert_rows(name, actual, expected)
+        assert [tuple(map(type, row)) for row in actual] == expected_types
+
+    if name == "funcs":
+        assert any(row[0] == "reader_only_fn" for row in expected)
+    if name == "tables":
+        assert {row[0] for row in expected} == {"event", "captured"}
+    assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
 
 
 def test_readme_examples(build_root, tmp_path):

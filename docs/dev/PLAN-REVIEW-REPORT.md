@@ -2,6 +2,10 @@
 
 ## Current gate
 
+**Ready.** The accepted phase 5 changes are incorporated in [PLAN.md](PLAN.md). See Revision 3 and the [phase review](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md).
+
+## Original preparation gate
+
 **Ready for human review of the repository layout.** The [delivery plan](PLAN.md), Git blob `ffe7836ed96a9c02a7d29be8357b4096045ae806`, was accepted on 30 November 2026. The [layout](layout.md), Git blob `e627e21cc9cd33df952593db8aa0dfbe4e8679f2`, assigns source, integration, tests, outputs, and documentation for its four phases. The combined assessment is in Revision 2. All findings are resolved. Preparing the executable task list requires the maintainer's layout decision.
 
 The following governing documents were verified at the [published specification acceptance](https://github.com/pchemguy/SQLiteInfoSchema/commit/b3ed60c812b7042f2456751cfbbcb8e9fcfb73c9).
@@ -59,3 +63,7 @@ On 30 November 2026 the layout author reviewed the plan and its governing inputs
 **L-01, resolved.** The initial layout identified Windows build outputs but omitted an owner for verifying the same built-in integration on a host without MSVC, an explicit route in the accepted plan. The revised layout locates any reusable verification driver in `tools/` and its generated files in a disposable build directory. It identifies the tracked C input, compile define, and generated dispatcher shared by both routes. It also distinguishes the preset's selection, the hook's compiler inputs, and pytest's temporary files.
 
 Both repository Tcl helpers ran in a disposable directory against a copy of `src/infoschema.c`. Preprocessing the generated `misc_ext_init.c` showed exactly one Info Schema declaration and call with `SQLITE_ENABLE_INFOSCHEMA` enabled and neither with it disabled. The tracked source retained its original bytes. Inspection verified the driver's root hook discovery, staging directory, and shell and DLL collection paths. Parsing `infoschema/pytest.ini` confirmed the test directory and filename pattern. Local links in the plan, layout, and contributor navigation resolved. These checks establish placement and staging with the existing template. The custom shell, runtime shortcuts, and pytest suite are implementation checks.
+
+## Revision 3. Stored-schema reflection
+
+The plan and layout assign phase 5 one delivery milestone and a single-task phase review. The phase includes the shared constructor, stored SQL consumers, main-document incorporation and source release. Verified [PLAN.md](PLAN.md) at blob `4cda7401210140a528c4ecbb75446c191ac53f8f`. [Campaign evidence](features/001_335f2a9-innocuous-vtables/README.md)

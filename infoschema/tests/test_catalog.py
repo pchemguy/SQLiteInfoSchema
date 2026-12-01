@@ -70,6 +70,8 @@ def test_main_trigger_and_index_scope(catalog):
 
 @pytest.mark.parametrize("name", ["tables", "views", "indexes", "triggers"])
 def test_denied_catalog_read_and_recovery(catalog, name):
+    catalog.execute("PRAGMA trusted_schema=OFF")
+    catalog.execute(f"CREATE VIEW snapshot AS SELECT * FROM {name}")
     expected = compare(catalog, name)
     denied = []
 
@@ -81,10 +83,13 @@ def test_denied_catalog_read_and_recovery(catalog, name):
 
     catalog.set_authorizer(authorizer)
     try:
-        with pytest.raises(sqlite3.DatabaseError) as error:
-            rows(catalog, f"SELECT * FROM {name}")
-        assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
-        assert denied
+        for source in (name, "snapshot"):
+            denied.clear()
+            with pytest.raises(sqlite3.DatabaseError) as error:
+                rows(catalog, f"SELECT * FROM {source}")
+            assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+            assert denied
     finally:
         catalog.set_authorizer(None)
     assert compare(catalog, name) == expected
+    assert rows(catalog, "SELECT * FROM snapshot") == expected

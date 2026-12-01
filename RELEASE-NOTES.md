@@ -1,7 +1,7 @@
-SQLite Info Schema v0.4.1 updates the Windows build and pytest setup for all eleven SQL shortcuts.
+SQLite Info Schema v0.5.0 lets stored views and triggers read all eleven reflection tables with `PRAGMA trusted_schema=OFF` or `ON`. The shared virtual-table constructor applies `SQLITE_VTAB_INNOCUOUS` and propagates any configuration error.
 
-- The MSVC preset uses the dedicated `sqlite_ext_infoschema.bat` hook. It downloads or reuses the cached `infoschema.c` and adds it to the SQLite amalgamation. The Linux build hook and development utilities are in `tool/`.
-- With the custom SQLite library installed in Python, run `python -m pytest` from the repository root or `infoschema/`. Both entry points find the Windows DLL helper. A build directory without the root README skips only the documentation example test.
-- The Windows x64 MSVC and Linux GCC builds each passed all 50 tests from both directories. Runs without the root README passed 49 with one skip. [Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46470588526/job/142031040877)
+A companion view in an attached in-memory database can select a public shortcut, such as `comps` or `tables`, on the executing connection. The application owns the attachment and creates its views. The SQL projections, including splitting a compile option at its first equals sign, retain their existing behavior.
 
-Download `infoschema.c` and `infoschema.c.sha256` for the standalone extension source. The tagged source archive includes the build hooks, tests and documentation.
+The GCC/Linux and x64 MSVC/Windows builds each passed all 72 tests from both pytest entry points. Tests read reopened views, fire persistent triggers and compare attached companion views with the same-connection results. [Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46683602199/job/142771373768)
+
+Download `infoschema.c` and `infoschema.c.sha256` for the extension source and its checksum. The tagged repository includes the custom SQLite build hooks, tests and usage examples.

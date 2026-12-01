@@ -1,5 +1,7 @@
 # Innocuous virtual tables — feature documentation tasks
 
+Historical campaign checklist. The current project task owner is [TASKS.md](../../TASKS.md).
+
 GitHub tracks these stages under campaign `001_335f2a9`. The [preparation record](FEATURE_PREPARATION.md) contains the decisions and evidence.
 
 - [x] FDOCS-001 — Establish feature preparation context.

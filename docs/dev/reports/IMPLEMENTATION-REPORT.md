@@ -20,3 +20,7 @@ Two fresh handles exposed all eleven modules with empty main and temporary catal
 `sqlite_msbuild_extra.bat` built the x64 shell and DLL with MSVC 14.44.35207 on Windows Server 2022. SQLite reported source ID `2026-11-30 15:07:20 12bcd6764a954cbc021637e47f68fca07dd0439a2b34580541197afee517869e`. The fixture verified that Conda Python 3.14.10 loaded a byte-for-byte copy of the built DLL and that a fresh connection enabled the dispatcher. [Windows build and test log](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46470588526/job/142031040877)
 
 Pytest 9.2.0 passed all 50 tests from both the repository root and `infoschema/`. In a build directory without the root README, 49 passed and only the README example test skipped. The GCC/Conda build produced the same results for all three invocations. The maintainer also confirmed the suite passes on their Windows installation. This closes WIN-001. [Verification issue #38](https://github.com/pchemguy/SQLiteInfoSchema/issues/38)
+
+## Phase 5. Stored-schema reflection
+
+Version 0.5.0 adds stored view and trigger access for the existing eleven tables, including companion views in an explicitly attached in-memory database. Linux and native Windows each passed all 72 tests. The [campaign implementation report](../features/001_335f2a9-innocuous-vtables/IMPLEMENTATION-REPORT.md) links the verification evidence and incorporated contracts.

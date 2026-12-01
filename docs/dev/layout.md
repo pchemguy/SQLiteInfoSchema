@@ -23,6 +23,8 @@ This single C source is the input to the amalgamation. Applications use SQLite's
 
 New development utilities go under `tool/` when needed. Document each utility's purpose, invocation, inputs, outputs, dependencies, and side effects there. This includes any reusable driver for verification on a host without MSVC. That check uses a disposable build directory and the same tracked C source, feature define, and generated dispatcher as the target build. The Info Schema hook belongs at the root because the MSVC driver discovers it by filename.
 
+The shared virtual-table constructor in `src/infoschema.c` owns the innocuous configuration. The stored-view and trigger comparisons in `infoschema/tests/test_surface.py`, authorization checks in `test_catalog.py` and constructor fault path in `native/faults.c` cover the feature. The phase evidence is in [the campaign archive](features/001_335f2a9-innocuous-vtables/README.md).
+
 ## Tests and documentation
 
 | Repository path | Responsibility |

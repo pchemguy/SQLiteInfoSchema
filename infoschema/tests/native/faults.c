@@ -4,6 +4,14 @@
 
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
 
+static int deny_config, configurations;
+
+static int configure_table(sqlite3 *db, int option) {
+    assert(option == SQLITE_VTAB_INNOCUOUS);
+    ++configurations;
+    return deny_config ? SQLITE_AUTH : sqlite3_vtab_config(db, option);
+}
+
 static int register_module(sqlite3 *db, const char *name, const sqlite3_module *mod,
                            void *data) {
     if (++registrations == refuse_call) return SQLITE_BUSY;
@@ -33,14 +41,26 @@ static int step(sqlite3_stmt *stmt) {
 #define sqlite3ExtraAutoExtInit testDispatcher
 #define sqlite3_create_module register_module
 #define sqlite3_malloc64 allocate
+#define sqlite3_vtab_config configure_table
 #define sqlite3_prepare_v2 prepare
 #define sqlite3_step step
 #include "../../../src/infoschema.c"
 #include "misc_ext_init.c"
 #undef sqlite3_create_module
 #undef sqlite3_malloc64
+#undef sqlite3_vtab_config
 #undef sqlite3_prepare_v2
 #undef sqlite3_step
+
+static int observe_connect(sqlite3 *db, void *aux, int argc, const char *const *argv,
+                           sqlite3_vtab **out, char **error) {
+    int rc = infoschemaConnect(db, aux, argc, argv, out, error);
+    if (deny_config) {
+        assert(rc == SQLITE_AUTH);
+        assert(*out == 0);
+    }
+    return rc;
+}
 
 static void caller_error(sqlite3 *db, int expected) {
     sqlite3_stmt *outer = 0;
@@ -55,6 +75,7 @@ int main(void) {
     sqlite3_vtab *out = 0;
     sqlite3_vtab_cursor *cur = 0;
     sqlite3_stmt *healthy = 0;
+    sqlite3_module probe = infoschemaModule;
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     refuse_call = 1;
     assert(testDispatcher(db) == SQLITE_BUSY && registrations == 1);
@@ -70,8 +91,13 @@ int main(void) {
     assert(out == 0);
     assert(infoschemaOpen(0, &cur) == SQLITE_NOMEM && cur == 0);
     deny_alloc = 0;
-    assert(sqlite3_create_module(db, "probe_funcs", &infoschemaModule,
+    probe.xConnect = observe_connect;
+    assert(sqlite3_create_module(db, "probe_funcs", &probe,
                                  (void *)&infoschemaDefs[0]) == SQLITE_OK);
+    deny_config = 1;
+    assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &healthy, 0) != SQLITE_OK);
+    assert(healthy == 0 && configurations == 1);
+    deny_config = 0;
     deny_prepare = 1;
     caller_error(db, SQLITE_AUTH);
     deny_prepare = 0;
@@ -86,6 +112,7 @@ int main(void) {
     deny_step = 0;
     assert(sqlite3_exec(db, "SELECT * FROM probe_funcs", 0, 0, 0) == SQLITE_OK);
     assert(sqlite3_next_stmt(db, 0) == 0);
+    assert(configurations == 2);
     assert(sqlite3_close(db) == SQLITE_OK);
     return 0;
 }

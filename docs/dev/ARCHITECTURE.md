@@ -10,6 +10,8 @@ All SQL object registration calls occur inside `infoschemaInit`. For each name i
 
 Each name is an eponymous-only virtual table. SQLite can resolve `FROM funcs` directly from the module registration. The module leaves `xCreate` and `xUpdate` unset, so it creates no catalog rows and exposes no writes. Ordinary SQLite name resolution applies if a stored table or view has the same name. See SQLite's [virtual table mechanism](https://sqlite.org/vtab.html#eponymous_only_virtual_tables) and [module registration API](https://sqlite.org/c3ref/create_module.html).
 
+The shared `infoschemaConnect` declares each table and calls `sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS)` before publishing its wrapper. This permits stored views and triggers to read the public table when trusted schema is disabled. SQLite prepares the fixed backing SELECT separately on the same connection. It uses that connection's name resolution, function registrations and authorizer. A companion view in an attached schema can reference the public table by its unqualified name.
+
 ## Query execution and ownership
 
 | Lifetime | Data and responsibility |
