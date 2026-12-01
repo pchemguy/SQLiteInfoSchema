@@ -30,7 +30,7 @@ def compare(db, name):
 
 
 def assert_rows(name, actual, expected):
-    if name == "funcs":
+    if name == "is_funcs":
         assert Counter(actual) == Counter(expected)
         keys = [(row[1], row[0], row[4]) for row in actual]
         assert keys == sorted(keys)

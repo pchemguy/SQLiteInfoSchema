@@ -11,9 +11,9 @@ import pytest
 from contracts import REFERENCES, assert_rows, compare, declarations
 
 
-INVENTORIES = ("databases", "funcs", "colls", "pragmas", "mods", "comps")
-CATALOGS = ("tables", "views", "indexes", "triggers")
-SHORTCUTS = INVENTORIES + CATALOGS + ("stats",)
+INVENTORIES = ("is_databases", "is_funcs", "is_colls", "is_pragmas", "is_mods", "is_comps")
+CATALOGS = ("is_tables", "is_views", "is_indexes", "is_triggers")
+SHORTCUTS = INVENTORIES + CATALOGS + ("is_stats",)
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -25,8 +25,8 @@ def test_inventories_on_two_connections(db, open_db):
     for handle in (db, peer):
         for name in INVENTORIES:
             compare(handle, name)
-    assert db.execute("SELECT count(*) FROM funcs WHERE name='surface_fn'").fetchone() == (2,)
-    assert peer.execute("SELECT count(*) FROM funcs WHERE name='surface_fn'").fetchone() == (0,)
+    assert db.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (2,)
+    assert peer.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (0,)
 
 
 def test_catalog_and_inventories_together(catalog):
@@ -118,9 +118,9 @@ def test_stored_reflection(open_db, tmp_path, name, trusted):
         assert_rows(name, actual, expected)
         assert [tuple(map(type, row)) for row in actual] == expected_types
 
-    if name == "funcs":
+    if name == "is_funcs":
         assert any(row[0] == "reader_only_fn" for row in expected)
-    if name == "tables":
+    if name == "is_tables":
         assert {row[0] for row in expected} == {"event", "captured"}
     assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
 

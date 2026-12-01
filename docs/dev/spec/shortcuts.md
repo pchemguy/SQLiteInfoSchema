@@ -2,14 +2,14 @@
 
 Each statement gives the result of a plain scan of the named shortcut on the same connection. The select list defines the visible column names and order. The [specification](../SPEC.md) defines declared types, cursor behavior, and acceptance.
 
-## databases
+## is_databases
 
 ```sql
 SELECT seq, name, file
 FROM pragma_database_list;
 ```
 
-## tables
+## is_tables
 
 ```sql
 SELECT name, sql
@@ -18,7 +18,7 @@ WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
 ORDER BY name;
 ```
 
-## views
+## is_views
 
 ```sql
 SELECT name, sql
@@ -27,7 +27,7 @@ WHERE type = 'view'
 ORDER BY name;
 ```
 
-## indexes
+## is_indexes
 
 ```sql
 SELECT name, tbl_name, sql
@@ -36,7 +36,7 @@ WHERE type = 'index'
 ORDER BY tbl_name, name;
 ```
 
-## triggers
+## is_triggers
 
 ```sql
 SELECT name, sql
@@ -45,7 +45,7 @@ WHERE type = 'trigger'
 ORDER BY name;
 ```
 
-## funcs
+## is_funcs
 
 ```sql
 SELECT name, builtin, type, enc, narg, flags
@@ -53,7 +53,7 @@ FROM pragma_function_list
 ORDER BY builtin, name, narg;
 ```
 
-## colls
+## is_colls
 
 ```sql
 SELECT seq, name
@@ -61,7 +61,7 @@ FROM pragma_collation_list
 ORDER BY seq;
 ```
 
-## mods
+## is_mods
 
 ```sql
 SELECT name
@@ -69,7 +69,7 @@ FROM pragma_module_list
 ORDER BY name;
 ```
 
-## pragmas
+## is_pragmas
 
 ```sql
 SELECT name
@@ -77,7 +77,7 @@ FROM pragma_pragma_list
 ORDER BY name;
 ```
 
-## comps
+## is_comps
 
 ```sql
 WITH options(raw, separator) AS (
@@ -90,7 +90,7 @@ FROM options
 ORDER BY name;
 ```
 
-## stats
+## is_stats
 
 The ordinal is internal. Only `name` and `value` are visible. The unary plus on `value` keeps its storage class and gives the result expression no type affinity. See [SQLite expression affinity](https://sqlite.org/datatype3.html#affinity_of_expressions).
 
