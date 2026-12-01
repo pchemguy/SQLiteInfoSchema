@@ -1,5 +1,6 @@
 ```sql
 DROP VIEW IF EXISTS temp.functions;
+DROP VIEW IF EXISTS temp.modules;
 DROP VIEW IF EXISTS temp.collations;
 DROP VIEW IF EXISTS temp.pragmas;
 DROP VIEW IF EXISTS temp.databases;
@@ -9,6 +10,9 @@ CREATE VIEW temp.functions(name, builtin, type, enc, narg, flags) AS
 SELECT name, builtin, type, enc, narg, flags
 FROM pragma_function_list
 ORDER BY builtin, name, narg;
+
+CREATE VIEW temp.modules(name) AS
+SELECT name FROM pragma_module_list ORDER BY name;
 
 CREATE VIEW temp.collations(seq, name) AS
 SELECT seq, name FROM pragma_collation_list ORDER BY seq;
