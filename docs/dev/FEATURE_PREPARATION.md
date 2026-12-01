@@ -41,3 +41,5 @@ The branch and active files in `docs/dev/` belong to this campaign. The accepted
 **FDOCS-006 completed.** The [delivery plan](FEATURE-PLAN.md) and [review](FEATURE-PLAN-REVIEW-REPORT.md) place implementation, SQL consumption and release in phase 5. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/44)
 
 **FDOCS-007 completed.** Accepted the [layout](FEATURE-PLAN.md#repository-layout) and rechecked the [combined plan review](FEATURE-PLAN-REVIEW-REPORT.md). [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/45)
+
+**FDOCS-008 completed.** The [product task list](FEATURE-TASKS.md) and its [review](FEATURE-TASKS-REVIEW-REPORT.md) complete the selected pass. Final package review is separately preapproved. [Tracking issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/46)
