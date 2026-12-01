@@ -1,0 +1,16 @@
+# Phase 6 — Prefixed SQL names
+
+Phase 6 delivers the complete [public name map](FEATURE.md) as v0.6.0. Its starting point is the integrated [v0.5.0 release](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.5.0) and the [Phase 5 stored-schema behavior](PLAN.md#phase-5-stored-schema-reflection). One release gives applications a single migration point for all eleven SQL names. Each module already has the required query, constructor and cursor implementation.
+
+| Milestone | Outcome | Exit evidence |
+| --- | --- | --- |
+| 6.1 — SQL rename and migration | The custom build registers every prefixed name, and the project’s queries, tests and runnable examples use them. Applications can update direct SQL, stored views and triggers, and caller-created companion views. | On two fresh handles, establish the exact old/new registry intersection and compare all new names with native SQLite queries. Exercise ordinary application objects with colliding spellings. Demonstrate a persisted view and an executed trigger before and after the application replaces their definitions. Run the existing stored and attached cases at both trust settings. The last delivery task owns review of the complete milestone, repairs, the report and handoff. |
+| 6.2 — Phase review | Verify the integrated extension, migration instructions, reconciled project documents and release package as a unit. | Review the full diff, run the custom-build suite from both pytest roots, and identify the interpreter, mapped library and SQLite source ID. Check the source and checksum against the release candidate. After integration into `main`, tag its verified source and publish v0.6.0 with the breaking name map and migration guidance. |
+
+The milestone demonstration should let a maintainer see a legacy view fail, apply the documented migration and query it successfully after reopen, while an application-owned old-name table still returns its own rows. The [specification](FEATURE-SPEC.md#acceptance) defines the acceptance checks. Splitting the public names by reflection category would expose a partially migrated SQL interface and require more than one upgrade.
+
+## Integration and release
+
+- Start delivery from the published preparation merge into `main`. Activate Phase 6 by reading back its GitHub phase label, both milestones and all task issues with their expected associations. Phase 5 is the completed predecessor.
+- Build from this checkout’s tracked extension source. Follow the [custom Python and shell setup](../../tool/README.md#run-pytest-with-the-custom-library). Exercise Linux GCC/Conda and Windows MSVC with the matching library and shell. Record the platform and command for each result, including the supported build layout that omits the root README. The earlier phase’s runs are baseline evidence.
+- At phase review, incorporate the accepted public API and usage into the live project documents, preserve historical reports, and record the milestone, phase and final implementation outcomes. Set `VERSION` to `0.6.0` for the verified release candidate. Prepare the versioned release notes and the two assets `infoschema.c` and `infoschema.c.sha256`. Verify the filenames and checksum before publication, then read back the release and tag against the integrated source.
