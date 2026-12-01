@@ -1,7 +1,5 @@
-# SQLite Info Schema handoff
+# SQLite Info Schema feature handoff
 
-The v0.5.0 feature configures every public reflection table as innocuous in the shared constructor. A reopened stored view, a firing persistent trigger and a caller-created view in an attached in-memory `info_schema` can read those tables at both trust settings. The current module operates on the caller's connection. The planned in-memory attachment and companion-view creation are a future expansion.
+The maintainer approved final review and full implementation of campaign `002_c0633ee`. The [package review](FEATURE-QC-REPORT.md) passed for the [specification](FEATURE-SPEC.md), [plan](FEATURE-PLAN.md) and [implementation tasks](FEATURE-TASKS.md). The [preparation record](FEATURE_PREPARATION.md) and [checklist](FEATURE_DOCS_TASKS.md) retain the decision history.
 
-All 72 tests passed from both entry points on Linux GCC and Windows x64 MSVC. An isolated build layout without the root README passed 71 tests and skipped its documentation example. The [phase report](features/001_335f2a9-innocuous-vtables/PHASE-REPORT.md) contains the source IDs and [native Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46683602199/job/142771373768). The [main task list](TASKS.md) owns T-029 through T-031. The [campaign archive](features/001_335f2a9-innocuous-vtables/README.md) retains the design and reviews.
-
-The version and complete release message are in [VERSION](../../VERSION) and [RELEASE-NOTES.md](../../RELEASE-NOTES.md). The release evidence uses the verified integration on main, the corresponding annotated tag and the two stable source assets. [v0.5.0 release](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.5.0)
+Integrate the preparation branch into `main`, read back the merge and close [documentation milestone 17](https://github.com/pchemguy/SQLiteInfoSchema/milestone/17). Start `feature/002_c0633ee-is-vtable-prefix` at that integration, verify the Phase 6 tracking associations, and execute T-032 through T-034. The target release is v0.6.0 with the eleven prefixed names in the [approved map](FEATURE.md).
