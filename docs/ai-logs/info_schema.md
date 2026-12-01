@@ -1,6 +1,23 @@
 ```sql
-DROP VIEW IF EXISTS temp.compile_options;
 DROP VIEW IF EXISTS temp.functions;
+DROP VIEW IF EXISTS temp.collations;
+DROP VIEW IF EXISTS temp.pragmas;
+DROP VIEW IF EXISTS temp.databases;
+DROP VIEW IF EXISTS temp.compile_options;
+
+CREATE VIEW temp.functions(name, builtin, type, enc, narg, flags) AS
+SELECT name, builtin, type, enc, narg, flags
+FROM pragma_function_list
+ORDER BY builtin, name, narg;
+
+CREATE VIEW temp.collations(seq, name) AS
+SELECT seq, name FROM pragma_collation_list ORDER BY seq;
+
+CREATE VIEW temp.pragmas(name) AS
+SELECT name FROM pragma_pragma_list ORDER BY name;
+
+CREATE VIEW temp.databases(seq, name, file) AS
+SELECT seq, name, file FROM pragma_database_list ORDER BY seq;
 
 CREATE VIEW temp.compile_options(name, value) AS
 SELECT
@@ -11,10 +28,4 @@ FROM (
     FROM pragma_compile_options
 )
 ORDER BY name;
-
-CREATE VIEW temp.functions(name, builtin, type, enc, narg, flags) AS
-SELECT name, builtin, type, enc, narg, flags
-FROM pragma_function_list
-ORDER BY builtin, name, narg;
-
 ```
