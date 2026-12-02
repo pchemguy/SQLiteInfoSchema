@@ -1,3 +1,5 @@
 # SQLite Info Schema feature handoff
 
-Campaign `004_3359bce` opens preparation for `isa` and compiler-controlled information schema activation. It starts from [`main` at `3359bce`](https://github.com/pchemguy/SQLiteInfoSchema/commit/3359bced558496d69e58f6372d53d9be9d7631f5). The [preparation record](FEATURE_PREPARATION.md), [checklist](FEATURE_DOCS_TASKS.md), and [milestone 23](https://github.com/pchemguy/SQLiteInfoSchema/milestone/23) track the campaign. The next stage is the [feature brief review](https://github.com/pchemguy/SQLiteInfoSchema/issues/76).
+The [feature brief](FEATURE.md) proposes `isa`, a connection-local DIRECTONLY function that attaches an in-memory information schema and creates its first companion view over `main_sqlite_schema`. An opt-in compiler definition enables the same setup at connection initialization.
+
+Campaign `004_3359bce` is open on `design-docs/004_3359bce-information-schema-activation`. The [preparation record](FEATURE_PREPARATION.md), [checklist](FEATURE_DOCS_TASKS.md) and [milestone 23](https://github.com/pchemguy/SQLiteInfoSchema/milestone/23) track the work. [Brief review #76](https://github.com/pchemguy/SQLiteInfoSchema/issues/76) is the next checkpoint.
