@@ -10,3 +10,13 @@ After the preparation package passes review and integrates into `main`, verify t
 Verify with the project's custom GCC/Conda build and native Windows MSVC where available. Use the actual loaded engine and test both pytest roots. Exercise default, runtime-omitted and compile-omitted activation. Record what was exercised and any platform limits.
 
 The candidate release is v0.9.0, consistent with the project's pre-1.0 phase versioning. The release notes identify all four replacements. Publish after verification and integration into the default branch. The release contains `infoschema.c` and `infoschema.c.sha256` from the exact release commit.
+
+## Repository layout
+
+| Area | Owner |
+| --- | --- |
+| Inventory registration and companion creation | `src/infoschema.c` |
+| Activation, failure and savepoint checks | `infoschema/tests/test_activation.py` |
+| Direct and stored SQL consumers | Existing inventory, function, surface and runtime tests, including mapped-library checks |
+| Public SQL and migration | `README.md`, current specification and shortcut reference |
+| Release | `VERSION`, `RELEASE-NOTES.md`, and the campaign's verification records |

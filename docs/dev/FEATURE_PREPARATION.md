@@ -25,3 +25,4 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | FDOCS-004 | The decomposition records the two affected owners and the full initialization boundary. Public SQL consists of the six view names and four renamed vtabs. |
 | FDOCS-005 | Reviewed the proposed SPEC against the brief, existing activation behavior, and the live shell probe. It defines exact names, columns/order, migration, trust behavior, lifecycle, error handling and an observable verification set. |
 | FDOCS-006 | Reviewed the single additive phase and its rename migration. The plan sequences virtual-table registration, activated views and phase review, with the established release and tracking gates. |
+| FDOCS-007 | The existing repository layout is sufficient. The plan now maps source, direct queries, activation, stored SQL, public docs and the release to their established files. Reviewed the combined plan and layout against the SPEC. |
