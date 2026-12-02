@@ -1,5 +1,5 @@
 # SQLite Info Schema handoff
 
-The [compile options and main catalog revision](reviews/008_56aab6d-compile-options-and-main-catalog/REVISION-PLAN.md) is open from v0.9.0. It covers the compile-options projection and visibility of SQLite-internal entries in the mixed main catalog.
+The [compile options and main catalog revision](reviews/008_56aab6d-compile-options-and-main-catalog/REVISION-REPORT.md) passed custom Linux GCC and native Windows MSVC verification. The companion views inherit the requested compile-options SQL and now expose the full main catalog.
 
-The [Phase 9 review](features/007_898313b-inventory-views/PHASE-REPORT.md) records the current release baseline.
+The verified source is the v0.9.1 release candidate.
