@@ -49,9 +49,9 @@ Open a feature campaign to define `infoschemaInitActivate` C function before `in
 SELECT isa(information_schema_name="information_schema", information_schema_prefix='');
 ```
 
-`infoschemaInitActivate` must uses standard SQLite conventions/features for returning execution status code and textual message.
+`infoschemaInitActivate` must use standard SQLite conventions/features for returning execution status code and textual message.
 
-Both `isa` args are optional SQL_TEXT and both, if provided, must be valid for use as unquoted SQLite identifiers or empty strings. `information_schema_name` may not match a reserved SQLite keyword, except 'NULL' (case insensitive). Both values are stored by `infoschemaInitActivate` in module variables available to `infoschemaInitActivate` on repeated calls (the first call will access the default values). When `information_schema_name` is a string len>1, its value is used instead of the default "information_schema" to attach in-memory information schema. When `information_schema_prefix` is a string len>1, its value is used as a prefix in all "information_schema" identifiers.  
+Both `isa` args are optional SQL_TEXT and both, if provided, must be valid for use as unquoted SQLite identifiers or empty strings. `information_schema_name` may not match a reserved SQLite keyword, except 'NULL' (case insensitive). Both values are stored by `infoschemaInitActivate` in module variables available to `infoschemaInitActivate` on repeated calls (the first call or a call after a reset will access the default values). When `information_schema_name` is a string len>1, its value is used instead of the default "information_schema" to attach in-memory information schema. When `information_schema_prefix` is a string len>1, its value is used as a prefix in all "information_schema" identifiers.  
 
 When `infoschemaInitActivate` is called, it must:
 
@@ -62,7 +62,7 @@ When `infoschemaInitActivate` is called, it must:
 
 Define compiler param `SQLITE_ENABLE_INFOSCHEMA_AUTOACTIVATE`. It should be used to include a conditional call to `infoschemaInitActivate` inside `infoschemaInit`. Not defined by default. If defined, information schema is automatically activated with default name/prefix during extension activation.
 
-Let's begin `information_schema` schema:
+Let's begin `information_schema` schema with:
 
 ```sql
 CREATE VIEW info_name."info_prefix_main_schema" AS
