@@ -1,5 +1,5 @@
 # SQLite Info Schema handoff
 
-Revision `006_2e5ace8` allows `isa()` to restore a missing information schema inside a caller savepoint. The [revision report](reviews/006_2e5ace8-savepoint-activation/REVISION-REPORT.md) records the baseline failure, working Linux and Windows results, and remaining client verification limits.
+Campaign `007_898313b` prepares six inventory views and their matching virtual table names. [Feature preparation](FEATURE_PREPARATION.md) records the source, branches, and current checkpoint. [Preparation tasks](FEATURE_DOCS_TASKS.md) record stage completion.
 
-The [SQL contract](SPEC.md#information-schema-activation) and [usage guide](../../README.md#activate-the-information-schema) describe the public feature. The [release notes](../../RELEASE-NOTES.md) describe v0.8.2.
+The baseline is v0.8.2. The [savepoint activation revision report](reviews/006_2e5ace8-savepoint-activation/REVISION-REPORT.md) records the preceding change.
