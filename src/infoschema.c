@@ -9,6 +9,14 @@
 #endif
 #include <string.h>
 
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+# ifdef _WIN32
+#  include <windows.h>
+# else
+#  include <stdlib.h>
+# endif
+#endif
+
 typedef struct {
     const char *zName;
     const char *zDecl;
@@ -452,6 +460,18 @@ static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value 
     sqlite3_free(error);
 }
 
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+static int infoschemaOmitAutoactivation(void) {
+#ifdef _WIN32
+    wchar_t value[2];
+    return GetEnvironmentVariableW(L"OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
+#else
+    const char *value = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
+    return value && *value;
+#endif
+}
+#endif
+
 /* Register each definition on this connection and preserve the first failure. */
 static int infoschemaInit(sqlite3 *db) {
     size_t i;
@@ -466,6 +486,14 @@ static int infoschemaInit(sqlite3 *db) {
                                            0, infoschemaActivateSql, 0, 0, 0);
         if (rc != SQLITE_OK) return rc;
     }
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+    if (!infoschemaOmitAutoactivation()) {
+        char *error = 0;
+        int rc = infoschemaInitActivate(db, "", "", &error);
+        sqlite3_free(error);
+        return rc;
+    }
+#endif
     return SQLITE_OK;
 }
 

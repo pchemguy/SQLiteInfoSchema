@@ -41,3 +41,32 @@ PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
 LDFLAGS="-Wl,-rpath,$prefix/lib${LDFLAGS:+ $LDFLAGS}" \
     "$GCC_HARNESS/sqlite_build_conda.sh" --preset full
 ```
+
+## Choose the autoactivation policy
+
+Set a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` before launch to skip automatic startup for the process. A host can also change the process environment before opening subsequent connections. Existing connections retain their attachments.
+
+On Linux, use the same shell and build path as above.
+
+```bash
+OMIT_INFOSCHEMA_AUTOACTIVATE=1 "$GCC_HARNESS/out/bin/sqlite3" :memory:
+```
+
+On Windows, run from the project directory in Command Prompt.
+
+```bat
+set "OMIT_INFOSCHEMA_AUTOACTIVATE=1"
+out\bin\sqlite3.exe :memory:
+set "OMIT_INFOSCHEMA_AUTOACTIVATE="
+```
+
+To compile the startup path out of the GCC build, pass `CFLAGS="-O2 -DSQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"` with the same build command and hook settings. For MSVC, use the compiler’s `CL` environment variable in the Developer Command Prompt.
+
+```bat
+setlocal
+set "CL=%CL% /DSQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"
+call sqlite_msbuild_extra.bat
+endlocal
+```
+
+The compile-omitted build still registers `isa()`. To run its pytest suite, set `INFOSCHEMA_TEST_COMPILE_OMIT=1` so the startup tests expect the omitted path. This pytest setting only selects the expected behavior.

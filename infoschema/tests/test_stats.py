@@ -21,7 +21,7 @@ def test_statistics_schema_rows_and_types(db):
     assert rows(db, "SELECT name FROM is_stats WHERE name='database_count' AND value='1'") == []
 
 
-def test_main_headers_and_connection_local_counts(open_db, tmp_path):
+def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, tmp_path):
     db, peer = [open_db(tmp_path / name) for name in ("main.db", "peer.db")]
     db.execute("ATTACH ? AS aux", (str(tmp_path / "attached.db"),))
     for handle, schema, app, user, version, mode in [

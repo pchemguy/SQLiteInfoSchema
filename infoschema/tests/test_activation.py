@@ -1,8 +1,16 @@
+from contextlib import closing
+import os
 import sqlite3
+import sys
 
 import pytest
 
 from contracts import rows
+
+
+@pytest.fixture
+def db(open_db, omit_autoactivation):
+    return open_db()
 
 
 def schemas(db):
@@ -151,3 +159,94 @@ def test_activation_reports_failed_cleanup_without_claiming_attachment(db):
     assert schemas(db) == ["main", "meta"]
     db.execute("DETACH meta")
     assert rows(db, "SELECT isa('meta')") == [(0,)]
+
+
+ENV = "OMIT_INFOSCHEMA_AUTOACTIVATE"
+
+
+@pytest.fixture
+def set_startup_environment(monkeypatch):
+    if sys.platform != "win32":
+        def set_value(value):
+            if value is None:
+                monkeypatch.delenv(ENV, raising=False)
+            else:
+                monkeypatch.setenv(ENV, value)
+        yield set_value
+        return
+
+    # Exercise process-wide changes from a Win32 host as well as an empty value.
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    get_value = kernel.GetEnvironmentVariableW
+    get_value.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    get_value.restype = wintypes.DWORD
+    update = kernel.SetEnvironmentVariableW
+    update.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    update.restype = wintypes.BOOL
+    original = ctypes.create_unicode_buffer(32768)
+    ctypes.set_last_error(0)
+    size = get_value(ENV, original, len(original))
+    saved = None if size == 0 and ctypes.get_last_error() == 203 else original.value
+
+    def set_value(value):
+        if not update(ENV, value):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    try:
+        yield set_value
+    finally:
+        set_value(saved)
+
+
+def test_autoactivation_at_each_open(open_db, set_startup_environment):
+    omitted = os.environ.get("INFOSCHEMA_TEST_COMPILE_OMIT") == "1"
+    set_startup_environment(None)
+    first = open_db()
+    set_startup_environment("0")
+    opted_out = open_db()
+    set_startup_environment("")
+    third = open_db()
+    assert schemas(opted_out) == ["main"]
+    for handle in (first, third):
+        assert schemas(handle) == (["main"] if omitted else ["main", "information_schema"])
+        if not omitted:
+            assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
+            assert rows(handle, "SELECT name FROM is_databases") == [("main",), ("information_schema",)]
+            assert rows(handle, "SELECT value FROM is_stats WHERE name='database_count'") == [(2,)]
+    assert rows(opted_out, "SELECT isa()") == [(0,)]
+    assert rows(opted_out, "SELECT narg FROM is_funcs WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
+    assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []
+
+
+def test_autoactivation_open_failure(open_db, tmp_path, set_startup_environment):
+    bad = tmp_path / "not-a-database.db"
+    bad.write_bytes(b"not a database header" * 25)
+    set_startup_environment(None)
+    if os.environ.get("INFOSCHEMA_TEST_COMPILE_OMIT") == "1":
+        with closing(sqlite3.connect(bad)) as handle:
+            assert schemas(handle) == ["main"]
+        return
+    with pytest.raises(sqlite3.DatabaseError, match="not a database") as error:
+        sqlite3.connect(bad)
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_NOTADB
+    set_startup_environment("1")
+    with closing(sqlite3.connect(bad)) as handle:
+        assert schemas(handle) == ["main"]
+    assert schemas(open_db()) == ["main"]
+
+
+def test_autoactivation_with_readonly_main(sqlite_runtime, tmp_path, set_startup_environment):
+    path = tmp_path / "readonly.db"
+    set_startup_environment("1")
+    with closing(sqlite3.connect(path)) as setup:
+        setup.execute("CREATE TABLE example(value)")
+    set_startup_environment(None)
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as handle:
+        if os.environ.get("INFOSCHEMA_TEST_COMPILE_OMIT") == "1":
+            assert rows(handle, "SELECT isa()") == [(0,)]
+        assert rows(handle, "SELECT name FROM information_schema.main_schema") == [("example",)]
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            handle.execute("DROP TABLE example")

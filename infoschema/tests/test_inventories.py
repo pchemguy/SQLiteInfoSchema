@@ -1,12 +1,12 @@
 from contracts import compare, declarations
 
 
-def test_database_list(db):
+def test_database_list(omit_autoactivation, db):
     assert declarations(db, "is_databases") == [(c, "", 0) for c in ("seq", "name", "file")]
     assert compare(db, "is_databases") == [(0, "main", "")]
 
 
-def test_temp_and_attachment_are_connection_local(db, open_db, tmp_path):
+def test_temp_and_attachment_are_connection_local(omit_autoactivation, db, open_db, tmp_path):
     peer = open_db()
     path = tmp_path / "attached.sqlite"
     db.execute("CREATE TEMP TABLE scratch(value)")
