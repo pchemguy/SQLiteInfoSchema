@@ -48,33 +48,33 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
      "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, tbl_name, name"},
-    {"is_funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
+    {"is__functions", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
-    {"is_databases", "CREATE TABLE x(seq,name,file)",
+    {"is__databases", "CREATE TABLE x(seq,name,file)",
      "SELECT seq,name,file FROM pragma_database_list"},
-    {"is_colls", "CREATE TABLE x(seq,name)",
+    {"is__collations", "CREATE TABLE x(seq,name)",
      "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
-    {"is_pragmas", "CREATE TABLE x(name)",
+    {"is__pragmas", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_pragma_list ORDER BY name"},
-    {"is_mods", "CREATE TABLE x(name)",
+    {"is__modules", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_module_list ORDER BY name"},
-    {"is_comps", "CREATE TABLE x(name,value)",
+    {"is__compile_options", "CREATE TABLE x(name,value)",
      "WITH options(raw,separator) AS ("
      " SELECT compile_options,instr(compile_options,'=') FROM pragma_compile_options)"
      " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
      " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
      " FROM options ORDER BY 1"},
-    {"is_tables", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__tables", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
-    {"is_views", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__views", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_VIEWS " ORDER BY name"},
-    {"is_indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
+    {"is__indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
      " ORDER BY tbl_name,name"},
-    {"is_triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TRIGGERS " ORDER BY name"},
-    {"is_stats", "CREATE TABLE x(name,value)",
+    {"is__stats", "CREATE TABLE x(name,value)",
      "WITH measurements(position,name,value) AS (VALUES"
      " (1,'sqlite_version',sqlite_version()),"
      " (2,'source_id',sqlite_source_id()),"

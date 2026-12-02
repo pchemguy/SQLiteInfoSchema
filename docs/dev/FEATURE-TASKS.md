@@ -4,9 +4,10 @@
 
 - [ ] Phase 9 — Information schema inventories
     - [ ] Milestone 9.1 — Inventory views and matching virtual tables
-        - [ ] T-041 — Rename the public virtual tables
+        - [x] T-041 — Rename the public virtual tables
             Depends on accepted preparation published to `main`, implementation authorization and verified Phase 9 tracking. Apply the eleven registration renames and update the existing tests, runtime probes and direct-query examples. Publish the complete migration mapping in the README.
             Verify same-connection results, column metadata, direct and stored queries, and the expected failure for stored SQL still using each old name before migration. Run the existing suites against a custom SQLite rebuild.
+            Verification: The custom GCC/Conda build (SQLite source f39db0687e78bd8) passed 102 pytest cases from both pytest roots. The tests verify all eleven registrations and stored view migrations at trusted_schema=OFF. Python mapped the exact candidate library.
         - [ ] T-042 — Create the six inventory views during activation
             Depends on T-041. Extend the existing initializer to create the requested views with the saved alias and normalized prefix and the exact names, columns and order in [FEATURE-SPEC.md](FEATURE-SPEC.md).
             Verify both trust settings and live inventories, default and custom prefixes, `is__` and `IS__` normalization, and repeated activation using the effective prefix, both opt-outs, reset, external detach and reconstruction inside a savepoint. Verify the complete set survives rollback while caller writes roll back. Deny a later view creation and check error and recovery behavior. Record the 9.1 exit result.

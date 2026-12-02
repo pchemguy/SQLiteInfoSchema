@@ -213,10 +213,10 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
         assert schemas(handle) == (["main"] if omitted else ["main", "information_schema"])
         if not omitted:
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
-            assert rows(handle, "SELECT name FROM is_databases") == [("main",), ("information_schema",)]
-            assert rows(handle, "SELECT value FROM is_stats WHERE name='database_count'") == [(2,)]
+            assert rows(handle, "SELECT name FROM is__databases") == [("main",), ("information_schema",)]
+            assert rows(handle, "SELECT value FROM is__stats WHERE name='database_count'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
-    assert rows(opted_out, "SELECT narg FROM is_funcs WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
+    assert rows(opted_out, "SELECT narg FROM is__functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
     assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []
 
 

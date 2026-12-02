@@ -11,14 +11,14 @@ WHERE name NOT GLOB 'sqlite_*'
 ORDER BY type, tbl_name, name;
 ```
 
-## is_databases
+## is__databases
 
 ```sql
 SELECT seq, name, file
 FROM pragma_database_list;
 ```
 
-## is_tables
+## is__tables
 
 ```sql
 SELECT name, sql
@@ -27,7 +27,7 @@ WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
 ORDER BY name;
 ```
 
-## is_views
+## is__views
 
 ```sql
 SELECT name, sql
@@ -36,7 +36,7 @@ WHERE type = 'view'
 ORDER BY name;
 ```
 
-## is_indexes
+## is__indexes
 
 ```sql
 SELECT name, tbl_name, sql
@@ -45,7 +45,7 @@ WHERE type = 'index'
 ORDER BY tbl_name, name;
 ```
 
-## is_triggers
+## is__triggers
 
 ```sql
 SELECT name, sql
@@ -54,7 +54,7 @@ WHERE type = 'trigger'
 ORDER BY name;
 ```
 
-## is_funcs
+## is__functions
 
 ```sql
 SELECT name, builtin, type, enc, narg, flags
@@ -62,7 +62,7 @@ FROM pragma_function_list
 ORDER BY builtin, name, narg;
 ```
 
-## is_colls
+## is__collations
 
 ```sql
 SELECT seq, name
@@ -70,7 +70,7 @@ FROM pragma_collation_list
 ORDER BY seq;
 ```
 
-## is_mods
+## is__modules
 
 ```sql
 SELECT name
@@ -78,7 +78,7 @@ FROM pragma_module_list
 ORDER BY name;
 ```
 
-## is_pragmas
+## is__pragmas
 
 ```sql
 SELECT name
@@ -86,7 +86,7 @@ FROM pragma_pragma_list
 ORDER BY name;
 ```
 
-## is_comps
+## is__compile_options
 
 ```sql
 WITH options(raw, separator) AS (
@@ -99,7 +99,7 @@ FROM options
 ORDER BY name;
 ```
 
-## is_stats
+## is__stats
 
 The ordinal is internal. Only `name` and `value` are visible. The unary plus on `value` keeps its storage class and gives the result expression no type affinity. See [SQLite expression affinity](https://sqlite.org/datatype3.html#affinity_of_expressions).
 
