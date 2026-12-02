@@ -1,0 +1,66 @@
+name: Windows information schema activation verification
+on:
+  push:
+    branches: [verify/infoschema-0-8-0-windows]
+permissions: {}
+jobs:
+  pytest:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - policy: default
+            omit: '0'
+          - policy: compile-omitted
+            omit: '1'
+    name: Windows x64 MSVC (${{ matrix.policy }})
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: cmd
+    env:
+      NO_COLOR: "1"
+      INFOSCHEMA_TEST_COMPILE_OMIT: ${{ matrix.omit }}
+    steps:
+      - name: Check out the test candidate
+        run: |
+          git init candidate || exit /b 1
+          cd /d candidate || exit /b 1
+          git fetch --depth=1 https://github.com/pchemguy/SQLiteInfoSchema.git 792f95c59e8ba1b75fed18e4df6fc326e3069da0 || exit /b 1
+          git checkout --detach FETCH_HEAD || exit /b 1
+      - name: Build the project's SQLite with MSVC
+        working-directory: candidate
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          mkdir out\cache\SQLiteInfoSchema\src || exit /b 1
+          copy /y src\infoschema.c out\cache\SQLiteInfoSchema\src\infoschema.c || exit /b 1
+          if "%INFOSCHEMA_TEST_COMPILE_OMIT%"=="1" set "CL=%CL% /DSQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"
+          call sqlite_msbuild_extra.bat || exit /b 1
+          cd /d "%GITHUB_WORKSPACE%\candidate" || exit /b 1
+          if not exist out\bin\sqlite3.dll exit /b 1
+          if not exist out\build\tsrc\misc_ext_init.c exit /b 1
+      - name: Prepare isolated Conda Python with the built SQLite
+        working-directory: candidate
+        run: |
+          set "MAMBA_ROOT_PREFIX=%RUNNER_TEMP%\mamba"
+          set "PREFIX=%RUNNER_TEMP%\sqpy"
+          curl.exe -fsSL --retry 3 -o "%RUNNER_TEMP%\micromamba.exe" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-win-64 || exit /b 1
+          "%RUNNER_TEMP%\micromamba.exe" create -y --no-rc -p "%PREFIX%" -c conda-forge python=3.14 pytest=9 || exit /b 1
+          set "PATH=%PREFIX%;%PREFIX%\Library\bin;%PREFIX%\Scripts;%PATH%"
+          "%PREFIX%\python.exe" -c "import shutil, sys; from pathlib import Path; d = Path(sys.prefix) / 'Library/bin/sqlite3.dll'; assert d.is_file(), d; t = d.with_suffix('.replacement'); shutil.copyfile('out/bin/sqlite3.dll', t); t.replace(d)" || exit /b 1
+      - name: Run pytest from infoschema with and without the root README
+        working-directory: candidate/infoschema
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set "CONDA_PREFIX=%RUNNER_TEMP%\sqpy"
+          set "PATH=%CONDA_PREFIX%;%CONDA_PREFIX%\Library\bin;%CONDA_PREFIX%\Scripts;%PATH%"
+          "%CONDA_PREFIX%\python.exe" -V || exit /b 1
+          "%CONDA_PREFIX%\Scripts\pytest.exe" --version || exit /b 1
+          "%CONDA_PREFIX%\Scripts\pytest.exe" -q -s -k fresh_python_connection || exit /b 1
+          cd /d "%GITHUB_WORKSPACE%\candidate" || exit /b 1
+          "%CONDA_PREFIX%\Scripts\pytest.exe" -q || exit /b 1
+          cd /d "%GITHUB_WORKSPACE%\candidate\infoschema" || exit /b 1
+          "%CONDA_PREFIX%\Scripts\pytest.exe" -q || exit /b 1
+          ren ..\README.md README.layout-check.md || exit /b 1
+          "%CONDA_PREFIX%\Scripts\pytest.exe" -q -rs || exit /b 1
