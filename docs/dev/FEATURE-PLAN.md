@@ -2,7 +2,7 @@
 
 | Milestone | Outcome | Exit evidence |
 | --- | --- | --- |
-| 9.1 — Inventory views and matching virtual tables | Six activated views and the matching public inventory vtab names. | Compare live results with the [SQL contract](FEATURE-SPEC.md), verify migration and both trust settings, and run activation and recovery checks. |
+| 9.1 — Inventory views and matching virtual tables | Six activated views and the matching public inventory vtab names. | Compare live results with the [SQL contract](FEATURE-SPEC.md), verify migration, public-name prefix collisions and both trust settings, and run activation and recovery checks. |
 | 9.2 — Phase review | Verified integrated build and release with a migration note. | Run the rebuilt custom SQLite suites and shell examples, review public documentation, and verify source assets and their checksum. |
 
 After the preparation package passes review and integrates into `main`, verify the Phase 9 label, milestone and task issue associations before work begins. First update the vtab names and their direct consumers, then install the view set in the activator and exercise both paths. Phase review reconciles the accepted contract, tests and release notes.

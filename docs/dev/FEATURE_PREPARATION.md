@@ -29,3 +29,5 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | FDOCS-008 | Reviewed the executable tasks against the SPEC and plan. Task IDs follow T-040, each deliverable has one owner, and checks cover rename consumers, view-set creation, savepoint rollback and release readiness. The pass stops before FDOCS-009. |
 
 Next checkpoint: final package QC, FDOCS-009. The preparation milestone remains open.
+
+An additional shell probe reproduced a circular view at the valid prefix `is_`. The decomposition and SPEC preserve that prefix with a distinct internal registration of the same vtab definition. The [SPEC review](FEATURE-SPEC-REVIEW-REPORT.md), [plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md), and [task review](FEATURE-TASKS-REVIEW-REPORT.md) record the scoped checks for the updated source. Package QC remains pending.
