@@ -70,7 +70,7 @@ SELECT name FROM is__modules ORDER BY name;
 SELECT name FROM is__pragmas WHERE name LIKE 'table%';
 ```
 
-`is__collations` includes collations registered on the querying handle. `is__modules` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
+`is__collations` includes collations registered on the querying handle. `is__modules` lists the live module registry, excluding names that match SQLite’s case-sensitive `GLOB 'is__*'`. SQLite can register a table-valued PRAGMA module when a statement first uses it.
 
 ## Compile options
 
@@ -127,7 +127,7 @@ SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The companion `modules` view hides names matching `is__*` with SQLite's case-sensitive `GLOB`. The direct `is__modules` shortcut and the `module_count` statistic include those names. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The companion `modules` view reads the filtered `is__modules` shortcut. The `module_count` statistic still counts the full registry. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();

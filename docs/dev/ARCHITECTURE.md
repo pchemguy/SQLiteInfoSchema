@@ -14,7 +14,7 @@ The shared `infoschemaConnect` declares each table and calls `sqlite3_vtab_confi
 
 ## Activation ownership
 
-Manual SQL and automatic startup call the same activator on the invoking handle. SQLite client data owns the saved alias, effective prefix, and catalog view identity. The activator reads native `PRAGMA database_list` to find attachments and verifies the stored view SQL and ownership token before detaching an existing schema. The catalog view reads `main` through the unqualified `is__main_sqlite_schema` module. Six companion inventory views reference the matching unqualified `is__` modules. The `modules` view alone filters out names matching `is__*`. The activator shortens the exact prefix `is__`, in any letter case, to keep those view and module identifiers distinct.
+Manual SQL and automatic startup call the same activator on the invoking handle. SQLite client data owns the saved alias, effective prefix, and catalog view identity. The activator reads native `PRAGMA database_list` to find attachments and verifies the stored view SQL and ownership token before detaching an existing schema. The catalog view reads `main` through the unqualified `is__main_sqlite_schema` module. Six companion inventory views reference the matching unqualified `is__` modules. The `modules` view inherits the `is__modules` filter on names matching `is__*`. The activator shortens the exact prefix `is__`, in any letter case, to keep those view and module identifiers distinct.
 
 ## Query execution and ownership
 

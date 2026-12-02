@@ -31,18 +31,14 @@ def test_collations_and_pragmas(db, open_db):
 
 def test_module_registry(db):
     assert declarations(db, "is__modules") == [("name", "", 0)]
-    names = {row[0] for row in compare(db, "is__modules")}
-    assert {"is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules"} <= names
+    compare(db, "is__modules")
 
 
-def test_default_modules_view_filters_only_the_companion(db):
+def test_default_modules_view_inherits_the_shortcut_filter(db):
     db.execute("SELECT isa()").fetchone()
-    names = compare(db, "is__modules")
-    assert ("is__main_sqlite_schema",) in names
-    assert ("is__modules",) in names
-    expected = db.execute(
-        "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"
-    ).fetchall()
+    expected = compare(db, "is__modules")
+    assert ("is__main_sqlite_schema",) not in expected
+    assert ("is__modules",) not in expected
     assert db.execute("SELECT * FROM information_schema.modules").fetchall() == expected
     count, native_count = db.execute(
         "SELECT (SELECT value FROM is__stats WHERE name='module_count'), "

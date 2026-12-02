@@ -11,7 +11,7 @@ The extension uses the connection supplied by SQLite. Its reflection tables expo
 
 ## Information schema activation
 
-A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Six companion views expose functions, modules, collations, PRAGMAs, databases, and compile options. The companion `modules` view excludes names matching `is__*`. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
+A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Six companion views expose functions, modules, collations, PRAGMAs, databases, and compile options. The companion `modules` view inherits the name filter from `is__modules`. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
 
 ## Build and registration
 
@@ -31,7 +31,7 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 | `is__triggers` | `name`, `sql` | Triggers ordered by `name`. |
 | `is__functions` | `name`, `builtin`, `type`, `enc`, `narg`, `flags` | Every row from `pragma_function_list`, ordered by `builtin`, `name`, then `narg`. |
 | `is__collations` | `seq`, `name` | Registered collations ordered by `seq`. |
-| `is__modules` | `name` | Registered virtual table modules ordered by `name`. |
+| `is__modules` | `name` | Registered virtual table modules whose names do not match `GLOB 'is__*'`, ordered by `name`. |
 | `is__pragmas` | `name` | Supported PRAGMA names ordered by `name`. |
 | `is__compile_options` | `name`, `value` | Compile options ordered by `name`. Split at the first `=` and retain the remaining text. A flag without `=` has an empty text value. |
 | `is__stats` | `name`, `value` | Sixteen measurements in the sequence below. Each value retains the SQLite storage class of the underlying query. |
