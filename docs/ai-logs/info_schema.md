@@ -20,7 +20,9 @@ FROM pragma_function_list
 ORDER BY builtin, name, narg;
 
 CREATE VIEW info_name.info_prefix_modules(name) AS
-SELECT name FROM pragma_module_list ORDER BY name;
+SELECT name FROM pragma_module_list 
+WHERE name NOT GLOB 'is__*'
+ORDER BY name;
 
 CREATE VIEW info_name.info_prefix_collations(seq, name) AS
 SELECT seq, name FROM pragma_collation_list ORDER BY seq;
