@@ -1,0 +1,25 @@
+# Preparation for information schema activation
+
+## Identity and request
+
+| Item | Record |
+| --- | --- |
+| Campaign | `004_3359bce` |
+| Baseline | [`main` at `3359bce`](https://github.com/pchemguy/SQLiteInfoSchema/commit/3359bced558496d69e58f6372d53d9be9d7631f5), following [v0.7.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.7.0). The intervening changes affect the [exploration note](../ai-logs/info_schema.md). |
+| Preparation and target | `design-docs/004_3359bce-information-schema-activation` into `main` |
+| Intended implementation branch | `feature/004_3359bce-information-schema-activation` from the eventual preparation merge |
+| Reserved archive | `docs/dev/features/004_3359bce-information-schema-activation/` |
+| Tracking | [Preparation milestone 23](https://github.com/pchemguy/SQLiteInfoSchema/milestone/23) with nine issue associations, [#75](https://github.com/pchemguy/SQLiteInfoSchema/issues/75) through [#83](https://github.com/pchemguy/SQLiteInfoSchema/issues/83) |
+| Stage ownership | [Feature documentation tasks](FEATURE_DOCS_TASKS.md) |
+
+The maintainer requested a DIRECTONLY SQL function named `isa`, a shared C activator with SQLite-style status and message, two saved settings, case-insensitive text `'NULL'` reset, conditional automatic attachment, and one view over `main_sqlite_schema`. The [exploration note](../ai-logs/info_schema.md) preserves the SQL sketch and the original lifecycle sequence.
+
+## Mode and next stage
+
+The scope is one feature documentation pass in interactive mode. The opening stops at maintainer review of the feature brief under [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/76). No product phase is active.
+
+## Stage evidence
+
+| Stage | Source and verification |
+| --- | --- |
+| FDOCS-001 | Inspected the [current source](../../src/infoschema.c) (blob `94e59a61fb0aed93dc6b6fc15e4df5bf3e3613f7`), its [SQL contract](SPEC.md), and the [Phase 7 archive](features/003_47cded7-main-sqlite-schema/README.md). The existing extension registers the needed reflection vtab and leaves attachment to the caller. Verified the prior release and clean scope, reused the [project disclosure](../../AI_DISCLOSURE.md), and read back all nine tracking objects against template blob `03e686cc069a37e46b0b5d7db2a008bd7c22e830`. |
