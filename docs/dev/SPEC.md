@@ -27,7 +27,7 @@ The application owns the handle and trust policy. The activator manages its own 
 
 A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. The view is named `<prefix>main_schema` and selects all columns from `main_sqlite_schema`.
 
-Attachment-changing operations require autocommit. The function returns integer zero on success and a SQLite statement error with a code and message on failure. A failed operation preserves foreign attachments and follows SQLite’s authorization and error rules. The [activation contract](features/004_3359bce-information-schema-activation/FEATURE-SPEC.md) gives validation, ownership and recovery details.
+In the custom amalgamation, activation can create a companion at a free alias inside an open transaction or savepoint. The attachment and its initial view survive rollback. Subsequent caller changes follow SQLite’s normal transaction rules. Replacing or detaching an owned attachment requires autocommit. The function returns integer zero on success and a SQLite statement error with a code and message on failure. A failed operation preserves foreign attachments and follows SQLite’s authorization and error rules. The [activation contract](features/004_3359bce-information-schema-activation/FEATURE-SPEC.md) gives validation, ownership and recovery details.
 
 ## Data visible to a scan
 

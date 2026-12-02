@@ -318,6 +318,22 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
+/* Keep the initial view with the new attachment across caller rollbacks.
+** ATTACH itself is connection-local and survives a rollback. Finish only the
+** new private database's creation transaction, leaving the caller's other
+** databases and savepoints under SQLite's normal transaction control. */
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) {
+    int index = sqlite3FindDbName(db, name);
+    if (index >= 2) {
+        Btree *tree = db->aDb[index].pBt;
+        if (rc == SQLITE_OK) rc = sqlite3BtreeCommit(tree);
+        if (rc != SQLITE_OK) sqlite3BtreeRollback(tree, SQLITE_ABORT_ROLLBACK, 0);
+    }
+    return rc;
+}
+#endif
+
 /* Execute on the calling handle. The caller owns any returned SQLite error string. */
 static int infoschemaInitActivate(sqlite3 *db, const char *name,
                                   const char *prefix, char **error) {
@@ -366,7 +382,13 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         rc = infoschemaActivationError(error, "information schema name is already in use");
         goto done;
     }
-    if ((owned || !reset) && !sqlite3_get_autocommit(db)) {
+    if (!sqlite3_get_autocommit(db) &&
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+        owned
+#else
+        (owned || !reset)
+#endif
+    ) {
         rc = infoschemaActivationError(error, "changing the attachment requires autocommit");
         goto done;
     }
@@ -415,6 +437,11 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         rc = infoschemaAttachMemory(db, attach, error);
         if (rc != SQLITE_OK) goto done;
         rc = sqlite3_exec(db, create, 0, 0, error);
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+        if (!sqlite3_get_autocommit(db)) {
+            rc = infoschemaFinishNewAttachment(db, name, rc);
+        }
+#endif
         if (rc != SQLITE_OK) {
             char *cleanupError = 0;
             if (sqlite3_exec(db, cleanup, 0, 0, &cleanupError) != SQLITE_OK) {

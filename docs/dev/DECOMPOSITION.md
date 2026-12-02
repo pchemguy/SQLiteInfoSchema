@@ -25,7 +25,7 @@ The definitions own the following SQL details. The module can handle every short
 
 `infoschemaInitActivate` takes the SQLite handle and normalized TEXT inputs. It returns a SQLite result code and an optional diagnostic allocated by SQLite. The caller releases the message with `sqlite3_free`. The `isa` callback checks storage classes and input byte lengths and returns integer zero or propagates the SQLite error. The initializer uses the same routine after successful registration and returns its result through the dispatcher.
 
-`InfoschemaActivation` owns the alias, prefix and stored view SQL in connection client data. The view SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and commits them after successful view creation. It releases temporary SQL and attempts to detach a partially installed schema on failure.
+`InfoschemaActivation` owns the alias, prefix and stored view SQL in connection client data. The view SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and records them after successful view creation. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
 
 ## SQLite callback interfaces
 
