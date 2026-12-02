@@ -73,3 +73,5 @@ After verified closure of all three issues and both Phase 7 milestones, reconcil
 ## Revision 5. Information schema activation
 
 Checked the ordered set of project tasks from T-001 through T-040, the Phase 8 dependencies, report ownership and retained historical checklists. Verified the selected build variants, both pytest roots and release materials. Reviewed [TASKS.md](TASKS.md) at blob `107f8fa5228a64d6c43f193608fa6404e236caf4`. [Campaign evidence](features/004_3359bce-information-schema-activation/README.md)
+
+After verified closure of all three issues and both Phase 8 milestones, checked the remaining parent rows. All task evidence is identical to the reviewed list. The final checklist blob is `0ee86c7870960100ef1a67f6d2af3c58af22cd55`.

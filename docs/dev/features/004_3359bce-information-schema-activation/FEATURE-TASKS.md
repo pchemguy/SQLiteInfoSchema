@@ -4,7 +4,7 @@ The [main task list](../../TASKS.md#phase-8--information-schema-activation) owns
 
 ## Phase 8 — Information schema activation
 
-- [ ] Phase 8 — Information schema activation
+- [x] Phase 8 — Information schema activation
     - [x] Milestone 8.1 — Activate and configure the information schema
         - [x] T-038 — Implement explicit activation and connection-local state
             Depends on T-037, approved preparation integrated into `main`, implementation authorization, and readback of Phase 8 tracking. Implement the shared C routine before `infoschemaInit` and register the three DIRECTONLY arities. Resolve the saved values, validate inputs, create the view, and implement replacement, reset, ownership, autocommit and error cleanup per the specification. Keep the native catalog registration first.
@@ -15,7 +15,7 @@ The [main task list](../../TASKS.md#phase-8--information-schema-activation) owns
             **Verify** default activation with the variable unset or empty, runtime omission with a nonempty value, changes between opens in one process, and the compile-omitted build. Confirm explicit calls still work with either opt-out. Observe an injected startup failure through the actual custom dispatcher and verify its original SQLite result and recoverable state. Run both pytest roots and the shell on the rebuilt artifacts.
             **Milestone exit.** Review the whole 8.1 change against the [specification](FEATURE-SPEC.md#acceptance). Repair blockers, demonstrate activation on two handles, record observed results and platforms in `docs/dev/features/004_3359bce-information-schema-activation/8.1.md`, and refresh [HANDOFF.md](../../HANDOFF.md).
             **Verification.** Both default and compile-omitted GCC/Conda builds passed 95 tests from each pytest root. The default build checked the current environment at every open and returned the original `SQLITE_NOTADB` on a corrupt file. The runtime switch and compile omission skipped startup while manual activation still worked. [Milestone review](8.1.md)
-    - [ ] Milestone 8.2 — Phase review
+    - [x] Milestone 8.2 — Phase review
         - [x] T-040 — Review Phase 8 and prepare the v0.8.0 release
             Depends on T-039 and verified closure of 8.1. Review the combined change. Verify custom Linux GCC/Conda and native Windows MSVC, both pytest roots and the supported workspace without a root README using the [build guide](../../../../tool/README.md#run-pytest-with-the-custom-library). Record the running SQLite source ID, interpreter, shell and mapped library. Reconcile the live project contracts, task evidence and accepted campaign archive.
             **Phase and release exit.** Set `VERSION` to `0.8.0` and document the new default, opt-outs and `isa` in `RELEASE-NOTES.md`. Exercise the release filename check on a temporary version-bearing name, then rebuild and verify the exact `infoschema.c` and `infoschema.c.sha256` pair from tracked source. Record the phase and final implementation reports and refresh the handoff. After verified integration into `main`, publish and read back v0.8.0 and verify the uploaded assets.
