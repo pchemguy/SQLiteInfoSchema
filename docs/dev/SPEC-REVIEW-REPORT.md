@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 8. Revision 5 records the checks against the [phase evidence](features/004_3359bce-information-schema-activation/PHASE-REPORT.md).
+**Ready.** [SPEC.md](SPEC.md) includes the savepoint activation behavior reviewed in Revision 6.
 
 ## Original preparation gate
 
@@ -57,3 +57,7 @@ Compared the first registration, five visible columns, catalog rowid, literal na
 ## Revision 5. Information schema activation
 
 Compared the SQL arities, configuration, view, transaction and error rules with the custom build and the accepted feature contract. Verified the default and both opt-outs on the mapped libraries. Reviewed [SPEC.md](SPEC.md) at blob `ddcc72aa0fb800639fbdfb2dbc09e3b70dd54196`. [Campaign evidence](features/004_3359bce-information-schema-activation/README.md)
+
+## Revision 6. Activation under a savepoint
+
+Verified the distinction between first creation at a free alias and modification of an existing attachment. The new creation preserves the caller’s transaction and survives rollback with its view intact. Reviewed [SPEC.md](SPEC.md) at blob `6733ec084ef869a4ae09a485a69c1129a1e68e13`. [Revision evidence](reviews/006_2e5ace8-savepoint-activation/REVISION-REPORT.md)
