@@ -13,14 +13,20 @@ def test_main_catalog_projection_and_rowids(catalog):
     listed = compare(catalog, "main_sqlite_schema")
     assert [(kind, name) for _, kind, name, _, _ in listed] == [
         ("index", "idx_widget_code"),
+        ("index", "sqlite_autoindex_widget_1"),
         ("table", "sqliteXdemo"),
+        ("table", "sqlite_sequence"),
         ("table", "widget"),
         ("trigger", "widget_change"),
         ("view", "widget_view"),
     ]
+    catalog.execute("PRAGMA trusted_schema=OFF")
+    assert rows(catalog, "SELECT isa()") == [(0,)]
+    assert rows(catalog, "SELECT * FROM information_schema.main_schema") == listed
     assert rows(catalog, "SELECT DISTINCT typeof(rowid), typeof(type), typeof(name), "
-                         "typeof(tbl_name), typeof(sql) FROM main_sqlite_schema") == [
-        ("integer", "text", "text", "text", "text")
+                         "typeof(tbl_name), typeof(sql) FROM main_sqlite_schema ORDER BY 5") == [
+        ("integer", "text", "text", "text", "null"),
+        ("integer", "text", "text", "text", "text"),
     ]
 
     index_id, = rows(catalog, "SELECT rowid FROM main.sqlite_schema WHERE name='idx_widget_code'")[0]

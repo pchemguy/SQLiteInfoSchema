@@ -7,7 +7,6 @@ Each statement gives the result of a plain scan of the named shortcut on the sam
 ```sql
 SELECT rowid, type, name, tbl_name, sql
 FROM main.sqlite_schema
-WHERE name NOT GLOB 'sqlite_*'
 ORDER BY type, tbl_name, name;
 ```
 
@@ -89,13 +88,13 @@ ORDER BY name;
 ## is__compile_options
 
 ```sql
-WITH options(raw, separator) AS (
-    SELECT compile_options, instr(compile_options, '=')
+SELECT
+    iif(sep = 0, raw, substr(raw, 1, sep - 1)) AS name,
+    iif(sep = 0, '', substr(raw, sep + 1)) AS value
+FROM (
+    SELECT compile_options AS raw, instr(compile_options, '=') AS sep
     FROM pragma_compile_options
 )
-SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw, 1, separator - 1) END AS name,
-       CASE separator WHEN 0 THEN '' ELSE substr(raw, separator + 1) END AS value
-FROM options
 ORDER BY name;
 ```
 

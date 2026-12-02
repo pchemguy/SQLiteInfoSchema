@@ -23,7 +23,7 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 
 | Shortcut | Result columns | Rows and plain scan order |
 | --- | --- | --- |
-| `main_sqlite_schema` | `rowid`, `type`, `name`, `tbl_name`, `sql` | All main catalog entries whose names pass `name NOT GLOB 'sqlite_*'`, ordered by `type`, `tbl_name`, then `name`. The first column is the native catalog rowid. |
+| `main_sqlite_schema` | `rowid`, `type`, `name`, `tbl_name`, `sql` | All main catalog entries, including SQLite-internal entries, ordered by `type`, `tbl_name`, then `name`. The first column is the native catalog rowid. |
 | `is__databases` | `seq`, `name`, `file` | One row per database reported by `pragma_database_list`, in its native order. Includes attached databases and the temporary database when present. |
 | `is__tables` | `name`, `sql` | Catalog rows of type `table`, excluding names with the reserved `sqlite_` prefix, ordered by `name`. |
 | `is__views` | `name`, `sql` | Views ordered by `name`. |
