@@ -119,7 +119,7 @@ SELECT * FROM metadata.app_main_schema;
 SELECT isa('NULL');
 ```
 
-`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. The prefix is used verbatim. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. A call that changes the attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion view can be read with either setting of `trusted_schema`.
+`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. The prefix is used verbatim. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial view survives rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion view can be read with either setting of `trusted_schema`.
 
 To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
 

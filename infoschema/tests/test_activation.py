@@ -107,10 +107,9 @@ def test_activation_transaction_boundaries(db):
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
     db.execute("BEGIN")
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
-    with pytest.raises(sqlite3.OperationalError, match="autocommit"):
-        rows(db, "SELECT isa()")
-    db.rollback()
     assert rows(db, "SELECT isa()") == [(0,)]
+    db.rollback()
+    assert rows(db, "SELECT * FROM information_schema.main_schema") == []
 
 
 @pytest.mark.parametrize("action", [sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_CREATE_VIEW, sqlite3.SQLITE_DETACH])
@@ -250,3 +249,51 @@ def test_autoactivation_with_readonly_main(sqlite_runtime, tmp_path, set_startup
         assert rows(handle, "SELECT name FROM information_schema.main_schema") == [("example",)]
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             handle.execute("DROP TABLE example")
+
+
+@pytest.mark.parametrize("outer", ["savepoint", "transaction"])
+@pytest.mark.parametrize("finish", ["commit", "rollback"])
+def test_activation_after_detach_with_caller_transaction(db, outer, finish):
+    db.execute("CREATE TABLE example(x)")
+    assert rows(db, "SELECT isa()") == [(0,)]
+    db.execute("DETACH DATABASE information_schema")
+    db.execute("SAVEPOINT browser" if outer == "savepoint" else "BEGIN")
+    db.execute("INSERT INTO main.example VALUES (42)")
+    assert rows(db, "SELECT isa() LIMIT 50 OFFSET 0") == [(0,)]
+    assert db.in_transaction
+    assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
+    db.execute("CREATE TABLE information_schema.caller_change(x)")
+    if outer == "savepoint":
+        if finish == "rollback":
+            db.execute("ROLLBACK TO browser")
+        db.execute("RELEASE browser")
+    else:
+        db.execute(finish)
+    assert rows(db, "SELECT * FROM main.example") == ([(42,)] if finish == "commit" else [])
+    assert rows(db, "SELECT name FROM information_schema.sqlite_schema ORDER BY name") == (
+        [("caller_change",), ("main_schema",)] if finish == "commit" else [("main_schema",)]
+    )
+    assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
+    assert rows(db, "SELECT isa('NULL')") == [(0,)]
+    assert schemas(db) == ["main"]
+
+
+def test_new_attachment_creation_failure_inside_savepoint(db):
+    db.execute("CREATE TABLE example(x)")
+    db.execute("SAVEPOINT browser")
+    db.execute("INSERT INTO example VALUES (42)")
+
+    def authorizer(op, arg1, arg2, database, source):
+        return sqlite3.SQLITE_DENY if op == sqlite3.SQLITE_CREATE_VIEW else sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError, match="not authorized") as err:
+        rows(db, "SELECT isa()")
+    assert err.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    db.set_authorizer(None)
+    assert schemas(db) == ["main"]
+    assert db.in_transaction
+    assert rows(db, "SELECT * FROM example") == [(42,)]
+    db.execute("ROLLBACK TO browser")
+    db.execute("RELEASE browser")
+    assert rows(db, "SELECT * FROM example") == []

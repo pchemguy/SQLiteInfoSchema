@@ -1,5 +1,5 @@
-v0.8.1 fixes InfoSchema activation when a client opens a database with `SQLITE_OPEN_READONLY`. DB Browser for SQLite uses this mode for its initial schema probe and could report “Invalid file format” for a valid database with v0.8.0.
+v0.8.2 fixes `SELECT isa()` after the information schema has been detached in DB Browser’s normal read/write mode. DB Browser runs the query inside a savepoint. InfoSchema can now create its private in-memory companion at a free alias in that savepoint.
 
-The companion schema remains private and in memory. It is writable for view creation while `main` stays read-only. This works for default startup and explicit `isa()`, including in builds that omit automatic activation.
+The new attachment and its initial view survive rollback. The caller retains control of unrelated writes and subsequent changes to the companion. Replacing or detaching an existing InfoSchema-owned attachment still requires autocommit.
 
-Linux GCC and native Windows MSVC each passed 96 tests from both pytest roots, with and without automatic activation compiled in. The release includes the tracked `infoschema.c` and its SHA-256 checksum. [Verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46862194864)
+Both build variants passed 101 tests from each pytest root on Linux GCC and native Windows MSVC. The release includes the tracked `infoschema.c` and its SHA-256 checksum. [Verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46867090470)
