@@ -1,0 +1,28 @@
+# Phase 8 — Information schema activation
+
+Phase 8 delivers the [activation contract](FEATURE-SPEC.md) after completed Phase 7 and T-037. The release adds explicit SQL activation and creates the default information schema on future opens unless the caller or build opts out. Target v0.8.0. The release notes explain the startup change and both controls.
+
+| Milestone | Outcome | Exit evidence |
+| --- | --- | --- |
+| 8.1 — Activate and configure the information schema | Applications can use `isa` to activate, reconfigure or reset their connection’s schema. A default custom build creates the first view on connection initialization. | Verify explicit activation, configuration and error handling with the shared C routine. Verify use at both trust settings, first registration of the native catalog, and the default, runtime-variable and compile-omitted build matrix. The final delivery task owns complete review and the milestone report. |
+| 8.2 — Phase review | Verify the integrated custom SQLite build, current documentation, and release source package. | Close 8.1, review the combined change, run the full Linux GCC/Conda and Windows MSVC checks, verify the release artifacts, and integrate. Publish v0.8.0 from the verified default branch with notes describing the startup change and both opt-outs. |
+
+Implement manual activation first so the same routine can be verified without startup effects. Then call it from the guarded initialization block and exercise new and existing consumers together. The demonstration uses two handles in one process. Open the first with the environment variable unset, set it before opening the second, and read the view on the first. Activate the second explicitly, change its alias or prefix, and reset it. This exercises process policy and connection-local ownership separately.
+
+After final package review and verified preparation integration into `main`, obtain an eligible implementation branch and verify the Phase 8 GitHub label, both milestones, and all task issue associations before editing product files. The [build guide](../../tool/README.md#run-pytest-with-the-custom-library) supplies the custom Python and shell checks. Verify the default build on both platforms and the compile-omitted variant with the same tracked source and real preprocessor definition. Run both pytest roots and the supported layout without the root README. Record the source ID, mapped library and command for each exercised platform.
+
+Update `VERSION` and `RELEASE-NOTES.md` together during the phase review. Rebuild `infoschema.c` and `infoschema.c.sha256` from the exact tracked source and verify the fixed names and checksum. After verified integration, publish the corresponding tag and GitHub release and read back the release and assets.
+
+## Repository layout
+
+The [released layout](layout.md) supplies the build, test and source locations. Phase 8 adds these responsibilities.
+
+| Boundary | File allocation |
+| --- | --- |
+| Registration, activation and ownership | [src/infoschema.c](../../src/infoschema.c) owns the private state, scalar callback, lifecycle routine and its two callers. The view query remains the unqualified `SELECT * FROM main_sqlite_schema`. SQLite stores the installed view in the connection’s attached memory schema. |
+| Build and runtime configuration | The [MSVC hook](../../sqlite_ext_infoschema.bat) and [GCC hook](../../tool/sqlite_ext_infoschema.sh) stage the same source. Document the real preprocessor definition and process variable in [the build guide](../../tool/README.md) with platform-appropriate examples. Carry the compile definition through the selected build’s compiler flags. |
+| SQL lifecycle and startup | Add `infoschema/tests/test_activation.py` for direct lifecycle, stored callers, ownership and recovery, companion-view contents, and per-open environment changes. Use [the existing fixtures](../../infoschema/tests/conftest.py) to compare the actual mapped library. Add a scoped helper only where needed to exercise a specific open-time policy. |
+| Existing consumers | [Surface tests](../../infoschema/tests/test_surface.py), [inventory tests](../../infoschema/tests/test_inventories.py), and [statistics tests](../../infoschema/tests/test_stats.py) cover old and new metadata state. For fixtures whose purpose requires a bare main connection, select the runtime opt-out there. Verify the default attachment and function inventory explicitly in the new cases. |
+| Error observation and custom build checks | [Native fault probe](../../infoschema/tests/native/faults.c) and [its pytest driver](../../infoschema/tests/test_cursor.py) cover ordering and dispatcher errors. Use the existing native probe or the new SQL/open cases according to which boundary can observe the result. Run both Windows and Linux from the [custom setup](../../tool/README.md#run-pytest-with-the-custom-library). |
+| Public contract | [README.md](../../README.md) owns the runnable use, startup change, reset and opt-outs. Incorporate the accepted scope into the [brief](PROJECT.md), [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), [plan](PLAN.md), [layout](layout.md), and [task history](TASKS.md). The [existing query reference](spec/shortcuts.md) remains the native oracle for the virtual tables. |
+| Release and evidence | [VERSION](../../VERSION) and [RELEASE-NOTES.md](../../RELEASE-NOTES.md) describe the released candidate. The campaign archive at `docs/dev/features/004_3359bce-information-schema-activation/` will hold its source records plus `8.1.md`, `PHASE-REPORT.md` and `IMPLEMENTATION-REPORT.md`. [HANDOFF.md](HANDOFF.md) records the current boundary. |
