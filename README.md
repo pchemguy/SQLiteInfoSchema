@@ -127,17 +127,30 @@ SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
 SELECT * FROM information_schema.main_schema;
 SELECT isa('metadata', 'app_');
 SELECT * FROM metadata.app_main_schema;
+SELECT * FROM metadata.app_compile_options;
+SELECT isa('', 'is__');
+SELECT * FROM metadata.is_functions;
 SELECT isa('NULL');
 ```
 
-`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. The prefix is used verbatim. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial view survives rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion view can be read with either setting of `trusted_schema`.
+`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. A requested prefix equal to `is__`, in any letter case, loses its last underscore. For example, `is__` gives the view `is_functions` over the virtual table `is__functions`. SQLite Info Schema saves the shortened prefix and uses other prefixes as supplied. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial views survive rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion views can be read with either setting of `trusted_schema`.
+
+
+| Inventory view | Columns |
+| --- | --- |
+| `functions` | `name, builtin, type, enc, narg, flags` |
+| `modules` | `name` |
+| `collations` | `seq, name` |
+| `pragmas` | `name` |
+| `databases` | `seq, name, file` |
+| `compile_options` | `name, value` |
 
 To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
 
@@ -165,19 +178,19 @@ Version 0.6.0 registers the reflection tables under the following SQL names. Upd
 
 | v0.5.0 | v0.6.0 |
 | --- | --- |
-| `databases` | `is__databases` |
-| `tables` | `is__tables` |
-| `views` | `is__views` |
-| `indexes` | `is__indexes` |
-| `triggers` | `is__triggers` |
-| `funcs` | `is__functions` |
-| `colls` | `is__collations` |
-| `mods` | `is__modules` |
-| `pragmas` | `is__pragmas` |
-| `comps` | `is__compile_options` |
-| `stats` | `is__stats` |
+| `databases` | `is_databases` |
+| `tables` | `is_tables` |
+| `views` | `is_views` |
+| `indexes` | `is_indexes` |
+| `triggers` | `is_triggers` |
+| `funcs` | `is_funcs` |
+| `colls` | `is_colls` |
+| `mods` | `is_mods` |
+| `pragmas` | `is_pragmas` |
+| `comps` | `is_comps` |
+| `stats` | `is_stats` |
 
-For example, change `SELECT name, narg FROM funcs` to `SELECT name, narg FROM is__functions` when you intend to list functions. An application table called `funcs` still has its original name and data. A table or view called `is__functions` can also take precedence over the new module. Check which object each reference means before editing it.
+For example, change `SELECT name, narg FROM funcs` to `SELECT name, narg FROM is_funcs` when you intend to list functions. An application table called `funcs` still has its original name and data. A table or view called `is_funcs` can also take precedence over the new module. Check which object each reference means before editing it.
 
 SQLite preserves the definitions already stored in the database. You can inspect the persistent views and triggers in `main` with this query.
 
@@ -188,7 +201,7 @@ WHERE type IN ('view', 'trigger')
 ORDER BY type, name;
 ```
 
-In a transaction, drop and recreate each affected view or trigger, preserving its name, columns, trigger conditions and application logic. Change the reflection source in its defining SQL. An unresolved legacy reference can surface when a view is read or a trigger fires. Verify both operations after reopening the file. A caller-created companion view, such as `info_schema.main_tables` above, can keep its own name and read from `is__tables`.
+In a transaction, drop and recreate each affected view or trigger, preserving its name, columns, trigger conditions and application logic. Change the reflection source in its defining SQL. An unresolved legacy reference can surface when a view is read or a trigger fires. Verify both operations after reopening the file. A caller-created companion view, such as `info_schema.main_tables` above, can keep its own name and read from `is_tables`.
 
 ## Python
 

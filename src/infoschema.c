@@ -297,6 +297,33 @@ static char *infoschemaNewViewSql(const char *prefix) {
                            "SELECT * FROM main_sqlite_schema", prefix, token);
 }
 
+static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
+                                     const char *prefix, const char *mainViewSql) {
+    static const struct {
+        const char *name;
+        const char *order;
+    } inventory[] = {
+        {"functions", "builtin, name, narg"},
+        {"modules", "name"},
+        {"collations", "seq"},
+        {"pragmas", "name"},
+        {"databases", "seq"},
+        {"compile_options", "name"},
+    };
+    sqlite3_str *sql = sqlite3_str_new(db);
+    size_t i;
+    /* The schema stores the unqualified CREATE VIEW text used for ownership. */
+    sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".%s;", name,
+                        mainViewSql + sizeof("CREATE VIEW ") - 1);
+    for (i = 0; i < sizeof(inventory) / sizeof(*inventory); ++i) {
+        sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS "
+                            "SELECT * FROM is__%s ORDER BY %s;",
+                            name, prefix, inventory[i].name,
+                            inventory[i].name, inventory[i].order);
+    }
+    return sqlite3_str_finish(sql);
+}
+
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
 # define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
 #else
@@ -318,7 +345,7 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
-/* Keep the initial view with the new attachment across caller rollbacks.
+/* Keep the initial views with the new attachment across caller rollbacks.
 ** ATTACH itself is connection-local and survives a rollback. Finish only the
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
@@ -345,6 +372,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     int owned = 0, sameName, rc;
     char *query = 0, *detach = 0, *attach = 0, *create = 0, *cleanup = 0;
     char *nextName = 0, *nextPrefix = 0, *viewSql = 0;
+    char normalizedPrefix[sizeof("is_")];
 
     *error = 0;
     if (*name && !reset &&
@@ -354,6 +382,11 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     }
     if (*prefix && !infoschemaIdentifier(prefix)) {
         return infoschemaActivationError(error, "invalid information schema prefix");
+    }
+    if (sqlite3_stricmp(prefix, "is__") == 0) {
+        memcpy(normalizedPrefix, prefix, sizeof(normalizedPrefix) - 1);
+        normalizedPrefix[sizeof(normalizedPrefix) - 1] = '\0';
+        prefix = normalizedPrefix;
     }
     if (reset && !state) return SQLITE_OK;
     if (!*name || reset) name = savedName;
@@ -407,9 +440,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
         cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
         if (viewSql) {
-            /* The schema stores the unqualified CREATE VIEW text. */
-            create = sqlite3_mprintf("CREATE VIEW \"%w\".%s", name,
-                                     viewSql + sizeof("CREATE VIEW ") - 1);
+            create = infoschemaCreateViewsSql(db, name, prefix, viewSql);
         }
         if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
             rc = SQLITE_NOMEM;

@@ -49,6 +49,9 @@ def test_compile_option_suffixes(db):
     db.executemany("INSERT INTO pragma_compile_options VALUES(?)", [
         ("FLAG",), ("EMPTY=",), ("OPT=a=b",), ('QUOTED="a=b"',), ("MULTI===x",),
     ])
-    assert db.execute("SELECT * FROM is__compile_options").fetchall() == [
+    expected = [
         ("EMPTY", ""), ("FLAG", ""), ("MULTI", "==x"), ("OPT", "a=b"), ("QUOTED", '"a=b"'),
     ]
+    assert db.execute("SELECT * FROM is__compile_options").fetchall() == expected
+    db.execute("SELECT isa()").fetchone()
+    assert db.execute("SELECT * FROM information_schema.compile_options").fetchall() == expected

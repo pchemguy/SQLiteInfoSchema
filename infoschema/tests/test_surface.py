@@ -73,7 +73,7 @@ def test_shell_references(build_root):
         assert_rows(name, [tuple(v.values()) for v in actual], [tuple(v.values()) for v in native])
 
 
-def test_complete_surface_on_fresh_handles(open_db):
+def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
     expected = set(PREVIOUS_SHORTCUTS.values()) | {"main_sqlite_schema"}
     absent = (set(PREVIOUS_SHORTCUTS) | {name.removeprefix("is_") for name in PREVIOUS_SHORTCUTS}
               | {"is_main_sqlite_schema", "is__main_sqlite_schema"})
