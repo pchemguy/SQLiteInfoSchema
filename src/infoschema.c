@@ -58,7 +58,7 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"is__pragmas", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_pragma_list ORDER BY name"},
     {"is__modules", "CREATE TABLE x(name)",
-     "SELECT name FROM pragma_module_list ORDER BY name"},
+     "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"},
     {"is__compile_options", "CREATE TABLE x(name,value)",
      "SELECT iif(sep = 0, raw, substr(raw, 1, sep - 1)) AS name, "
      "iif(sep = 0, '', substr(raw, sep + 1)) AS value "
@@ -301,14 +301,13 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
     static const struct {
         const char *name;
         const char *order;
-        const char *filter;
     } inventory[] = {
-        {"functions", "builtin, name, narg", ""},
-        {"modules", "name", " WHERE name NOT GLOB 'is__*'"},
-        {"collations", "seq", ""},
-        {"pragmas", "name", ""},
-        {"databases", "seq", ""},
-        {"compile_options", "name", ""},
+        {"functions", "builtin, name, narg"},
+        {"modules", "name"},
+        {"collations", "seq"},
+        {"pragmas", "name"},
+        {"databases", "seq"},
+        {"compile_options", "name"},
     };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
@@ -317,9 +316,9 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
                         mainViewSql + sizeof("CREATE VIEW ") - 1);
     for (i = 0; i < sizeof(inventory) / sizeof(*inventory); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS "
-                            "SELECT * FROM is__%s%s ORDER BY %s;",
+                            "SELECT * FROM is__%s ORDER BY %s;",
                             name, prefix, inventory[i].name,
-                            inventory[i].name, inventory[i].filter, inventory[i].order);
+                            inventory[i].name, inventory[i].order);
     }
     return sqlite3_str_finish(sql);
 }

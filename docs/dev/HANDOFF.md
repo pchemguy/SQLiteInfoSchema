@@ -1,5 +1,3 @@
 # SQLite Info Schema handoff
 
-The [main catalog prefix and modules view filter revision](reviews/009_2dec40b-catalog-prefix-and-module-filter/REVISION-REPORT.md) passed Linux GCC and native Windows MSVC verification. The companion catalog uses `is__main_sqlite_schema`. The companion modules view excludes names matching `is__*`, while direct module inspection and statistics report the full registry.
-
-The verified source is the v0.9.2 release candidate.
+The [module filter revision](reviews/010_c5c2cbb-module-filter-in-virtual-table/REVISION-REPORT.md) is verified for v0.9.3. The `is__modules` shortcut filters out names matching `is__*`, and the companion modules view reads that shortcut. The `module_count` statistic still counts the full registry.

@@ -74,6 +74,7 @@ ORDER BY seq;
 ```sql
 SELECT name
 FROM pragma_module_list
+WHERE name NOT GLOB 'is__*'
 ORDER BY name;
 ```
 

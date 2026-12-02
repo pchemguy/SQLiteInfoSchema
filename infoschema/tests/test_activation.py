@@ -52,8 +52,6 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
             reference = REFERENCES[source]
             if name == "databases":
                 reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
-            if name == "modules":
-                reference = "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"
             rows(handle, reference)
             expected = rows(handle, reference)
             cursor = handle.execute(f"SELECT * FROM metadata.app_{name}")
