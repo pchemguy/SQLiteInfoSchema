@@ -1,13 +1,11 @@
-v0.7.0 adds `main_sqlite_schema`, a read-only virtual table registered first on every Info Schema connection. The name is unprefixed.
+v0.8.0 adds the DIRECTONLY `isa()` function. A default build attaches a private in-memory database named `information_schema` on each new connection. Its `main_schema` view exposes the five columns and source rowids of `main_sqlite_schema`. The attachment uses one SQLite attachment slot.
 
 ```sql
-SELECT * FROM main_sqlite_schema;
+SELECT * FROM information_schema.main_schema;
 ```
 
-The five visible columns are `rowid, type, name, tbl_name, sql`. Each row carries the original integer rowid from `main.sqlite_schema`, including after filtering or sorting. A plain scan excludes names matching `sqlite_*` and orders the result by `type, tbl_name, name`. The table reads the caller’s main database in its current transaction, including when referenced from a stored view, a firing trigger or a caller-created attached view.
+Applications can use `isa()` to activate explicitly, `isa('metadata', 'app_')` to select an alias and view prefix, and `isa('NULL')` to detach the owned schema and reset its settings. Changes to the attachment require autocommit. The function returns integer zero on success and a SQLite error on failure.
 
-The existing `is_*` tables keep their names and selection rules. For example, `is_indexes` still lists constraint-generated indexes with null SQL. [Catalog example](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.7.0/README.md#main-schema-catalog) · [Native reference SQL](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.7.0/docs/dev/spec/shortcuts.md#main_sqlite_schema)
+Set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening a connection to skip automatic startup. Use the compiler definition `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` to omit the startup block from a build. Manual activation is available with either setting. A failed automatic activation is a connection-open error. [Activation guide](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.8.0/README.md#activate-the-information-schema)
 
-The custom Linux GCC and Windows x64 MSVC builds each passed 81 tests from both pytest roots. Without the root README, both platforms passed 80 tests and skipped the README example. [Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46721974227/job/142909545744)
-
-The release supplies the tracked source as `infoschema.c` and its SHA-256 checksum as `infoschema.c.sha256`.
+Linux GCC and native Windows x64 MSVC each passed 95 tests from both pytest roots with the default and compile-omitted builds. The release includes the tracked source `infoschema.c` and its SHA-256 checksum `infoschema.c.sha256`. [Windows verification](https://github.com/pchemguy/SQLiteInfoSchema/actions/runs/46853640085)

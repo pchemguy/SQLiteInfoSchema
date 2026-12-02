@@ -1,5 +1,5 @@
-# SQLite Info Schema feature handoff
+# SQLite Info Schema handoff
 
-Milestone 8.1 delivered `isa()`, the companion view, default startup, and both opt-outs. The [milestone report](features/004_3359bce-information-schema-activation/8.1.md) records the SQL behavior, error and cleanup cases, and 95 passing GCC/Conda cases at both pytest roots for each build.
+Phase 8 delivers `isa()` and the connection’s default `information_schema.main_schema` view. The [SQL contract](SPEC.md#information-schema-activation), [main task list](TASKS.md#phase-8--information-schema-activation), and [campaign archive](features/004_3359bce-information-schema-activation/README.md) own current behavior and evidence.
 
-After verified [milestone 8.1 closure](https://github.com/pchemguy/SQLiteInfoSchema/milestone/24), [T-040](FEATURE-TASKS.md) owns native Windows and Linux integration evidence, the campaign archive and v0.8.0. [Phase review issue #86](https://github.com/pchemguy/SQLiteInfoSchema/issues/86)
+The default and compile-omitted builds passed 95 tests at both pytest roots on Linux GCC and native Windows x64 MSVC. Without a root README, the tested layouts passed 94 with only its example skipped. The [phase report](features/004_3359bce-information-schema-activation/PHASE-REPORT.md) records the source ID, mapped libraries and checksum. Release publication follows the verified merge into `main`. [Release notes](../../RELEASE-NOTES.md)

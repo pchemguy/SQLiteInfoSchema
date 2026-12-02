@@ -1,6 +1,6 @@
 # Activation components and ownership
 
-The [activation architecture](FEATURE_ARCHITECTURE.md) adds a private routine in `src/infoschema.c` before `infoschemaInit`. The current [decomposition](DECOMPOSITION.md) continues to govern the registered virtual tables and their cursors.
+The [activation architecture](FEATURE_ARCHITECTURE.md) adds a private routine in `src/infoschema.c` before `infoschemaInit`. The current [decomposition](../../DECOMPOSITION.md) continues to govern the registered virtual tables and their cursors.
 
 | Component | Responsibility |
 | --- | --- |

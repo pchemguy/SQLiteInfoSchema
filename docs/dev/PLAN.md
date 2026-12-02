@@ -11,6 +11,7 @@ The current function listing is `SELECT * FROM is_funcs;` on a newly opened SQLi
 | 5. Stored-schema reflection | Existing public tables | Persistent views and firing triggers and caller-created companion views can read each public table at either trust setting. |
 | 6. Prefixed SQL names | All public names use `is_` | One public map serves direct, stored and attached SQL consumers. Applications migrate their stored definitions. |
 | 7. Main schema catalog | `main_sqlite_schema` | A single read returns the main catalog’s source rowids, object names and definitions. |
+| 8. Information schema activation | `isa` and `information_schema.main_schema` | A connection can activate, configure and reset its in-memory companion schema. |
 
 ## Phase 1. Function discovery
 
@@ -82,6 +83,15 @@ The [campaign record](features/002_c0633ee-is-vtable-prefix/README.md) contains 
 | 7.2 Phase review | Verify the custom Linux GCC and native Windows MSVC builds, both pytest roots, the missing-README layout, and release source and checksum. Publish v0.7.0 from the verified integration. |
 
 The [campaign record](features/003_47cded7-main-sqlite-schema/README.md) contains the accepted design and verification.
+
+## Phase 8. Information schema activation
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 8.1 Activate and configure the information schema | Verify explicit activation, owned-attachment replacement and reset, original SQLite errors, default startup, and both opt-outs. Compare the view to the main catalog on the same connection. |
+| 8.2 Phase review | Verify custom Linux GCC and native Windows MSVC, both build variants, pytest roots, the missing-README layout, and release source and checksum. Publish v0.8.0 from the verified integration. |
+
+The [campaign record](features/004_3359bce-information-schema-activation/README.md) contains the reviewed design and verification.
 
 ## Integration and review
 

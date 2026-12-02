@@ -4,14 +4,14 @@ SQLite Info Schema exposes read-only virtual tables to SQL clients of the custom
 
 ## Availability and SQL interface
 
-- The custom SQLite build includes the extension in the amalgamation. On each new connection, the enabled dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. It delegates to `infoschemaInit(db)`, which makes every SQL object registration call on that handle. Initialization returns `SQLITE_OK` after all registrations succeed. `main_sqlite_schema` is the first call to `sqlite3_create_module`. The `is_*` modules follow in their established order. A registration failure stops further registrations and propagates its SQLite result code through the dispatcher.
+- The custom SQLite build includes the extension in the amalgamation. On each new connection, the enabled dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. It delegates to `infoschemaInit(db)`, which makes every SQL object registration call on that handle. Initialization returns `SQLITE_OK` after registrations and any configured automatic activation succeed. `main_sqlite_schema` is the first call to `sqlite3_create_module`. The `is_*` modules follow in their established order. A registration failure stops further registrations and propagates its SQLite result code through the dispatcher.
 - Each module is accessible by its registered name as an eponymous-only virtual table. All names in the reference must appear in `pragma_module_list` on a fresh connection. Registration adds no persistent or temporary schema objects. A stored table or view with a matching name follows SQLite's normal name resolution.
 - A shortcut takes zero arguments and exposes only the columns in its reference query. An argument, a write through a shortcut (`INSERT`, `UPDATE`, or `DELETE`), or an attempt to `CREATE VIRTUAL TABLE` using its module must fail. The failed operation leaves the database contents and schema intact.
 - Filters, joins, aggregates, `LIMIT`, and caller-specified ordering use normal SQLite semantics. In a plain scan, rows follow the order in the reference query. Rows equal on every specified sort key may occur in either order. `is_databases` retains SQLite's native database-list order. A comparison must preserve all rows and their multiplicities, including tied function registrations.
 
 ## SQL name resolution and upgrades
 
-The identifiers in the [SQL reference](spec/shortcuts.md) are the complete set of Info Schema registrations. `main_sqlite_schema` is the unprefixed catalog module. The remaining names use `is_`. All support bare and zero-argument scans. On a clean handle a retired unprefixed name raises a missing-table error. An application object at either spelling follows SQLite’s ordinary lookup rules. For example, an application table called `funcs` can coexist with the reflection module `is_funcs`.
+The identifiers in the [SQL reference](spec/shortcuts.md) are the complete set of Info Schema virtual table registrations. `main_sqlite_schema` is the unprefixed catalog module. The remaining names use `is_`. All support bare and zero-argument scans. On a clean handle a retired unprefixed name raises a missing-table error. An application object at either spelling follows SQLite’s ordinary lookup rules. For example, an application table called `funcs` can coexist with the reflection module `is_funcs`.
 
 Opening an existing file preserves its stored SQL. Applications migrate references that target the extension in client queries, persistent views and firing triggers. A companion view can keep its own name while its defining query uses the new source. [v0.5.0 migration guide](../../README.md#upgrading-from-v050)
 
@@ -19,7 +19,15 @@ Opening an existing file preserves its stored SQL. Applications migrate referenc
 
 The shared constructor marks every public table `SQLITE_VTAB_INNOCUOUS`. With `trusted_schema` set to either `OFF` or `ON`, a persistent view and a firing persistent trigger can read each shortcut after the database is reopened. The values and their storage classes follow the same-connection direct query. A view in a caller-attached in-memory `info_schema` can select an unqualified public shortcut. The mixed catalog and the four type-specific tables all describe `main`.
 
-The application owns the handle, attachments, trust setting and registrations. A denied backing read propagates to the stored SQL caller. Ordinary name and function resolution applies inside the separate backing statement, including substitutions supplied on the connection. The [shortcut queries](spec/shortcuts.md) also retain the SQL first-equals split for compile options.
+The application owns the handle and trust policy. The activator manages its own attachment and the application can manage its own schemas and registrations. A denied backing read propagates to the stored SQL caller. Ordinary name and function resolution applies inside the separate backing statement, including substitutions supplied on the connection. The [shortcut queries](spec/shortcuts.md) also retain the SQL first-equals split for compile options.
+
+## Information schema activation
+
+`isa()`, `isa(name)`, and `isa(name, prefix)` are the supported DIRECTONLY forms. Each argument must be a TEXT value. Omitted or empty arguments retain the saved value. Valid values with `len > 0` select the new settings. The initial defaults are alias `information_schema` and an empty prefix. Case-insensitive text `'NULL'` as the name detaches the owned schema when present and resets both settings. An unchanged effective configuration is a no-op while the owned attachment exists.
+
+A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. The view is named `<prefix>main_schema` and selects all columns from `main_sqlite_schema`.
+
+Attachment-changing operations require autocommit. The function returns integer zero on success and a SQLite statement error with a code and message on failure. A failed operation preserves foreign attachments and follows SQLite’s authorization and error rules. The [activation contract](features/004_3359bce-information-schema-activation/FEATURE-SPEC.md) gives validation, ownership and recovery details.
 
 ## Data visible to a scan
 

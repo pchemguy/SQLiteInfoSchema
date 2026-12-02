@@ -60,7 +60,7 @@ out\bin\sqlite3.exe :memory:
 set "OMIT_INFOSCHEMA_AUTOACTIVATE="
 ```
 
-To compile the startup path out of the GCC build, pass `CFLAGS="-O2 -DSQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"` with the same build command and hook settings. For MSVC, use the compiler’s `CL` environment variable in the Developer Command Prompt.
+To compile the startup path out of the GCC build, pass `CFLAGS="-O2 -DSQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"` with the same build command and hook settings. For MSVC, use the compiler’s `CL` environment variable in a batch file called from the Developer Command Prompt.
 
 ```bat
 setlocal

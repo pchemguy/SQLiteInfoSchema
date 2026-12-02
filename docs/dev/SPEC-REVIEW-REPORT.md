@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 7. Revision 4 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
+**Ready.** The current [SPEC.md](SPEC.md) incorporates Phase 8. Revision 5 records the checks against the [phase evidence](features/004_3359bce-information-schema-activation/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -53,3 +53,7 @@ Each prefixed name is the sole registration for its corresponding released modul
 ## Revision 4. Main schema catalog
 
 Compared the first registration, five visible columns, catalog rowid, literal name filter, ordered main-only result, and stored use with the checked implementation and oracle. Removing the new reference block restores the v0.6.0 reference collection. The current reference blob is `c6b4497b8b4a9da7d78a78818fe430b64e907ba7`. Reviewed [SPEC.md](SPEC.md) at blob `4e1601079e762c4ea287c016d73e22927ffee73e`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)
+
+## Revision 5. Information schema activation
+
+Compared the SQL arities, configuration, view, transaction and error rules with the custom build and the accepted feature contract. Verified the default and both opt-outs on the mapped libraries. Reviewed [SPEC.md](SPEC.md) at blob `ddcc72aa0fb800639fbdfb2dbc09e3b70dd54196`. [Campaign evidence](features/004_3359bce-information-schema-activation/README.md)
