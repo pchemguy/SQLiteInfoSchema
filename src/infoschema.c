@@ -297,6 +297,27 @@ static char *infoschemaNewViewSql(const char *prefix) {
                            "SELECT * FROM main_sqlite_schema", prefix, token);
 }
 
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+# define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
+#else
+# define INFOSCHEMA_MEMORY_NAME ":memory:"
+#endif
+
+static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+    unsigned int flags = db->openFlags;
+    int rc;
+    /* Parse the private memory URI even if the caller disabled URI handling.
+    ** Its mode makes the attachment writable on a native read-only main. */
+    db->openFlags = flags | SQLITE_OPEN_URI;
+    rc = sqlite3_exec(db, sql, 0, 0, error);
+    db->openFlags = flags;
+    return rc;
+#else
+    return sqlite3_exec(db, sql, 0, 0, error);
+#endif
+}
+
 /* Execute on the calling handle. The caller owns any returned SQLite error string. */
 static int infoschemaInitActivate(sqlite3 *db, const char *name,
                                   const char *prefix, char **error) {
@@ -361,7 +382,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         nextName = sqlite3_mprintf("%s", name);
         nextPrefix = sqlite3_mprintf("%s", prefix);
         viewSql = infoschemaNewViewSql(prefix);
-        attach = sqlite3_mprintf("ATTACH DATABASE ':memory:' AS \"%w\"", name);
+        attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
         cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
         if (viewSql) {
             /* The schema stores the unqualified CREATE VIEW text. */
@@ -391,7 +412,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     sqlite3_free(state->viewSql);
     state->viewSql = 0;
     if (!reset) {
-        rc = sqlite3_exec(db, attach, 0, 0, error);
+        rc = infoschemaAttachMemory(db, attach, error);
         if (rc != SQLITE_OK) goto done;
         rc = sqlite3_exec(db, create, 0, 0, error);
         if (rc != SQLITE_OK) {

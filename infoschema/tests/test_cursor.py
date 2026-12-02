@@ -21,7 +21,7 @@ def test_interleaved_sql_scans(db):
     assert [r[0] for r in expected] == list(range(1, len(expected) + 1))
 
 
-@pytest.mark.parametrize("case", ["cursor", "faults"])
+@pytest.mark.parametrize("case", ["cursor", "faults", "readonly"])
 def test_native_callbacks(case, tmp_path, build_root, sqlite_runtime):
     source = Path(__file__).with_name("native") / f"{case}.c"
     include = build_root / "include"
@@ -39,4 +39,8 @@ def test_native_callbacks(case, tmp_path, build_root, sqlite_runtime):
                "-I", str(include), "-I", str(dispatcher), str(source), str(library),
                f"-Wl,-rpath,{library.parent}", "-o", str(exe)]
     subprocess.run(cmd, cwd=tmp_path, check=True)
+    if case == "readonly":
+        env.pop("OMIT_INFOSCHEMA_AUTOACTIVATE", None)
+        subprocess.run([str(exe)], cwd=tmp_path, env=env, check=True)
+        env["OMIT_INFOSCHEMA_AUTOACTIVATE"] = "1"
     subprocess.run([str(exe)], cwd=tmp_path, env=env, check=True)

@@ -109,7 +109,7 @@ SELECT name, value FROM is_stats WHERE name IN ('journal_mode', 'function_count'
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. The attachment consumes one SQLite attachment slot. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
