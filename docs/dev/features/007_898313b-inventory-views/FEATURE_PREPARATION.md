@@ -38,4 +38,4 @@ The maintainer directed that the virtual table prefix change from `is_` to `is__
 
 ## Final package review
 
-The maintainer approved proceeding to the final preparation check. FDOCS-009 passed against `51d017bd890ca4850ab5c43aba98d6fad7b7ffa1`. The [package report](FEATURE-QC-REPORT.md) records traceability, tracking, regression evidence and scope. Preparation integration targets `main` at `6bb8f53280d15cde2ae5e8b4d3f77db2b6f1aef0` and preserves its intervening note edit. Implementation authorization remains pending.
+The maintainer approved proceeding to the final preparation check. FDOCS-009 passed against `51d017bd890ca4850ab5c43aba98d6fad7b7ffa1`. The [package report](FEATURE-QC-REPORT.md) records traceability, tracking, regression evidence and scope. Preparation integration targets `main` at `6bb8f53280d15cde2ae5e8b4d3f77db2b6f1aef0` and preserves its intervening note edit. The preparation merge is `93c1e56`. The maintainer subsequently authorized the implementation range.

@@ -1,6 +1,6 @@
 # SQLite Info Schema delivery plan
 
-The current function listing is `SELECT * FROM is_funcs;` on a newly opened SQLite connection. Phases 1 through 5 below use the SQL names shipped in those releases. Phases 2 through 4 add connection and build inventories, main-schema listings, and a sixteen-row summary. Each increment runs through the same built-in dispatcher. The [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define what each shortcut must return.
+The current function listing is `SELECT * FROM is__functions;` on a newly opened SQLite connection. Phases 1 through 5 below use the SQL names shipped in those releases. Phases 2 through 4 add connection and build inventories, main-schema listings, and a sixteen-row summary. Each increment runs through the same built-in dispatcher. The [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define what each shortcut must return.
 
 | Phase | New shortcuts | What the user can inspect at phase exit |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ The current function listing is `SELECT * FROM is_funcs;` on a newly opened SQLi
 | 6. Prefixed SQL names | All public names use `is_` | One public map serves direct, stored and attached SQL consumers. Applications migrate their stored definitions. |
 | 7. Main schema catalog | `main_sqlite_schema` | A single read returns the main catalog’s source rowids, object names and definitions. |
 | 8. Information schema activation | `isa` and `information_schema.main_schema` | A connection can activate, configure and reset its in-memory companion schema. |
+| 9. Information schema inventories | Six companion views and eleven `is__` names | Read live inventories in the attached schema with either trust setting. |
 
 ## Phase 1. Function discovery
 
@@ -92,6 +93,15 @@ The [campaign record](features/003_47cded7-main-sqlite-schema/README.md) contain
 | 8.2 Phase review | Verify custom Linux GCC and native Windows MSVC, both build variants, pytest roots, the missing-README layout, and release source and checksum. Publish v0.8.0 from the verified integration. |
 
 The [campaign record](features/004_3359bce-information-schema-activation/README.md) contains the reviewed design and verification.
+
+## Phase 9. Information schema inventories
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 9.1 Inventory views and matching virtual tables | Verify all eleven name replacements, the six live views, prefix normalization, both trust settings, and attachment recovery. |
+| 9.2 Phase review | Verify custom SQLite, both pytest roots, build opt-outs, and the v0.9.0 release source and checksum. |
+
+The [campaign record](features/007_898313b-inventory-views/README.md) contains the SQL contract, migration and verification.
 
 ## Integration and review
 
