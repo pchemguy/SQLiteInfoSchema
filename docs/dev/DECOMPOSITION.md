@@ -16,7 +16,7 @@ The definitions own the following SQL details. The module can handle every short
 
 | Shortcuts | Column declarations and query ownership |
 | --- | --- |
-| `main_sqlite_schema` | Declares the visible column `rowid INTEGER` followed by `type`, `name`, `tbl_name` and `sql`, each declared `TEXT`. The fixed query projects the native rowid and applies its name filter to every object type. |
+| `main_sqlite_schema` | Declares the visible column `rowid INTEGER` followed by `type`, `name`, `tbl_name` and `sql`, each declared `TEXT`. The fixed query projects the native rowid for all rows, including SQLite-internal entries. |
 | `is__tables`, `is__views`, `is__indexes`, `is__triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `is__stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
 | `is__databases`, `is__functions`, `is__collations`, `is__modules`, `is__pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
 | `is__compile_options`, `is__stats` | Declare `name` and `value` without a type. The `is__compile_options` query splits option text at the first `=`. The `is__stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |

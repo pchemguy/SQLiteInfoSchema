@@ -106,7 +106,7 @@ SELECT name, sql FROM is__triggers;
 SELECT * FROM main_sqlite_schema;
 ```
 
-This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. The filter `name NOT GLOB 'sqlite_*'` excludes SQLite’s internal names, including automatic indexes. A name such as `sqliteXdemo` is included. The [reference query](docs/dev/spec/shortcuts.md#main_sqlite_schema) gives the exact SQL.
+This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. Both this virtual table and the companion `main_schema` view include SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Automatic indexes can have SQL NULL in the `sql` column. The [reference query](docs/dev/spec/shortcuts.md#main_sqlite_schema) gives the exact SQL.
 
 ## Database statistics
 

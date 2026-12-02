@@ -47,7 +47,7 @@ typedef struct {
 static const InfoschemaDef infoschemaDefs[] = {
     {"main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
-     "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, tbl_name, name"},
+     "ORDER BY type, tbl_name, name"},
     {"is__functions", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
@@ -60,11 +60,10 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"is__modules", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_module_list ORDER BY name"},
     {"is__compile_options", "CREATE TABLE x(name,value)",
-     "WITH options(raw,separator) AS ("
-     " SELECT compile_options,instr(compile_options,'=') FROM pragma_compile_options)"
-     " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
-     " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
-     " FROM options ORDER BY 1"},
+     "SELECT iif(sep = 0, raw, substr(raw, 1, sep - 1)) AS name, "
+     "iif(sep = 0, '', substr(raw, sep + 1)) AS value "
+     "FROM (SELECT compile_options AS raw, instr(compile_options, '=') AS sep "
+     "FROM pragma_compile_options) ORDER BY name"},
     {"is__tables", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
     {"is__views", "CREATE TABLE x(name TEXT,sql TEXT)",
