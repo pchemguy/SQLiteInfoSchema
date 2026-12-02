@@ -52,6 +52,8 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
             reference = REFERENCES[source]
             if name == "databases":
                 reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
+            if name == "modules":
+                reference = "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"
             rows(handle, reference)
             expected = rows(handle, reference)
             cursor = handle.execute(f"SELECT * FROM metadata.app_{name}")
@@ -107,7 +109,7 @@ def test_activation_view_and_directonly(db, trusted):
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
     cursor = db.execute("SELECT * FROM metadata.app_main_schema")
     assert [column[0] for column in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
-    assert cursor.fetchall() == rows(db, "SELECT * FROM main_sqlite_schema")
+    assert cursor.fetchall() == rows(db, "SELECT * FROM is__main_sqlite_schema")
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):
         rows(db, "SELECT * FROM deferred_activation")
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):

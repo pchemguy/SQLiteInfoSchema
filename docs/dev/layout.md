@@ -1,6 +1,6 @@
 # SQLite Info Schema repository layout
 
-All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of `main_sqlite_schema`, the `is__` virtual tables, and the companion views created by `isa()`. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
+All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of the `is__` virtual tables and the companion views created by `isa()`. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
 
 ## Extension source
 

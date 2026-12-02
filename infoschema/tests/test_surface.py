@@ -13,10 +13,11 @@ from contracts import REFERENCES, assert_rows, compare, declarations
 
 INVENTORIES = ("is__databases", "is__functions", "is__collations", "is__pragmas", "is__modules", "is__compile_options")
 CATALOGS = ("is__tables", "is__views", "is__indexes", "is__triggers")
-SHORTCUTS = ("main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is__stats",)
+SHORTCUTS = ("is__main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is__stats",)
 
 
 PREVIOUS_SHORTCUTS = {
+    "main_sqlite_schema": "is__main_sqlite_schema",
     "is_databases": "is__databases",
     "is_funcs": "is__functions",
     "is_colls": "is__collations",
@@ -74,9 +75,9 @@ def test_shell_references(build_root):
 
 
 def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
-    expected = set(PREVIOUS_SHORTCUTS.values()) | {"main_sqlite_schema"}
+    expected = set(PREVIOUS_SHORTCUTS.values())
     absent = (set(PREVIOUS_SHORTCUTS) | {name.removeprefix("is_") for name in PREVIOUS_SHORTCUTS}
-              | {"is_main_sqlite_schema", "is__main_sqlite_schema"})
+              | {"is_main_sqlite_schema"})
     assert expected == set(SHORTCUTS) == set(REFERENCES)
     for db in (open_db(), open_db()):
         registered = {name for name, in db.execute("SELECT name FROM pragma_module_list")}

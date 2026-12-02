@@ -11,7 +11,7 @@ The extension uses the connection supplied by SQLite. Its reflection tables expo
 
 ## Information schema activation
 
-A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Six companion views expose functions, modules, collations, PRAGMAs, databases, and compile options. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
+A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Six companion views expose functions, modules, collations, PRAGMAs, databases, and compile options. The companion `modules` view excludes names matching `is__*`. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
 
 ## Build and registration
 
@@ -19,11 +19,11 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 
 ## SQL shortcuts
 
-`main_sqlite_schema` registers first under that exact name. The other modules use the `is__` prefix. The mixed catalog and the four type-specific listings query `main.sqlite_schema`, also known as `sqlite_master`. The database list and registration inventories describe the querying connection. A plain scan follows the order shown below. Callers can apply their own `WHERE` and `ORDER BY` clauses.
+`is__main_sqlite_schema` registers first under that exact name. All modules use the `is__` prefix. The mixed catalog and the four type-specific listings query `main.sqlite_schema`, also known as `sqlite_master`. The database list and registration inventories describe the querying connection. A plain scan follows the order shown below. Callers can apply their own `WHERE` and `ORDER BY` clauses.
 
 | Shortcut | Result columns | Rows and plain scan order |
 | --- | --- | --- |
-| `main_sqlite_schema` | `rowid`, `type`, `name`, `tbl_name`, `sql` | All main catalog entries, including SQLite-internal entries, ordered by `type`, `tbl_name`, then `name`. The first column is the native catalog rowid. |
+| `is__main_sqlite_schema` | `rowid`, `type`, `name`, `tbl_name`, `sql` | All main catalog entries, including SQLite-internal entries, ordered by `type`, `tbl_name`, then `name`. The first column is the native catalog rowid. |
 | `is__databases` | `seq`, `name`, `file` | One row per database reported by `pragma_database_list`, in its native order. Includes attached databases and the temporary database when present. |
 | `is__tables` | `name`, `sql` | Catalog rows of type `table`, excluding names with the reserved `sqlite_` prefix, ordered by `name`. |
 | `is__views` | `name`, `sql` | Views ordered by `name`. |
