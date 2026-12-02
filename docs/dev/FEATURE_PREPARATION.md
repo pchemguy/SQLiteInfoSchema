@@ -21,3 +21,4 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | Stage | Assessment |
 | --- | --- |
 | FDOCS-002 | The maintainer accepted the brief at e7dd29c and selected autodoc for the remaining documents. |
+| FDOCS-003 | Existing architecture accepted for reuse. The in-memory companion, connection-local state, ownership marker and innocuous SQL virtual table layer already provide the required boundaries. The view-set expansion uses the same activation entry points. |
