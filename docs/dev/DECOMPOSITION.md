@@ -21,6 +21,12 @@ The definitions own the following SQL details. The module can handle every short
 | `is_databases`, `is_funcs`, `is_colls`, `is_mods`, `is_pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
 | `is_comps`, `is_stats` | Declare `name` and `value` without a type. The `is_comps` query splits option text at the first `=`. The `is_stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
 
+## Information schema activation
+
+`infoschemaInitActivate` takes the SQLite handle and normalized TEXT inputs. It returns a SQLite result code and an optional diagnostic allocated by SQLite. The caller releases the message with `sqlite3_free`. The `isa` callback checks storage classes and input byte lengths and returns integer zero or propagates the SQLite error. The initializer uses the same routine after successful registration and returns its result through the dispatcher.
+
+`InfoschemaActivation` owns the alias, prefix and stored view SQL in connection client data. The view SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and commits them after successful view creation. It releases temporary SQL and attempts to detach a partially installed schema on failure.
+
 ## SQLite callback interfaces
 
 | Callback | Inputs, result, and ownership |

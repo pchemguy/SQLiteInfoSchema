@@ -107,6 +107,22 @@ SELECT name, value FROM is_stats WHERE name IN ('journal_mode', 'function_count'
 
 `function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
 
+## Activate the information schema
+
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. The attachment consumes one SQLite attachment slot. A failure during automatic activation is a connection-open error.
+
+```sql
+SELECT isa();
+SELECT * FROM information_schema.main_schema;
+SELECT isa('metadata', 'app_');
+SELECT * FROM metadata.app_main_schema;
+SELECT isa('NULL');
+```
+
+`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. The prefix is used verbatim. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. A call that changes the attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion view can be read with either setting of `trusted_schema`.
+
+To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
+
 ## Stored views and triggers
 
 The reflection tables operate on the connection that executes the SQL. They expose engine metadata such as build options, database metadata such as attachments and settings, and schema metadata such as main-table and view definitions. The extension sets `SQLITE_VTAB_INNOCUOUS` on each table so stored views and triggers can read it with `trusted_schema=OFF`.

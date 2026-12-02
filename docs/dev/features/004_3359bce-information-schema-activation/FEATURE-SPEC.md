@@ -1,6 +1,6 @@
 # Information schema activation specification
 
-The [approved feature brief](FEATURE.md), [activation architecture](FEATURE_ARCHITECTURE.md), and [component design](FEATURE_DECOMPOSITION.md) define the delta to the [released SQL contract](SPEC.md). Each connection can activate a private in-memory schema with one companion view.
+The [approved feature brief](FEATURE.md), [activation architecture](FEATURE_ARCHITECTURE.md), and [component design](FEATURE_DECOMPOSITION.md) define the delta to the [released SQL contract](../../SPEC.md). Each connection can activate a private in-memory schema with one companion view.
 
 ## SQL arguments and results
 

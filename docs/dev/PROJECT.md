@@ -9,6 +9,10 @@ SELECT * FROM is_funcs;
 
 The extension uses the connection supplied by SQLite. Its reflection tables expose engine metadata, non-schema database metadata and schema metadata. Applications can reference the public names from their own stored views and triggers, including companion views in an explicitly attached in-memory database.
 
+## Information schema activation
+
+A default build creates `information_schema.main_schema` on each new connection. The attached in-memory view exposes the main catalog through `main_sqlite_schema`. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
+
 ## Build and registration
 
 The extension is built into the custom SQLite amalgamation. Every new connection must be able to query the shortcuts immediately. The build's auto-extension dispatcher calls the existing `sqlite3InfoschemaInit` entry point, which delegates to `infoschemaInit(sqlite3 *db)`. All SQL object registration calls must occur inside `infoschemaInit`. The template for both functions is in [src/infoschema.c](../../src/infoschema.c).

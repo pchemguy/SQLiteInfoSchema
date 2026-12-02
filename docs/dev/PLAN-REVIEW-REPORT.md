@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [PLAN.md](PLAN.md) incorporates Phase 7. Revision 5 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
+**Ready.** The current [PLAN.md](PLAN.md) incorporates Phase 8. Revision 6 records the checks against the [phase evidence](features/004_3359bce-information-schema-activation/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -75,3 +75,7 @@ Phase 6 follows the completed five phases, records the single rename and migrati
 ## Revision 5. Main schema catalog
 
 The phase follows completed Phase 6. The delivery milestone owns the catalog and its consumers, and the final milestone owns both platforms, integration and the release. The layout assigns each change to its tested owner. The reviewed layout blob is `fa5cfd46502d2afb0870a3e47e49fa7d712a3b3a`. Reviewed [PLAN.md](PLAN.md) at blob `0c9857987675db1e29b2d84b3a67adfc852cf689`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)
+
+## Revision 6. Information schema activation
+
+The delivered Phase 8 follows Phase 7 and matches the planned delivery and review milestones. The source, build, test, documentation and release ownership matches the current layout. Reviewed [PLAN.md](PLAN.md) at blob `a3db1cfb55c49a0c41fbaa0e764bc8ff448c00a6`. [Campaign evidence](features/004_3359bce-information-schema-activation/README.md)

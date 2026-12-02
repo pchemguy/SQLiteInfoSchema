@@ -51,6 +51,11 @@ def sqlite_runtime(build_root):
 
 
 @pytest.fixture
+def omit_autoactivation(monkeypatch):
+    monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
+
+
+@pytest.fixture
 def open_db(sqlite_runtime):
     handles = []
 

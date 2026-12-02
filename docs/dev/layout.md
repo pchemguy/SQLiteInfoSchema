@@ -8,6 +8,7 @@ All paths are relative to the repository root. The extension is built into SQLit
 | --- | --- |
 | [src/infoschema.c](../../src/infoschema.c) | The existing source template owns both entry points. The built-in `sqlite3InfoschemaInit(db)` delegates to the private `infoschemaInit(db)`. Every SQL object registration call belongs inside `infoschemaInit`. |
 | Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The first entry defines the mixed main catalog and its visible native rowid. The four type-specific catalog predicates are defined here and shared with the corresponding `is_stats` counts. The SQL ships with the compiled module. |
+| Private activation code in the same file | `infoschemaInitActivate` and its SQL callback own saved values and view creation on the calling handle. [Activation tests](../../infoschema/tests/test_activation.py) exercise manual and startup paths. |
 | Private virtual table code in the same file | One `sqlite3_module` supplies the callbacks for every name. The connected table (`InfoschemaVtab`) and per-scan cursor (`InfoschemaCursor`) own the state identified in the [component decomposition](DECOMPOSITION.md). |
 
 This single C source is the input to the amalgamation. Applications use SQLite's existing interface. The dispatcher generator supplies the internal entry point declaration, so the extension needs no public C header or separately distributed binary.

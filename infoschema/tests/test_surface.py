@@ -94,7 +94,7 @@ def test_every_shortcut_is_eponymous_only_and_read_only(db, name):
 
 @pytest.mark.parametrize("name", SHORTCUTS)
 @pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
-def test_stored_reflection(open_db, tmp_path, name, trusted):
+def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted):
     path = tmp_path / "reflection.db"
     with closing(sqlite3.connect(path)) as setup:
         setup.execute(f"PRAGMA trusted_schema={trusted}")

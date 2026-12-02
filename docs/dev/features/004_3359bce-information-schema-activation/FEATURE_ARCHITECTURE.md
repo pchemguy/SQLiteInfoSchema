@@ -1,6 +1,6 @@
 # Architecture for information schema activation
 
-The [existing architecture](ARCHITECTURE.md) continues to register and execute the reflection virtual tables. The new activation path adds one scalar function and one connection-owned attachment. All SQL registration stays in `infoschemaInit` in [the extension source](../../src/infoschema.c). The catalog virtual table still registers first.
+The [existing architecture](../../ARCHITECTURE.md) continues to register and execute the reflection virtual tables. The new activation path adds one scalar function and one connection-owned attachment. All SQL registration stays in `infoschemaInit` in [the extension source](../../../../src/infoschema.c). The catalog virtual table still registers first.
 
 ## Entry paths
 

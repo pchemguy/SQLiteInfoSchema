@@ -9,6 +9,14 @@
 #endif
 #include <string.h>
 
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+# ifdef _WIN32
+#  include <windows.h>
+# else
+#  include <stdlib.h>
+# endif
+#endif
+
 typedef struct {
     const char *zName;
     const char *zDecl;
@@ -210,14 +218,282 @@ static const sqlite3_module infoschemaModule = {
     .xRowid = infoschemaRowid
 };
 
+typedef struct {
+    char *name;
+    char *prefix;
+    char *viewSql;
+} InfoschemaActivation;
+
+typedef struct {
+    const char *saved;
+    const char *desired;
+    int hasSaved;
+    int hasDesired;
+} InfoschemaAttachments;
+
+static const char infoschemaActivationKey[] = "SQLiteInfoSchema.activation";
+static const char infoschemaDefaultName[] = "information_schema";
+
+static void infoschemaFreeActivation(void *data) {
+    InfoschemaActivation *state = data;
+    sqlite3_free(state->name);
+    sqlite3_free(state->prefix);
+    sqlite3_free(state->viewSql);
+    sqlite3_free(state);
+}
+
+static int infoschemaActivationError(char **error, const char *message) {
+    *error = sqlite3_mprintf("isa: %s", message);
+    return *error ? SQLITE_ERROR : SQLITE_NOMEM;
+}
+
+static int infoschemaIdentifierStart(unsigned char c) {
+    return c == '_' || c >= 0x80 || (c >= 'A' && c <= 'Z') ||
+           (c >= 'a' && c <= 'z');
+}
+
+static int infoschemaIdentifier(const char *text) {
+    const unsigned char *p = (const unsigned char *)text;
+    if (!infoschemaIdentifierStart(*p) || strncmp(text, "\xef\xbb\xbf", 3) == 0) {
+        return 0;
+    }
+    for (++p; *p; ++p) {
+        if (!infoschemaIdentifierStart(*p) && *p != '$' && (*p < '0' || *p > '9')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int infoschemaFindAttachments(void *data, int count, char **values, char **columns) {
+    InfoschemaAttachments *found = data;
+    (void)count;
+    (void)columns;
+    if (sqlite3_stricmp(values[1], found->saved) == 0) found->hasSaved = 1;
+    if (sqlite3_stricmp(values[1], found->desired) == 0) found->hasDesired = 1;
+    return 0;
+}
+
+static int infoschemaFoundView(void *data, int count, char **values, char **columns) {
+    (void)count;
+    (void)values;
+    (void)columns;
+    *(int *)data = 1;
+    return 0;
+}
+
+static char *infoschemaNewViewSql(const char *prefix) {
+    static const char digits[] = "0123456789abcdef";
+    unsigned char random[16];
+    char token[sizeof(random) * 2 + 1];
+    size_t i;
+    sqlite3_randomness(sizeof(random), random);
+    for (i = 0; i < sizeof(random); ++i) {
+        token[2 * i] = digits[random[i] >> 4];
+        token[2 * i + 1] = digits[random[i] & 15];
+    }
+    token[sizeof(token) - 1] = '\0';
+    return sqlite3_mprintf("CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
+                           "SELECT * FROM main_sqlite_schema", prefix, token);
+}
+
+/* Execute on the calling handle. The caller owns any returned SQLite error string. */
+static int infoschemaInitActivate(sqlite3 *db, const char *name,
+                                  const char *prefix, char **error) {
+    InfoschemaActivation *state = sqlite3_get_clientdata(db, infoschemaActivationKey);
+    const char *savedName = state && state->name ? state->name : infoschemaDefaultName;
+    const char *savedPrefix = state && state->prefix ? state->prefix : "";
+    int reset = sqlite3_stricmp(name, "NULL") == 0;
+    InfoschemaAttachments found;
+    int owned = 0, sameName, rc;
+    char *query = 0, *detach = 0, *attach = 0, *create = 0, *cleanup = 0;
+    char *nextName = 0, *nextPrefix = 0, *viewSql = 0;
+
+    *error = 0;
+    if (*name && !reset &&
+        (!infoschemaIdentifier(name) || sqlite3_keyword_check(name, (int)strlen(name)) ||
+         sqlite3_stricmp(name, "main") == 0 || sqlite3_stricmp(name, "temp") == 0)) {
+        return infoschemaActivationError(error, "invalid information schema name");
+    }
+    if (*prefix && !infoschemaIdentifier(prefix)) {
+        return infoschemaActivationError(error, "invalid information schema prefix");
+    }
+    if (reset && !state) return SQLITE_OK;
+    if (!*name || reset) name = savedName;
+    if (!*prefix) prefix = savedPrefix;
+
+    /* Use the native PRAGMA so a table named pragma_database_list cannot mask it. */
+    found.saved = savedName;
+    found.desired = name;
+    found.hasSaved = found.hasDesired = 0;
+    rc = sqlite3_exec(db, "PRAGMA database_list", infoschemaFindAttachments, &found, error);
+    if (rc != SQLITE_OK) goto done;
+    if (found.hasSaved && state && state->viewSql) {
+        query = sqlite3_mprintf("SELECT 1 FROM \"%w\".sqlite_schema WHERE type='view' AND CAST(sql AS BLOB)=CAST(%Q AS BLOB)",
+                                savedName, state->viewSql);
+        if (!query) {
+            rc = SQLITE_NOMEM;
+            goto done;
+        }
+        rc = sqlite3_exec(db, query, infoschemaFoundView, &owned, error);
+        if (rc != SQLITE_OK) goto done;
+    }
+
+    sameName = sqlite3_stricmp(savedName, name) == 0;
+    if (!reset && owned && sameName && strcmp(savedPrefix, prefix) == 0) goto done;
+    if (!reset && found.hasDesired && !(owned && sameName)) {
+        rc = infoschemaActivationError(error, "information schema name is already in use");
+        goto done;
+    }
+    if ((owned || !reset) && !sqlite3_get_autocommit(db)) {
+        rc = infoschemaActivationError(error, "changing the attachment requires autocommit");
+        goto done;
+    }
+
+    if (owned) {
+        detach = sqlite3_mprintf("DETACH DATABASE \"%w\"", savedName);
+        if (!detach) {
+            rc = SQLITE_NOMEM;
+            goto done;
+        }
+    }
+    if (!reset) {
+        nextName = sqlite3_mprintf("%s", name);
+        nextPrefix = sqlite3_mprintf("%s", prefix);
+        viewSql = infoschemaNewViewSql(prefix);
+        attach = sqlite3_mprintf("ATTACH DATABASE ':memory:' AS \"%w\"", name);
+        cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
+        if (viewSql) {
+            /* The schema stores the unqualified CREATE VIEW text. */
+            create = sqlite3_mprintf("CREATE VIEW \"%w\".%s", name,
+                                     viewSql + sizeof("CREATE VIEW ") - 1);
+        }
+        if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
+            rc = SQLITE_NOMEM;
+            goto done;
+        }
+        if (!state) {
+            state = sqlite3_malloc64(sizeof(*state));
+            if (!state) {
+                rc = SQLITE_NOMEM;
+                goto done;
+            }
+            memset(state, 0, sizeof(*state));
+            rc = sqlite3_set_clientdata(db, infoschemaActivationKey, state, infoschemaFreeActivation);
+            if (rc != SQLITE_OK) goto done;
+        }
+    }
+
+    if (owned) {
+        rc = sqlite3_exec(db, detach, 0, 0, error);
+        if (rc != SQLITE_OK) goto done;
+    }
+    sqlite3_free(state->viewSql);
+    state->viewSql = 0;
+    if (!reset) {
+        rc = sqlite3_exec(db, attach, 0, 0, error);
+        if (rc != SQLITE_OK) goto done;
+        rc = sqlite3_exec(db, create, 0, 0, error);
+        if (rc != SQLITE_OK) {
+            char *cleanupError = 0;
+            if (sqlite3_exec(db, cleanup, 0, 0, &cleanupError) != SQLITE_OK) {
+                char *message = sqlite3_mprintf("%s (could not detach %s: %s)",
+                    *error ? *error : sqlite3_errstr(rc), name,
+                    cleanupError ? cleanupError : sqlite3_errmsg(db));
+                if (message) {
+                    sqlite3_free(*error);
+                    *error = message;
+                }
+            }
+            sqlite3_free(cleanupError);
+            goto done;
+        }
+    }
+
+    sqlite3_free(state->name);
+    sqlite3_free(state->prefix);
+    state->name = nextName;
+    state->prefix = nextPrefix;
+    state->viewSql = viewSql;
+    nextName = nextPrefix = viewSql = 0;
+
+done:
+    sqlite3_free(query);
+    sqlite3_free(detach);
+    sqlite3_free(attach);
+    sqlite3_free(create);
+    sqlite3_free(cleanup);
+    sqlite3_free(nextName);
+    sqlite3_free(nextPrefix);
+    sqlite3_free(viewSql);
+    return rc;
+}
+
+static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
+    const char *args[2] = {"", ""};
+    char *error = 0;
+    int i, rc;
+    for (i = 0; i < argc; ++i) {
+        if (sqlite3_value_type(argv[i]) != SQLITE_TEXT) {
+            sqlite3_result_error(ctx, "isa: arguments must be TEXT", -1);
+            return;
+        }
+        args[i] = (const char *)sqlite3_value_text(argv[i]);
+        if (!args[i]) {
+            sqlite3_result_error_nomem(ctx);
+            return;
+        }
+        if (memchr(args[i], 0, (size_t)sqlite3_value_bytes(argv[i]))) {
+            sqlite3_result_error(ctx, "isa: identifier contains an embedded NUL", -1);
+            return;
+        }
+    }
+    rc = infoschemaInitActivate(sqlite3_context_db_handle(ctx), args[0], args[1], &error);
+    if (rc == SQLITE_OK) {
+        sqlite3_result_int(ctx, SQLITE_OK);
+    } else if (rc == SQLITE_NOMEM) {
+        sqlite3_result_error_nomem(ctx);
+    } else {
+        sqlite3_result_error(ctx, error ? error : sqlite3_errstr(rc), -1);
+        sqlite3_result_error_code(ctx, rc);
+    }
+    sqlite3_free(error);
+}
+
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+static int infoschemaOmitAutoactivation(void) {
+#ifdef _WIN32
+    wchar_t value[2];
+    return GetEnvironmentVariableW(L"OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
+#else
+    const char *value = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
+    return value && *value;
+#endif
+}
+#endif
+
 /* Register each definition on this connection and preserve the first failure. */
 static int infoschemaInit(sqlite3 *db) {
     size_t i;
+    int argc;
     for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
         const InfoschemaDef *def = &infoschemaDefs[i];
         int rc = sqlite3_create_module(db, def->zName, &infoschemaModule, (void *)def);
         if (rc != SQLITE_OK) return rc;
     }
+    for (argc = 0; argc <= 2; ++argc) {
+        int rc = sqlite3_create_function_v2(db, "isa", argc, SQLITE_UTF8 | SQLITE_DIRECTONLY,
+                                           0, infoschemaActivateSql, 0, 0, 0);
+        if (rc != SQLITE_OK) return rc;
+    }
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+    if (!infoschemaOmitAutoactivation()) {
+        char *error = 0;
+        int rc = infoschemaInitActivate(db, "", "", &error);
+        sqlite3_free(error);
+        return rc;
+    }
+#endif
     return SQLITE_OK;
 }
 

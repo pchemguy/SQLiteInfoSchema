@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** The current [TASKS.md](TASKS.md) incorporates Phase 7. Revision 4 records the checks against the [phase evidence](features/003_47cded7-main-sqlite-schema/PHASE-REPORT.md).
+**Ready.** The current [TASKS.md](TASKS.md) incorporates Phase 8. Revision 5 records the checks against the [phase evidence](features/004_3359bce-information-schema-activation/PHASE-REPORT.md).
 
 ## Original preparation gate
 
@@ -69,3 +69,9 @@ After the three issues and both native milestones closed, reconciled the two par
 Checked unique T-001 through T-037 and the unchanged order of the preceding tasks. Phase 7 has two delivery tasks and one phase review with their original prerequisites. The main checklist owns execution and the archived checklist records campaign history. Both platforms, release inputs and tracking are assigned to their verified tasks. Reviewed [TASKS.md](TASKS.md) at blob `79d1b894ccfa8caa10967faa08bc74e68a25168f`. [Campaign evidence](features/003_47cded7-main-sqlite-schema/README.md)
 
 After verified closure of all three issues and both Phase 7 milestones, reconciled the two remaining parent checkboxes. All task evidence is identical to the reviewed list. The final checklist blob is `2775587f5f1f77c7f87e7b908c4455e5fc7a13b5`.
+
+## Revision 5. Information schema activation
+
+Checked the ordered set of project tasks from T-001 through T-040, the Phase 8 dependencies, report ownership and retained historical checklists. Verified the selected build variants, both pytest roots and release materials. Reviewed [TASKS.md](TASKS.md) at blob `107f8fa5228a64d6c43f193608fa6404e236caf4`. [Campaign evidence](features/004_3359bce-information-schema-activation/README.md)
+
+After verified closure of all three issues and both Phase 8 milestones, checked the remaining parent rows. All task evidence is identical to the reviewed list. The final checklist blob is `0ee86c7870960100ef1a67f6d2af3c58af22cd55`.

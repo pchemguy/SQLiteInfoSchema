@@ -6,11 +6,15 @@ The shortcuts in [PROJECT.md](PROJECT.md) share one read-only SQLite virtual tab
 
 The custom build includes `infoschema.c` in the amalgamation and enables `SQLITE_ENABLE_INFOSCHEMA`. On connection initialization, SQLite's `SQLITE_EXTRA_AUTOEXT` hook invokes the generated `sqlite3ExtraAutoExtInit(db)` dispatcher. Its Info Schema entry calls `sqlite3InfoschemaInit(db)`, which delegates to `infoschemaInit(db)`. The integration points are in the [build harness](../../sqlite_msbuild.bat), [dispatcher generator](../../tool/patch_sqlite_misc_autoext.tcl), and [extension template](../../src/infoschema.c).
 
-All SQL object registration calls occur inside `infoschemaInit`. It starts with `main_sqlite_schema` and follows with the `is_*` definitions in their established order. For each name it calls `sqlite3_create_module` with the supplied connection, the shared `sqlite3_module`, and a pointer to the shortcut's immutable definition. It stops at the first registration error and returns the SQLite result code through the dispatcher. Opening a connection registers names only. Reflection queries run when a shortcut is scanned.
+All SQL object registration calls occur inside `infoschemaInit`. It starts with `main_sqlite_schema` and follows with the `is_*` definitions in their established order. For each name it calls `sqlite3_create_module` with the supplied connection, the shared `sqlite3_module`, and a pointer to the shortcut's immutable definition. It stops at the first registration error and returns the SQLite result code through the dispatcher. It then registers the three DIRECTONLY arities of `isa`. By default, its guarded startup block invokes `infoschemaInitActivate` after registrations. The guard checks the current process environment on each open and is compiled out with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`. Reflection queries run when a shortcut is scanned.
 
 Each name is an eponymous-only virtual table. SQLite can resolve `FROM is_funcs` directly from the module registration. The module leaves `xCreate` and `xUpdate` unset, so it creates no catalog rows and exposes no writes. Ordinary SQLite name resolution applies if a stored table or view has the same name. See SQLite's [virtual table mechanism](https://sqlite.org/vtab.html#eponymous_only_virtual_tables) and [module registration API](https://sqlite.org/c3ref/create_module.html).
 
 The shared `infoschemaConnect` declares each table and calls `sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS)` before publishing its wrapper. This permits stored views and triggers to read the public table when trusted schema is disabled. SQLite prepares the fixed backing SELECT separately on the same connection. It uses that connection's name resolution, function registrations and authorizer. A companion view in an attached schema can reference the public table by its unqualified name.
+
+## Activation ownership
+
+Manual SQL and automatic startup call the same activator on the invoking handle. SQLite client data owns the saved alias, prefix, and companion view identity. The activator reads native `PRAGMA database_list` to find attachments and verifies the stored view SQL and ownership token before detaching an existing schema. The same-handle companion view references the unqualified `main_sqlite_schema` module, which reads `main`.
 
 ## Query execution and ownership
 
