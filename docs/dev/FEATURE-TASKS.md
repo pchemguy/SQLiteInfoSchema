@@ -1,0 +1,16 @@
+# Information schema inventory tasks
+
+## Phase 9 — Information schema inventories
+
+- [ ] Phase 9 — Information schema inventories
+    - [ ] Milestone 9.1 — Inventory views and matching virtual tables
+        - [ ] T-041 — Rename the public virtual tables
+            Depends on accepted preparation published to `main`, implementation authorization and verified Phase 9 tracking. Apply the eleven registration renames and update the existing tests, runtime probes and direct-query examples. Publish the complete migration mapping in the README.
+            Verify same-connection results, column metadata, direct and stored queries, and the expected failure for stored SQL still using each old name before migration. Run the existing suites against a custom SQLite rebuild.
+        - [ ] T-042 — Create the six inventory views during activation
+            Depends on T-041. Extend the existing initializer to create the requested views with the saved alias and normalized prefix and the exact names, columns and order in [FEATURE-SPEC.md](FEATURE-SPEC.md).
+            Verify both trust settings and live inventories, default and custom prefixes, `is__` and `IS__` normalization, and repeated activation using the effective prefix, both opt-outs, reset, external detach and reconstruction inside a savepoint. Verify the complete set survives rollback while caller writes roll back. Deny a later view creation and check error and recovery behavior. Record the 9.1 exit result.
+    - [ ] Milestone 9.2 — Phase review
+        - [ ] T-043 — Verify Phase 9 and prepare the release
+            Depends on T-042 and verified closure of 9.1. Run the custom build and suite across the platform and activation coverage in [FEATURE-PLAN.md](FEATURE-PLAN.md). Reconcile live docs and campaign evidence, update `VERSION` and `RELEASE-NOTES.md`, and verify artifact filenames and checksum.
+            Integrate the verified phase, tag the exact default-branch release commit, and publish and verify the release.
