@@ -44,3 +44,29 @@ FROM (
 ORDER BY name;
 ```
 
+
+```sql
+CREATE VIEW info_name.info_prefix_tables AS
+SELECT name, sql
+FROM is__main_sqlite_schema
+WHERE type='table' AND name NOT GLOB 'sqlite_*'
+ORDER BY name
+
+CREATE VIEW info_name.info_prefix_views AS
+SELECT name, sql
+FROM is__main_sqlite_schema
+WHERE type='view'
+ORDER BY name
+
+CREATE VIEW info_name.info_prefix_indexes AS
+SELECT name, tbl_name, sql
+FROM is__main_sqlite_schema
+WHERE type='index' AND name NOT GLOB 'sqlite_*'
+ORDER BY tbl_name, name
+
+CREATE VIEW info_name.info_prefix_triggers AS
+SELECT name, sql
+FROM is__main_sqlite_schema
+WHERE type='trigger'
+ORDER BY name
+```
