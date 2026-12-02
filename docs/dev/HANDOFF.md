@@ -1,3 +1,3 @@
 # SQLite Info Schema handoff
 
-The [module filter revision](reviews/010_c5c2cbb-module-filter-in-virtual-table/REVISION-REPORT.md) is verified for v0.9.3. The `is__modules` shortcut filters out names matching `is__*`, and the companion modules view reads that shortcut. The `module_count` statistic still counts the full registry.
+The [catalog companion views revision](reviews/011_15155e5-catalog-companion-views/REVISION-PLAN.md) is open from `15155e5c4cc9a43fea0c84e2d8a9748cf1be6910` on `revision/011_15155e5-catalog-companion-views` and targets `main`. It covers removal of four catalog virtual tables and creation of the corresponding companion views. The opening checkpoint ends with the published plan. Implementation is pending. [GitHub issue #104](https://github.com/pchemguy/SQLiteInfoSchema/issues/104)
