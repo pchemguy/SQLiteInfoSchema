@@ -1,5 +1,5 @@
 # SQLite Info Schema handoff
 
-Campaign `007_898313b` proposes [six inventory views and their matching virtual table names](FEATURE.md). The brief awaits human review. [Feature preparation](FEATURE_PREPARATION.md) records the source, branches, and current checkpoint. [Preparation tasks](FEATURE_DOCS_TASKS.md) record stage completion.
+The inventory-view campaign `007_898313b` completed its autodoc pass. See [feature preparation](FEATURE_PREPARATION.md), the [SQL contract](FEATURE-SPEC.md), the [delivery plan](FEATURE-PLAN.md), and the [implementation tasks](FEATURE-TASKS.md).
 
-The baseline is v0.8.2. The [savepoint activation revision report](reviews/006_2e5ace8-savepoint-activation/REVISION-REPORT.md) records the preceding change.
+The next decision is whether to run final package review ([FDOCS-009](https://github.com/pchemguy/SQLiteInfoSchema/issues/94)). Product implementation awaits preparation integration and Phase 9 tracking.

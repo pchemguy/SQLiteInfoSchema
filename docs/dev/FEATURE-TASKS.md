@@ -1,0 +1,11 @@
+# Phase 9 implementation tasks
+
+- [ ] T-041 — Align public inventory virtual table names
+  - Depends on accepted preparation published to `main`, implementation authorization and verified Phase 9 tracking. Change the four registration names and update the existing tests, runtime probes and direct-query examples. Publish all four migration mappings in the README.
+  - Verify same-connection results, column metadata, direct and stored queries, and the expected failure for stored SQL still using each old name before migration. Run the existing suites against a custom SQLite rebuild.
+- [ ] T-042 — Create the six inventory views during activation
+  - Depends on T-041. Extend the existing initializer to create the requested views with the saved alias and prefix and the exact names, columns and order in [FEATURE-SPEC.md](FEATURE-SPEC.md).
+  - Verify both trust settings and live inventories, default and custom names, both opt-outs, reset, external detach and reconstruction inside a savepoint. Verify the complete set survives rollback while caller writes roll back. Deny a later view creation and check error and recovery behavior. Record the 9.1 exit result.
+- [ ] T-043 — Verify Phase 9 and prepare the release
+  - Depends on T-042 and verified closure of 9.1. Run the custom build and suite across the platform and activation coverage in [FEATURE-PLAN.md](FEATURE-PLAN.md). Reconcile live docs and campaign evidence, update `VERSION` and `RELEASE-NOTES.md`, and verify artifact filenames and checksum.
+  - Integrate the verified phase, tag the exact default-branch release commit, and publish and verify the release.

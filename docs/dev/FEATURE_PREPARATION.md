@@ -26,3 +26,6 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | FDOCS-005 | Reviewed the proposed SPEC against the brief, existing activation behavior, and the live shell probe. It defines exact names, columns/order, migration, trust behavior, lifecycle, error handling and an observable verification set. |
 | FDOCS-006 | Reviewed the single additive phase and its rename migration. The plan sequences virtual-table registration, activated views and phase review, with the established release and tracking gates. |
 | FDOCS-007 | The existing repository layout is sufficient. The plan now maps source, direct queries, activation, stored SQL, public docs and the release to their established files. Reviewed the combined plan and layout against the SPEC. |
+| FDOCS-008 | Reviewed the executable tasks against the SPEC and plan. Task IDs follow T-040, each deliverable has one owner, and checks cover rename consumers, view-set creation, savepoint rollback and release readiness. The pass stops before FDOCS-009. |
+
+Next checkpoint: final package QC, FDOCS-009. The preparation milestone remains open.
