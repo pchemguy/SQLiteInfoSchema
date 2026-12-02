@@ -1,5 +1,5 @@
 # SQLite Info Schema handoff
 
-The inventory-view campaign `007_898313b` completed its autodoc pass and incorporated the maintainer’s prefix amendment. Public vtabs use `is__`, and the matching requested view prefix is shortened to a single underscore. See [feature preparation](FEATURE_PREPARATION.md), the [SQL contract](FEATURE-SPEC.md), the [delivery plan](FEATURE-PLAN.md), and the [implementation tasks](FEATURE-TASKS.md).
+Phase 9 completed the six inventory views, the `is__` virtual table migration and prefix normalization. The [phase review](features/007_898313b-inventory-views/PHASE-REPORT.md) records Linux and Windows verification. The [implementation report](features/007_898313b-inventory-views/IMPLEMENTATION-REPORT.md) links the contract and task evidence.
 
-[Final package review](FEATURE-QC-REPORT.md) passed. Preparation commit `6614dc2de4557a0079cbe77c69f646e742689743` is integrated into the default branch atop `6bb8f53280d15cde2ae5e8b4d3f77db2b6f1aef0`. Product implementation awaits approval and Phase 9 tracking.
+The release candidate is v0.9.0. The verified Phase 9 branch at `1e08944` is integrated into the default branch. The [v0.9.0 release](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.9.0) is the distribution entry. The [upgrade guide](../../README.md#upgrade-virtual-table-names) lists the SQL replacements.

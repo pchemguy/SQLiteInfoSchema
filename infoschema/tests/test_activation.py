@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from contracts import rows
+from contracts import REFERENCES, assert_rows, rows
 
 
 @pytest.fixture
@@ -15,6 +15,70 @@ def db(open_db, omit_autoactivation):
 
 def schemas(db):
     return [name for _, name, _ in rows(db, "PRAGMA database_list")]
+
+
+INVENTORY_COLUMNS = {
+    "functions": ("name", "builtin", "type", "enc", "narg", "flags"),
+    "modules": ("name",),
+    "collations": ("seq", "name"),
+    "pragmas": ("name",),
+    "databases": ("seq", "name", "file"),
+    "compile_options": ("name", "value"),
+}
+
+
+def expected_views(prefix=""):
+    return [(prefix + name,) for name in sorted((*INVENTORY_COLUMNS, "main_schema"))]
+
+
+def companion_views(db, schema="information_schema"):
+    return rows(db, f"SELECT name FROM {schema}.sqlite_schema WHERE type='view' ORDER BY name")
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_inventory_views_use_live_metadata(db, open_db, trusted):
+    peer = open_db()
+    for handle in (db, peer):
+        handle.execute(f"PRAGMA trusted_schema={trusted}")
+        assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
+        assert companion_views(handle, "metadata") == expected_views("app_")
+
+    db.create_function("local_inventory", 1, lambda value: value)
+    db.create_collation("local_inventory", lambda left, right: (left > right) - (left < right))
+    db.execute("ATTACH ':memory:' AS local_inventory")
+    for handle in (db, peer):
+        for name, columns in INVENTORY_COLUMNS.items():
+            source = f"is__{name}"
+            reference = REFERENCES[source]
+            if name == "databases":
+                reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
+            rows(handle, reference)
+            expected = rows(handle, reference)
+            cursor = handle.execute(f"SELECT * FROM metadata.app_{name}")
+            assert tuple(field[0] for field in cursor.description) == columns
+            assert_rows(source, cursor.fetchall(), expected)
+        assert rows(handle, "PRAGMA trusted_schema") == [(trusted,)]
+    for name in ("functions", "collations", "databases"):
+        sql = f"SELECT name FROM metadata.app_{name} WHERE name='local_inventory'"
+        assert rows(db, sql) == [("local_inventory",)]
+        assert rows(peer, sql) == []
+
+
+@pytest.mark.parametrize(("requested", "effective"),
+                         [("is__", "is_"), ("IS__", "IS_"), ("is__audit_", "is__audit_")])
+def test_view_prefix_preserves_readable_sources(db, requested, effective):
+    db.execute("PRAGMA trusted_schema=OFF")
+    assert rows(db, "SELECT isa('metadata', ?)", (requested,)) == [(0,)]
+    assert companion_views(db, "metadata") == expected_views(effective)
+    db.execute("CREATE TABLE metadata.keep(value)")
+    assert rows(db, "SELECT isa('', ?)", (effective,)) == [(0,)]
+    assert rows(db, "SELECT isa('', ?)", (requested,)) == [(0,)]
+    assert rows(db, "SELECT name FROM metadata.sqlite_schema WHERE name='keep'") == [("keep",)]
+    db.execute("DETACH metadata")
+    assert rows(db, "SELECT isa()") == [(0,)]
+    assert companion_views(db, "metadata") == expected_views(effective)
+    for name in INVENTORY_COLUMNS:
+        rows(db, f"SELECT * FROM metadata.{effective}{name}")
 
 
 def test_activation_flags_and_arguments(db):
@@ -64,19 +128,19 @@ def test_repeated_activation_changes_reset_and_isolation(db, open_db):
     assert rows(db, "SELECT isa('', 'p'), isa('X'), isa()") == [(0, 0, 0)]
     assert rows(db, "SELECT name FROM x.sqlite_schema WHERE name='cookie'") == [("cookie",)]
     assert rows(db, "SELECT isa('', 'q')") == [(0,)]
-    assert rows(db, "SELECT name FROM x.sqlite_schema") == [("qmain_schema",)]
+    assert companion_views(db, "x") == expected_views("q")
     assert rows(db, "SELECT isa('meta')") == [(0,)]
     assert schemas(db) == ["main", "meta"]
-    assert rows(db, "SELECT name FROM meta.sqlite_schema") == [("qmain_schema",)]
+    assert companion_views(db, "meta") == expected_views("q")
     db.execute("DETACH meta")
     assert rows(db, "SELECT isa()") == [(0,)]
-    assert rows(db, "SELECT name FROM meta.sqlite_schema") == [("qmain_schema",)]
+    assert companion_views(db, "meta") == expected_views("q")
     assert rows(peer, "SELECT isa()") == [(0,)]
     assert rows(db, "SELECT isa('nUlL')") == [(0,)]
     assert schemas(db) == ["main"]
     assert schemas(peer) == ["main", "information_schema"]
     assert rows(db, "SELECT isa()") == [(0,)]
-    assert rows(db, "SELECT name FROM information_schema.sqlite_schema") == [("main_schema",)]
+    assert companion_views(db) == expected_views()
 
 
 def test_activation_preserves_application_attachments(db):
@@ -126,7 +190,7 @@ def test_activation_sql_errors_and_recovery(db, action):
     db.set_authorizer(None)
     assert schemas(db) == (["main", "meta"] if action == sqlite3.SQLITE_DETACH else ["main"])
     assert rows(db, "SELECT isa()") == [(0,)]
-    assert rows(db, "SELECT name FROM meta.sqlite_schema") == [("pmain_schema",)]
+    assert companion_views(db, "meta") == expected_views("p")
     assert rows(db, "SELECT isa('second', 'q')") == [(0,)]
     assert schemas(db) == ["main", "second"]
 
@@ -213,11 +277,13 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
         assert schemas(handle) == (["main"] if omitted else ["main", "information_schema"])
         if not omitted:
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
-            assert rows(handle, "SELECT name FROM is_databases") == [("main",), ("information_schema",)]
-            assert rows(handle, "SELECT value FROM is_stats WHERE name='database_count'") == [(2,)]
+            assert companion_views(handle) == expected_views()
+            assert rows(handle, "SELECT name FROM is__databases") == [("main",), ("information_schema",)]
+            assert rows(handle, "SELECT value FROM is__stats WHERE name='database_count'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
-    assert rows(opted_out, "SELECT narg FROM is_funcs WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
+    assert rows(opted_out, "SELECT narg FROM is__functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
     assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []
+    assert companion_views(opted_out) == expected_views()
 
 
 def test_autoactivation_open_failure(open_db, tmp_path, set_startup_environment):
@@ -270,9 +336,9 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     else:
         db.execute(finish)
     assert rows(db, "SELECT * FROM main.example") == ([(42,)] if finish == "commit" else [])
-    assert rows(db, "SELECT name FROM information_schema.sqlite_schema ORDER BY name") == (
-        [("caller_change",), ("main_schema",)] if finish == "commit" else [("main_schema",)]
-    )
+    assert companion_views(db) == expected_views()
+    caller_table = rows(db, "SELECT name FROM information_schema.sqlite_schema WHERE type='table'")
+    assert caller_table == ([("caller_change",)] if finish == "commit" else [])
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
     assert schemas(db) == ["main"]
@@ -283,8 +349,14 @@ def test_new_attachment_creation_failure_inside_savepoint(db):
     db.execute("SAVEPOINT browser")
     db.execute("INSERT INTO example VALUES (42)")
 
+    created = []
+
     def authorizer(op, arg1, arg2, database, source):
-        return sqlite3.SQLITE_DENY if op == sqlite3.SQLITE_CREATE_VIEW else sqlite3.SQLITE_OK
+        if op == sqlite3.SQLITE_CREATE_VIEW:
+            if arg1 == "compile_options":
+                return sqlite3.SQLITE_DENY
+            created.append(arg1)
+        return sqlite3.SQLITE_OK
 
     db.set_authorizer(authorizer)
     with pytest.raises(sqlite3.DatabaseError, match="not authorized") as err:
@@ -293,7 +365,10 @@ def test_new_attachment_creation_failure_inside_savepoint(db):
     db.set_authorizer(None)
     assert schemas(db) == ["main"]
     assert db.in_transaction
+    assert len(set(created)) == 6 and "main_schema" in created
     assert rows(db, "SELECT * FROM example") == [(42,)]
     db.execute("ROLLBACK TO browser")
     db.execute("RELEASE browser")
     assert rows(db, "SELECT * FROM example") == []
+    assert rows(db, "SELECT isa()") == [(0,)]
+    assert companion_views(db) == expected_views()

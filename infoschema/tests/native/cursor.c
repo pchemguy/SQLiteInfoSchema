@@ -33,7 +33,7 @@ int main(void) {
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     tab.db = db;
     for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
-        if (strcmp(infoschemaDefs[i].zName, "is_funcs") == 0) {
+        if (strcmp(infoschemaDefs[i].zName, "is__functions") == 0) {
             tab.def = &infoschemaDefs[i];
             break;
         }

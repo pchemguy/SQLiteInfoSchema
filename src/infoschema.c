@@ -48,33 +48,33 @@ static const InfoschemaDef infoschemaDefs[] = {
     {"main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
      "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, tbl_name, name"},
-    {"is_funcs", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
+    {"is__functions", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
      "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
      "ORDER BY builtin,name,narg"},
-    {"is_databases", "CREATE TABLE x(seq,name,file)",
+    {"is__databases", "CREATE TABLE x(seq,name,file)",
      "SELECT seq,name,file FROM pragma_database_list"},
-    {"is_colls", "CREATE TABLE x(seq,name)",
+    {"is__collations", "CREATE TABLE x(seq,name)",
      "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
-    {"is_pragmas", "CREATE TABLE x(name)",
+    {"is__pragmas", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_pragma_list ORDER BY name"},
-    {"is_mods", "CREATE TABLE x(name)",
+    {"is__modules", "CREATE TABLE x(name)",
      "SELECT name FROM pragma_module_list ORDER BY name"},
-    {"is_comps", "CREATE TABLE x(name,value)",
+    {"is__compile_options", "CREATE TABLE x(name,value)",
      "WITH options(raw,separator) AS ("
      " SELECT compile_options,instr(compile_options,'=') FROM pragma_compile_options)"
      " SELECT CASE separator WHEN 0 THEN raw ELSE substr(raw,1,separator-1) END,"
      " CASE separator WHEN 0 THEN '' ELSE substr(raw,separator+1) END"
      " FROM options ORDER BY 1"},
-    {"is_tables", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__tables", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TABLES " ORDER BY name"},
-    {"is_views", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__views", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_VIEWS " ORDER BY name"},
-    {"is_indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
+    {"is__indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_INDEXES
      " ORDER BY tbl_name,name"},
-    {"is_triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
+    {"is__triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
      "SELECT name,sql FROM main.sqlite_schema WHERE " INFOSCHEMA_TRIGGERS " ORDER BY name"},
-    {"is_stats", "CREATE TABLE x(name,value)",
+    {"is__stats", "CREATE TABLE x(name,value)",
      "WITH measurements(position,name,value) AS (VALUES"
      " (1,'sqlite_version',sqlite_version()),"
      " (2,'source_id',sqlite_source_id()),"
@@ -297,6 +297,33 @@ static char *infoschemaNewViewSql(const char *prefix) {
                            "SELECT * FROM main_sqlite_schema", prefix, token);
 }
 
+static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
+                                     const char *prefix, const char *mainViewSql) {
+    static const struct {
+        const char *name;
+        const char *order;
+    } inventory[] = {
+        {"functions", "builtin, name, narg"},
+        {"modules", "name"},
+        {"collations", "seq"},
+        {"pragmas", "name"},
+        {"databases", "seq"},
+        {"compile_options", "name"},
+    };
+    sqlite3_str *sql = sqlite3_str_new(db);
+    size_t i;
+    /* The schema stores the unqualified CREATE VIEW text used for ownership. */
+    sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".%s;", name,
+                        mainViewSql + sizeof("CREATE VIEW ") - 1);
+    for (i = 0; i < sizeof(inventory) / sizeof(*inventory); ++i) {
+        sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS "
+                            "SELECT * FROM is__%s ORDER BY %s;",
+                            name, prefix, inventory[i].name,
+                            inventory[i].name, inventory[i].order);
+    }
+    return sqlite3_str_finish(sql);
+}
+
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
 # define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
 #else
@@ -318,7 +345,7 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
-/* Keep the initial view with the new attachment across caller rollbacks.
+/* Keep the initial views with the new attachment across caller rollbacks.
 ** ATTACH itself is connection-local and survives a rollback. Finish only the
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
@@ -345,6 +372,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     int owned = 0, sameName, rc;
     char *query = 0, *detach = 0, *attach = 0, *create = 0, *cleanup = 0;
     char *nextName = 0, *nextPrefix = 0, *viewSql = 0;
+    char normalizedPrefix[sizeof("is_")];
 
     *error = 0;
     if (*name && !reset &&
@@ -354,6 +382,11 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     }
     if (*prefix && !infoschemaIdentifier(prefix)) {
         return infoschemaActivationError(error, "invalid information schema prefix");
+    }
+    if (sqlite3_stricmp(prefix, "is__") == 0) {
+        memcpy(normalizedPrefix, prefix, sizeof(normalizedPrefix) - 1);
+        normalizedPrefix[sizeof(normalizedPrefix) - 1] = '\0';
+        prefix = normalizedPrefix;
     }
     if (reset && !state) return SQLITE_OK;
     if (!*name || reset) name = savedName;
@@ -407,9 +440,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
         cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
         if (viewSql) {
-            /* The schema stores the unqualified CREATE VIEW text. */
-            create = sqlite3_mprintf("CREATE VIEW \"%w\".%s", name,
-                                     viewSql + sizeof("CREATE VIEW ") - 1);
+            create = infoschemaCreateViewsSql(db, name, prefix, viewSql);
         }
         if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
             rc = SQLITE_NOMEM;

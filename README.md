@@ -7,9 +7,27 @@ urls:
 
 # SQLite Info Schema Extension
 
-The custom SQLite build registers read-only virtual tables on every connection. They expose function and module registrations, database settings, and main-schema objects through short names such as `is_funcs`, `is_stats`, and `is_tables`.
+The custom SQLite build registers read-only virtual tables on every connection. They expose function and module registrations, database settings, and main-schema objects through short names such as `is__functions`, `is__stats`, and `is__tables`.
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
+
+## Upgrade virtual table names
+
+From v0.9.0, update direct SQL and recreate stored views and triggers that use these v0.8.2 names. The unprefixed catalog remains `main_sqlite_schema`.
+
+| v0.8.2 | v0.9.0 |
+| --- | --- |
+| `is_databases` | `is__databases` |
+| `is_tables` | `is__tables` |
+| `is_views` | `is__views` |
+| `is_indexes` | `is__indexes` |
+| `is_triggers` | `is__triggers` |
+| `is_funcs` | `is__functions` |
+| `is_colls` | `is__collations` |
+| `is_mods` | `is__modules` |
+| `is_pragmas` | `is__pragmas` |
+| `is_comps` | `is__compile_options` |
+| `is_stats` | `is__stats` |
 
 ## Build and query
 
@@ -23,22 +41,22 @@ out\bin\sqlite3.exe :memory:
 On Linux, build with the [GCC instructions](tool/README.md) and open `"$GCC_HARNESS/out/bin/sqlite3" :memory:`. A new connection to the custom build can query the registered functions immediately.
 
 ```sql
-SELECT * FROM is_funcs;
+SELECT * FROM is__functions;
 SELECT * FROM pragma_function_list() ORDER BY builtin, name, narg;
 ```
 
-Both queries return `name`, `builtin`, `type`, `enc`, `narg`, and `flags`. Overloads have individual rows. For a shorter result, try `SELECT name, narg FROM is_funcs WHERE name = 'abs';`.
+Both queries return `name`, `builtin`, `type`, `enc`, `narg`, and `flags`. Overloads have individual rows. For a shorter result, try `SELECT name, narg FROM is__functions WHERE name = 'abs';`.
 
 ```sql
 SELECT sqlite_compileoption_used('EXTRA_AUTOEXT') AS dispatcher;
-SELECT name FROM pragma_module_list WHERE name = 'is_funcs';
+SELECT name FROM pragma_module_list WHERE name = 'is__functions';
 ```
 
 ## Databases on this connection
 
 ```sql
 ATTACH ':memory:' AS aux;
-SELECT seq, name, file FROM is_databases;
+SELECT seq, name, file FROM is__databases;
 DETACH aux;
 ```
 
@@ -47,17 +65,17 @@ The list follows native attachment order. Creating a temporary table also makes 
 ## Connection registries
 
 ```sql
-SELECT seq, name FROM is_colls;
-SELECT name FROM is_mods ORDER BY name;
-SELECT name FROM is_pragmas WHERE name LIKE 'table%';
+SELECT seq, name FROM is__collations;
+SELECT name FROM is__modules ORDER BY name;
+SELECT name FROM is__pragmas WHERE name LIKE 'table%';
 ```
 
-`is_colls` includes collations registered on the querying handle. `is_mods` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
+`is__collations` includes collations registered on the querying handle. `is__modules` reflects the live module registry. SQLite can register a table-valued PRAGMA module when a statement first uses it.
 
 ## Compile options
 
 ```sql
-SELECT name, value FROM is_comps WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
+SELECT name, value FROM is__compile_options WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
 ```
 
 A flag such as `EXTRA_AUTOEXT` has an empty text value. A setting such as `THREADSAFE=1` becomes `('THREADSAFE', '1')`. The first equals sign separates the name from the complete suffix.
@@ -67,8 +85,8 @@ A flag such as `EXTRA_AUTOEXT` has an empty text value. A setting such as `THREA
 ```sql
 CREATE TABLE main.widget(id INTEGER PRIMARY KEY, code TEXT);
 CREATE TEMP TABLE widget(local_code);
-SELECT rowid, name, sql FROM is_tables WHERE name = 'widget';
-SELECT name, sql FROM is_views;
+SELECT rowid, name, sql FROM is__tables WHERE name = 'widget';
+SELECT name, sql FROM is__views;
 ```
 
 The catalog shortcuts read `main.sqlite_schema` in the current transaction. The query above returns the main table's stored creation SQL. Temporary and attached objects have their own catalogs.
@@ -76,11 +94,11 @@ The catalog shortcuts read `main.sqlite_schema` in the current transaction. The 
 ```sql
 CREATE INDEX main.widget_code ON widget(code);
 CREATE TRIGGER main.widget_changed AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END;
-SELECT name, tbl_name, sql FROM is_indexes;
-SELECT name, sql FROM is_triggers;
+SELECT name, tbl_name, sql FROM is__indexes;
+SELECT name, sql FROM is__triggers;
 ```
 
-`is_indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.
+`is__indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.
 
 ## Main schema catalog
 
@@ -92,7 +110,7 @@ This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `m
 
 ## Database statistics
 
-`is_stats` returns sixteen rows in this order. Its two columns, `name` and `value`, preserve the storage class of each measurement.
+`is__stats` returns sixteen rows in this order. Its two columns, `name` and `value`, preserve the storage class of each measurement.
 
 | Measurements | Keys |
 | --- | --- |
@@ -102,24 +120,37 @@ This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `m
 | Main catalog | `table_count`, `view_count`, `index_count`, `trigger_count` |
 
 ```sql
-SELECT name, value FROM is_stats WHERE name IN ('journal_mode', 'function_count', 'table_count');
+SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count', 'table_count');
 ```
 
 `function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
 SELECT * FROM information_schema.main_schema;
 SELECT isa('metadata', 'app_');
 SELECT * FROM metadata.app_main_schema;
+SELECT * FROM metadata.app_compile_options;
+SELECT isa('', 'is__');
+SELECT * FROM metadata.is_functions;
 SELECT isa('NULL');
 ```
 
-`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. The prefix is used verbatim. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial view survives rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion view can be read with either setting of `trusted_schema`.
+`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. A requested prefix equal to `is__`, in any letter case, loses its last underscore. For example, `is__` gives the view `is_functions` over the virtual table `is__functions`. SQLite Info Schema saves the shortened prefix and uses other prefixes as supplied. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial views survive rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion views can be read with either setting of `trusted_schema`.
+
+
+| Inventory view | Columns |
+| --- | --- |
+| `functions` | `name, builtin, type, enc, narg, flags` |
+| `modules` | `name` |
+| `collations` | `seq, name` |
+| `pragmas` | `name` |
+| `databases` | `seq, name, file` |
+| `compile_options` | `name, value` |
 
 To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
 
@@ -132,8 +163,8 @@ Here the application attaches an in-memory database and creates two companion vi
 ```sql
 PRAGMA trusted_schema=OFF;
 ATTACH ':memory:' AS info_schema;
-CREATE VIEW info_schema.build_options AS SELECT name, value FROM is_comps;
-CREATE VIEW info_schema.main_tables AS SELECT name, sql FROM is_tables;
+CREATE VIEW info_schema.build_options AS SELECT name, value FROM is__compile_options;
+CREATE VIEW info_schema.main_tables AS SELECT name, sql FROM is__tables;
 SELECT * FROM info_schema.build_options WHERE name = 'THREADSAFE';
 SELECT name FROM info_schema.main_tables;
 DETACH info_schema;
@@ -181,7 +212,7 @@ from contextlib import closing
 import sqlite3
 
 with closing(sqlite3.connect(":memory:")) as db:
-    print(db.execute("SELECT name, narg FROM is_funcs WHERE name = 'abs'").fetchall())
+    print(db.execute("SELECT name, narg FROM is__functions WHERE name = 'abs'").fetchall())
 ```
 
 The [GCC/Conda setup and pytest commands](tool/README.md#run-pytest-with-the-custom-library) verify the loaded library against the build. The [shortcut reference](docs/dev/spec/shortcuts.md) gives the native SQL for each table. Each [GitHub release](https://github.com/pchemguy/SQLiteInfoSchema/releases) includes the extension source and its SHA-256 checksum.

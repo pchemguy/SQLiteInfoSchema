@@ -11,9 +11,24 @@ import pytest
 from contracts import REFERENCES, assert_rows, compare, declarations
 
 
-INVENTORIES = ("is_databases", "is_funcs", "is_colls", "is_pragmas", "is_mods", "is_comps")
-CATALOGS = ("is_tables", "is_views", "is_indexes", "is_triggers")
-SHORTCUTS = ("main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is_stats",)
+INVENTORIES = ("is__databases", "is__functions", "is__collations", "is__pragmas", "is__modules", "is__compile_options")
+CATALOGS = ("is__tables", "is__views", "is__indexes", "is__triggers")
+SHORTCUTS = ("main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is__stats",)
+
+
+PREVIOUS_SHORTCUTS = {
+    "is_databases": "is__databases",
+    "is_funcs": "is__functions",
+    "is_colls": "is__collations",
+    "is_pragmas": "is__pragmas",
+    "is_mods": "is__modules",
+    "is_comps": "is__compile_options",
+    "is_tables": "is__tables",
+    "is_views": "is__views",
+    "is_indexes": "is__indexes",
+    "is_triggers": "is__triggers",
+    "is_stats": "is__stats",
+}
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -25,8 +40,8 @@ def test_inventories_on_two_connections(db, open_db):
     for handle in (db, peer):
         for name in INVENTORIES:
             compare(handle, name)
-    assert db.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (2,)
-    assert peer.execute("SELECT count(*) FROM is_funcs WHERE name='surface_fn'").fetchone() == (0,)
+    assert db.execute("SELECT count(*) FROM is__functions WHERE name='surface_fn'").fetchone() == (2,)
+    assert peer.execute("SELECT count(*) FROM is__functions WHERE name='surface_fn'").fetchone() == (0,)
 
 
 def test_catalog_and_inventories_together(catalog):
@@ -58,11 +73,10 @@ def test_shell_references(build_root):
         assert_rows(name, [tuple(v.values()) for v in actual], [tuple(v.values()) for v in native])
 
 
-def test_complete_surface_on_fresh_handles(open_db):
-    released_names = ("databases", "tables", "views", "indexes", "triggers", "funcs",
-                      "colls", "mods", "pragmas", "comps", "stats")
-    expected = {"is_" + name for name in released_names} | {"main_sqlite_schema"}
-    absent = set(released_names) | {"is_main_sqlite_schema"}
+def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
+    expected = set(PREVIOUS_SHORTCUTS.values()) | {"main_sqlite_schema"}
+    absent = (set(PREVIOUS_SHORTCUTS) | {name.removeprefix("is_") for name in PREVIOUS_SHORTCUTS}
+              | {"is_main_sqlite_schema", "is__main_sqlite_schema"})
     assert expected == set(SHORTCUTS) == set(REFERENCES)
     for db in (open_db(), open_db()):
         registered = {name for name, in db.execute("SELECT name FROM pragma_module_list")}
@@ -126,11 +140,24 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
         assert_rows(name, actual, expected)
         assert [tuple(map(type, row)) for row in actual] == expected_types
 
-    if name == "is_funcs":
+    if name == "is__functions":
         assert any(row[0] == "reader_only_fn" for row in expected)
-    if name == "is_tables":
+    if name == "is__tables":
         assert {row[0] for row in expected} == {"event", "captured"}
     assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
+
+
+def test_previous_shortcut_views_can_be_migrated(db):
+    db.execute("PRAGMA trusted_schema=OFF")
+    for previous, current in PREVIOUS_SHORTCUTS.items():
+        db.execute(f"CREATE VIEW stored_inventory AS SELECT * FROM {previous}")
+        with pytest.raises(sqlite3.OperationalError, match=rf"no such table: (main\.)?{previous}$"):
+            db.execute("SELECT * FROM stored_inventory")
+        db.execute("DROP VIEW stored_inventory")
+        db.execute(f"CREATE VIEW stored_inventory AS SELECT * FROM {current}")
+        expected = compare(db, current)
+        assert_rows(current, db.execute("SELECT * FROM stored_inventory").fetchall(), expected)
+        db.execute("DROP VIEW stored_inventory")
 
 
 @pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
@@ -164,9 +191,9 @@ def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
             BEGIN;
             DROP VIEW app_functions;
             DROP TRIGGER capture_functions;
-            CREATE VIEW app_functions AS SELECT narg FROM is_funcs WHERE name='abs';
+            CREATE VIEW app_functions AS SELECT narg FROM is__functions WHERE name='abs';
             CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT narg FROM is_funcs WHERE name='abs';
+                INSERT INTO captured SELECT narg FROM is__functions WHERE name='abs';
             END;
             COMMIT;
         """)
@@ -177,7 +204,7 @@ def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
         reader.execute("INSERT INTO event VALUES(1)")
         assert reader.execute("SELECT * FROM captured").fetchall() == [(1,)]
         assert reader.execute("SELECT * FROM tables").fetchall() == [("application row",)]
-        assert reader.execute("SELECT name FROM is_tables WHERE name='tables'").fetchall() == [("tables",)]
+        assert reader.execute("SELECT name FROM is__tables WHERE name='tables'").fetchall() == [("tables",)]
 
 
 def test_readme_examples(build_root, tmp_path):

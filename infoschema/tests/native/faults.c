@@ -4,8 +4,8 @@
 #include "sqlite3.h"
 
 static const char *const registration_order[] = {
-    "main_sqlite_schema", "is_funcs", "is_databases", "is_colls", "is_pragmas", "is_mods",
-    "is_comps", "is_tables", "is_views", "is_indexes", "is_triggers", "is_stats"
+    "main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
+    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats"
 };
 static void *funcs_definition;
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
@@ -23,7 +23,7 @@ static int register_module(sqlite3 *db, const char *name, const sqlite3_module *
     assert((size_t)registrations < sizeof(registration_order) / sizeof(registration_order[0]));
     assert(strcmp(name, registration_order[registrations]) == 0);
     if (++registrations == refuse_call) return SQLITE_BUSY;
-    if (strcmp(name, "is_funcs") == 0) funcs_definition = data;
+    if (strcmp(name, "is__functions") == 0) funcs_definition = data;
     return sqlite3_create_module(db, name, mod, data);
 }
 

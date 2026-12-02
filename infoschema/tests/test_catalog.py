@@ -54,27 +54,27 @@ def test_main_catalog_name_precedence(catalog):
 
 
 def test_empty_tables(db):
-    assert compare(db, "is_tables") == []
+    assert compare(db, "is__tables") == []
 
 
 def test_main_tables(catalog):
-    assert declarations(catalog, "is_tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    listed = compare(catalog, "is_tables")
+    assert declarations(catalog, "is__tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    listed = compare(catalog, "is__tables")
     assert [r[0] for r in listed] == ["sqliteXdemo", "widget"]
     assert listed[1][1] == "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)"
     assert rows(catalog, "SELECT name FROM main.sqlite_schema WHERE name='sqlite_sequence'")
 
 
 def test_main_views_and_transaction(catalog):
-    assert declarations(catalog, "is_views") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    expected = {name: compare(catalog, name) for name in ("is_tables", "is_views")}
-    assert expected["is_views"] == [("widget_view", "CREATE VIEW widget_view AS SELECT code FROM widget")]
+    assert declarations(catalog, "is__views") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    expected = {name: compare(catalog, name) for name in ("is__tables", "is__views")}
+    assert expected["is__views"] == [("widget_view", "CREATE VIEW widget_view AS SELECT code FROM widget")]
     assert "temp_code" not in repr(expected) and "aux_code" not in repr(expected)
     catalog.execute("SAVEPOINT ddl")
     catalog.execute("CREATE TABLE main.pending(id)")
     catalog.execute("CREATE VIEW main.pending_view AS SELECT id FROM pending")
-    assert "pending" in dict(compare(catalog, "is_tables"))
-    assert "pending_view" in dict(compare(catalog, "is_views"))
+    assert "pending" in dict(compare(catalog, "is__tables"))
+    assert "pending_view" in dict(compare(catalog, "is__views"))
     catalog.execute("ROLLBACK TO ddl")
     catalog.execute("RELEASE ddl")
     for name in expected:
@@ -82,11 +82,11 @@ def test_main_views_and_transaction(catalog):
 
 
 def test_table_scan_positions(catalog):
-    sql = "SELECT rowid,name FROM is_tables"
+    sql = "SELECT rowid,name FROM is__tables"
     expected = [(1, "sqliteXdemo"), (2, "widget")]
     assert rows(catalog, sql) == expected
     assert rows(catalog, sql + " WHERE name='widget'") == expected[1:]
-    assert rows(catalog, "SELECT a.name,b.name FROM is_tables a JOIN is_tables b "
+    assert rows(catalog, "SELECT a.name,b.name FROM is__tables a JOIN is__tables b "
                          "ON b.rowid=a.rowid ORDER BY a.rowid") == [(n, n) for _, n in expected]
     first, second = catalog.execute(sql), catalog.execute(sql)
     assert first.fetchone() == second.fetchone() == expected[0]
@@ -97,26 +97,26 @@ def test_table_scan_positions(catalog):
 
 
 def test_explicit_and_automatic_indexes(catalog):
-    assert declarations(catalog, "is_indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
-    listed = compare(catalog, "is_indexes")
+    assert declarations(catalog, "is__indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
+    listed = compare(catalog, "is__indexes")
     assert listed == [
         ("idx_widget_code", "widget", "CREATE INDEX idx_widget_code ON widget(code)"),
         ("sqlite_autoindex_widget_1", "widget", None),
     ]
-    assert rows(catalog, "SELECT typeof(sql) FROM is_indexes WHERE sql IS NULL") == [("null",)]
+    assert rows(catalog, "SELECT typeof(sql) FROM is__indexes WHERE sql IS NULL") == [("null",)]
 
 
 def test_main_trigger_and_index_scope(catalog):
-    assert declarations(catalog, "is_triggers") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    assert compare(catalog, "is_triggers") == [
+    assert declarations(catalog, "is__triggers") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    assert compare(catalog, "is__triggers") == [
         ("widget_change", "CREATE TRIGGER widget_change AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END"),
     ]
-    for name in ("is_indexes", "is_triggers"):
+    for name in ("is__indexes", "is__triggers"):
         listed = compare(catalog, name)
         assert "temp_code" not in repr(listed) and "aux_code" not in repr(listed)
 
 
-@pytest.mark.parametrize("name", ["main_sqlite_schema", "is_tables", "is_views", "is_indexes", "is_triggers"])
+@pytest.mark.parametrize("name", ["main_sqlite_schema", "is__tables", "is__views", "is__indexes", "is__triggers"])
 def test_denied_catalog_read_and_recovery(catalog, name):
     catalog.execute("PRAGMA trusted_schema=OFF")
     catalog.execute(f"CREATE VIEW snapshot AS SELECT * FROM {name}")

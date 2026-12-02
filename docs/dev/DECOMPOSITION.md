@@ -17,15 +17,15 @@ The definitions own the following SQL details. The module can handle every short
 | Shortcuts | Column declarations and query ownership |
 | --- | --- |
 | `main_sqlite_schema` | Declares the visible column `rowid INTEGER` followed by `type`, `name`, `tbl_name` and `sql`, each declared `TEXT`. The fixed query projects the native rowid and applies its name filter to every object type. |
-| `is_tables`, `is_views`, `is_indexes`, `is_triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `is_stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
-| `is_databases`, `is_funcs`, `is_colls`, `is_mods`, `is_pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
-| `is_comps`, `is_stats` | Declare `name` and `value` without a type. The `is_comps` query splits option text at the first `=`. The `is_stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
+| `is__tables`, `is__views`, `is__indexes`, `is__triggers` | Declare the projected catalog columns as `TEXT`. Each query selects from `main.sqlite_schema`. The catalog predicates are shared with the corresponding `is__stats` counts, including the literal `sqlite_` prefix exclusion for tables. |
+| `is__databases`, `is__functions`, `is__collations`, `is__modules`, `is__pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
+| `is__compile_options`, `is__stats` | Declare `name` and `value` without a type. The `is__compile_options` query splits option text at the first `=`. The `is__stats` query reads native sources directly and sorts by an internal ordinal. Only the two public columns reach the cursor. |
 
 ## Information schema activation
 
 `infoschemaInitActivate` takes the SQLite handle and normalized TEXT inputs. It returns a SQLite result code and an optional diagnostic allocated by SQLite. The caller releases the message with `sqlite3_free`. The `isa` callback checks storage classes and input byte lengths and returns integer zero or propagates the SQLite error. The initializer uses the same routine after successful registration and returns its result through the dispatcher.
 
-`InfoschemaActivation` owns the alias, prefix and stored view SQL in connection client data. The view SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and records them after successful view creation. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
+`InfoschemaActivation` owns the alias, effective prefix and catalog view SQL in connection client data. The catalog SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and records them after creating the catalog view and all six inventory views. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
 
 ## SQLite callback interfaces
 

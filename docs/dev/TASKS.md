@@ -1,6 +1,6 @@
 # SQLite Info Schema implementation tasks
 
-The current shell query is `SELECT * FROM is_funcs`. The completed tasks below retain the SQL names used when their checks ran. T-003 supplies the build and demonstration recipe. The [delivery plan](PLAN.md) defines the phase exits. The [layout](layout.md) assigns source and test locations, the [decomposition](DECOMPOSITION.md) defines the C ownership rules, and the [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define acceptance.
+The current shell query is `SELECT * FROM is__functions`. The completed tasks below retain the SQL names used when their checks ran. T-003 supplies the build and demonstration recipe. The [delivery plan](PLAN.md) defines the phase exits. The [layout](layout.md) assigns source and test locations, the [decomposition](DECOMPOSITION.md) defines the C ownership rules, and the [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define acceptance.
 
 Before work on each eligible phase, verify its GitHub phase label, milestones, and task issues by readback. Each issue must have its phase label and its parent milestone. An unverified association blocks implementation of that phase. Later phases start from the verified integration of their predecessor. The implementation range is selected separately.
 
@@ -188,3 +188,21 @@ Each delivery milestone assigns its exit to a named task below. That task review
             Depends on T-039 and verified closure of 8.1. Review the combined change. Verify custom Linux GCC/Conda and native Windows MSVC, both pytest roots and the supported workspace without a root README using the [build guide](../../tool/README.md#run-pytest-with-the-custom-library). Record the running SQLite source ID, interpreter, shell and mapped library. Reconcile the live project contracts, task evidence and accepted campaign archive.
             **Phase and release exit.** Set `VERSION` to `0.8.0` and document the new default, opt-outs and `isa` in `RELEASE-NOTES.md`. Exercise the release filename check on a temporary version-bearing name, then rebuild and verify the exact `infoschema.c` and `infoschema.c.sha256` pair from tracked source. Record the phase and final implementation reports and refresh the handoff. After verified integration into `main`, publish and read back v0.8.0 and verify the uploaded assets.
             **Verification.** Both default and compile-omitted builds passed 95 cases from both pytest roots on Linux and native Windows x64 MSVC. Without the root README, the tested layouts passed 94 with one expected skip. Reconciled the current contracts, verified the release inventory, negative filename check, source and checksum. [Phase review](features/004_3359bce-information-schema-activation/PHASE-REPORT.md) and [implementation report](features/004_3359bce-information-schema-activation/IMPLEMENTATION-REPORT.md).
+
+## Phase 9 — Information schema inventories
+
+- [x] Phase 9 — Information schema inventories
+    - [x] Milestone 9.1 — Inventory views and matching virtual tables
+        - [x] T-041 — Rename the public virtual tables
+            Depends on accepted preparation published to `main`, implementation authorization and verified Phase 9 tracking. Apply the eleven registration renames and update the existing tests, runtime probes and direct-query examples. Publish the complete migration mapping in the README.
+            Verify same-connection results, column metadata, direct and stored queries, and the expected failure for stored SQL still using each old name before migration. Run the existing suites against a custom SQLite rebuild.
+            Verification: The custom GCC/Conda build (SQLite source f39db0687e78bd8) passed 102 pytest cases from both pytest roots. The tests verify all eleven registrations and stored view migrations at trusted_schema=OFF. Python mapped the exact candidate library.
+        - [x] T-042 — Create the six inventory views during activation
+            Depends on T-041. Extend the existing initializer to create the requested views with the saved alias and normalized prefix and the exact names, columns and order in [FEATURE-SPEC.md](features/007_898313b-inventory-views/FEATURE-SPEC.md).
+            Verify both trust settings and live inventories, default and custom prefixes, `is__` and `IS__` normalization, and repeated activation using the effective prefix, both opt-outs, reset, external detach and reconstruction inside a savepoint. Verify the complete set survives rollback while caller writes roll back. Deny a later view creation and check error and recovery behavior. Record the 9.1 exit result.
+            Verification: Both GCC/Conda variants passed 107 tests at both pytest roots. Six targeted cases demonstrated the missing behavior on the T-041 build. See the [milestone report](features/007_898313b-inventory-views/9.1.md).
+    - [x] Milestone 9.2 — Phase review
+        - [x] T-043 — Verify Phase 9 and prepare the release
+            Depends on T-042 and verified closure of 9.1. Run the custom build and suite across the platform and activation coverage in [FEATURE-PLAN.md](features/007_898313b-inventory-views/FEATURE-PLAN.md). Reconcile live docs and campaign evidence, update `VERSION` and `RELEASE-NOTES.md`, and verify artifact filenames and checksum.
+            Integrate the verified phase, tag the exact default-branch release commit, and publish and verify the release.
+            Verification: The default and compile-omitted Linux GCC and native Windows MSVC builds each passed 107 tests from both pytest roots. Verified the no-README layout with one expected skip, all 24 activation checks with SQLite debug assertions, and the stable release asset names and checksum. [Phase review](features/007_898313b-inventory-views/PHASE-REPORT.md).
