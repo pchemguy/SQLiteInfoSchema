@@ -23,3 +23,4 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | FDOCS-002 | The maintainer accepted the brief at e7dd29c and selected autodoc for the remaining documents. |
 | FDOCS-003 | Existing architecture accepted for reuse. The in-memory companion, connection-local state, ownership marker and innocuous SQL virtual table layer already provide the required boundaries. The view-set expansion uses the same activation entry points. |
 | FDOCS-004 | The decomposition records the two affected owners and the full initialization boundary. Public SQL consists of the six view names and four renamed vtabs. |
+| FDOCS-005 | Reviewed the proposed SPEC against the brief, existing activation behavior, and the live shell probe. It defines exact names, columns/order, migration, trust behavior, lifecycle, error handling and an observable verification set. |
