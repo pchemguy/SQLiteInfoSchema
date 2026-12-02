@@ -28,10 +28,14 @@ FDOCS-002 proposes the [feature brief](FEATURE.md) and the maintainer approved i
 | FDOCS-007 | The existing repository layout is sufficient. The plan now maps source, direct queries, activation, stored SQL, public docs and the release to their established files. Reviewed the combined plan and layout against the SPEC. |
 | FDOCS-008 | Reviewed the executable tasks against the SPEC and plan. Task IDs follow T-040, each deliverable has one owner, and checks cover rename consumers, view-set creation, savepoint rollback and release readiness. The pass stops before FDOCS-009. |
 
-Next checkpoint: final package QC, FDOCS-009. The preparation milestone remains open.
+Next checkpoint after the autodoc pass was final package QC, FDOCS-009.
 
-An additional shell probe reproduced a circular view at the valid prefix `is_`. The decomposition and SPEC preserve that prefix with a distinct internal registration of the same vtab definition. The [SPEC review](FEATURE-SPEC-REVIEW-REPORT.md), [plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md), and [task review](FEATURE-TASKS-REVIEW-REPORT.md) record the scoped checks for the updated source. Package QC remains pending.
+An additional shell probe reproduced a circular view at the valid prefix `is_`. The decomposition and SPEC preserve that prefix with a distinct internal registration of the same vtab definition. The [SPEC review](FEATURE-SPEC-REVIEW-REPORT.md), [plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md), and [task review](FEATURE-TASKS-REVIEW-REPORT.md) record the scoped checks for the updated source. Package QC followed this scoped review.
 
 ## Scope amendment
 
-The maintainer directed that the virtual table prefix change from `is_` to `is__` and that the requested view prefix `is__` use a single underscore. This supersedes the earlier alternate-registration proposal. The scope includes all eleven currently prefixed vtabs, retains `main_sqlite_schema`, and retains the expanded inventory base names. The SQLite identifier comparison is case-insensitive, so the normalized prefix drops its last underscore while keeping the supplied letter case. Comparison and persistence use the effective prefix. The brief, contract, decomposition, plan and tasks reflect the amendment. Scoped reviews were refreshed. Final package review is pending.
+The maintainer directed that the virtual table prefix change from `is_` to `is__` and that the requested view prefix `is__` use a single underscore. This supersedes the earlier alternate-registration proposal. The scope includes all eleven currently prefixed vtabs, retains `main_sqlite_schema`, and retains the expanded inventory base names. The SQLite identifier comparison is case-insensitive, so the normalized prefix drops its last underscore while keeping the supplied letter case. Comparison and persistence use the effective prefix. The brief, contract, decomposition, plan and tasks reflect the amendment. Scoped reviews were refreshed. Final package review followed this amendment.
+
+## Final package review
+
+The maintainer approved proceeding to the final preparation check. FDOCS-009 passed against `51d017bd890ca4850ab5c43aba98d6fad7b7ffa1`. The [package report](FEATURE-QC-REPORT.md) records traceability, tracking, regression evidence and scope. Preparation integration targets `main` at `6bb8f53280d15cde2ae5e8b4d3f77db2b6f1aef0` and preserves its intervening note edit. Implementation authorization remains pending.
