@@ -35,6 +35,22 @@ def test_module_registry(db):
     assert {"is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules"} <= names
 
 
+def test_default_modules_view_filters_only_the_companion(db):
+    db.execute("SELECT isa()").fetchone()
+    names = compare(db, "is__modules")
+    assert ("is__main_sqlite_schema",) in names
+    assert ("is__modules",) in names
+    expected = db.execute(
+        "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"
+    ).fetchall()
+    assert db.execute("SELECT * FROM information_schema.modules").fetchall() == expected
+    count, native_count = db.execute(
+        "SELECT (SELECT value FROM is__stats WHERE name='module_count'), "
+        "(SELECT count(*) FROM pragma_module_list)"
+    ).fetchone()
+    assert count == native_count > len(expected)
+
+
 def test_real_compile_options(db):
     assert declarations(db, "is__compile_options") == [("name", "", 0), ("value", "", 0)]
     raw = [r[0] for r in db.execute("PRAGMA compile_options")]

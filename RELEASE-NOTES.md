@@ -1,5 +1,5 @@
-InfoSchema v0.9.1 exposes the complete main catalog through `main_sqlite_schema` and the companion `main_schema` view. SQLite-internal entries such as automatic indexes and `sqlite_sequence` are now visible. The mixed catalog keeps its native rowids and sort order. The separate `is__tables` listing and table count still exclude SQLite-internal table names.
+SQLite Info Schema v0.9.2 renames the main catalog virtual table from `main_sqlite_schema` to `is__main_sqlite_schema`. Update direct queries and recreate stored views and triggers that reference the retired name. The companion view remains `main_schema` and exposes the same full catalog.
 
-The compile-options inventory uses the `iif` projection over `pragma_compile_options`. The two columns remain `name` and `value`, in name order. Options without an equals sign have an empty value, and an option value can contain additional equals signs.
+The companion `modules` view excludes names matching `is__*` with SQLite's case-sensitive `GLOB`. The direct `is__modules` virtual table and the `module_count` statistic still reflect the full registry.
 
-The release contains `infoschema.c` and its SHA-256 checksum. Use the tag's source archive for the matching tests and documentation.
+The release includes `infoschema.c` and its SHA-256 checksum. The tagged source archive contains the matching tests and documentation.

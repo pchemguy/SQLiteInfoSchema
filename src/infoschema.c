@@ -45,7 +45,7 @@ typedef struct {
 #define INFOSCHEMA_TRIGGERS "type='trigger'"
 
 static const InfoschemaDef infoschemaDefs[] = {
-    {"main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
+    {"is__main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
      "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
      "ORDER BY type, tbl_name, name"},
     {"is__functions", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
@@ -293,7 +293,7 @@ static char *infoschemaNewViewSql(const char *prefix) {
     }
     token[sizeof(token) - 1] = '\0';
     return sqlite3_mprintf("CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
-                           "SELECT * FROM main_sqlite_schema", prefix, token);
+                           "SELECT * FROM is__main_sqlite_schema", prefix, token);
 }
 
 static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
@@ -301,13 +301,14 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
     static const struct {
         const char *name;
         const char *order;
+        const char *filter;
     } inventory[] = {
-        {"functions", "builtin, name, narg"},
-        {"modules", "name"},
-        {"collations", "seq"},
-        {"pragmas", "name"},
-        {"databases", "seq"},
-        {"compile_options", "name"},
+        {"functions", "builtin, name, narg", ""},
+        {"modules", "name", " WHERE name NOT GLOB 'is__*'"},
+        {"collations", "seq", ""},
+        {"pragmas", "name", ""},
+        {"databases", "seq", ""},
+        {"compile_options", "name", ""},
     };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
@@ -316,9 +317,9 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
                         mainViewSql + sizeof("CREATE VIEW ") - 1);
     for (i = 0; i < sizeof(inventory) / sizeof(*inventory); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS "
-                            "SELECT * FROM is__%s ORDER BY %s;",
+                            "SELECT * FROM is__%s%s ORDER BY %s;",
                             name, prefix, inventory[i].name,
-                            inventory[i].name, inventory[i].order);
+                            inventory[i].name, inventory[i].filter, inventory[i].order);
     }
     return sqlite3_str_finish(sql);
 }

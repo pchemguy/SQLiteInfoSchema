@@ -4,7 +4,7 @@
 #include "sqlite3.h"
 
 static const char *const registration_order[] = {
-    "main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
+    "is__main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
     "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats"
 };
 static void *funcs_definition;

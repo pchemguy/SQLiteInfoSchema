@@ -13,7 +13,7 @@ Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development
 
 ## Upgrade virtual table names
 
-From v0.9.0, update direct SQL and recreate stored views and triggers that use these v0.8.2 names. The unprefixed catalog remains `main_sqlite_schema`.
+From v0.9.0, update direct SQL and recreate stored views and triggers that use these v0.8.2 names. From v0.9.2, use `is__main_sqlite_schema` in place of `main_sqlite_schema` in direct SQL and stored views and triggers.
 
 | v0.8.2 | v0.9.0 |
 | --- | --- |
@@ -103,10 +103,10 @@ SELECT name, sql FROM is__triggers;
 ## Main schema catalog
 
 ```sql
-SELECT * FROM main_sqlite_schema;
+SELECT * FROM is__main_sqlite_schema;
 ```
 
-This unprefixed virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. Both this virtual table and the companion `main_schema` view include SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Automatic indexes can have SQL NULL in the `sql` column. The [reference query](docs/dev/spec/shortcuts.md#main_sqlite_schema) gives the exact SQL.
+This virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. Both this virtual table and the companion `main_schema` view include SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Automatic indexes can have SQL NULL in the `sql` column. The [reference query](docs/dev/spec/shortcuts.md#is__main_sqlite_schema) gives the exact SQL.
 
 ## Database statistics
 
@@ -127,7 +127,7 @@ SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The companion `modules` view hides names matching `is__*` with SQLite's case-sensitive `GLOB`. The direct `is__modules` shortcut and the `module_count` statistic include those names. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
