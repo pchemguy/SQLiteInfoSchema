@@ -16,7 +16,7 @@
 | FDOCS-001 | [#144](https://github.com/pchemguy/SQLiteInfoSchema/issues/144) | Baseline, scope, branch identities and tracking checked. Existing project provenance reused. |
 | FDOCS-002 | [#142](https://github.com/pchemguy/SQLiteInfoSchema/issues/142) | The maintainer approved the published brief and selected autodoc and implementation. |
 | FDOCS-003 | [#148](https://github.com/pchemguy/SQLiteInfoSchema/issues/148) | Reuse main architecture. The existing module supplies native scans and the initializer creates local backing tables. |
-| FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Pending. |
+| FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Reuse the existing declaration, cursor and error handling. The new inventory has native SQLite values in all three columns. |
 | FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | Pending. |
 | FDOCS-006 | [#150](https://github.com/pchemguy/SQLiteInfoSchema/issues/150) | Pending. |
 | FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Pending. |
