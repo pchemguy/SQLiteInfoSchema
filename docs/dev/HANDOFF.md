@@ -1,3 +1,3 @@
 # SQLite Info Schema handoff
 
-The [catalog and statistics companion views revision](reviews/011_15155e5-catalog-companion-views/REVISION-REPORT.md) is verified for v0.10.0. The type-specific catalog views and `stats` use the matching `is__*` virtual tables. The counts in `is__stats` use the virtual table inventories and their filters. [GitHub issue #104](https://github.com/pchemguy/SQLiteInfoSchema/issues/104)
+The [statistics key revision](reviews/012_2ed0bff-plural-statistics-keys/REVISION-PLAN.md) is open from `2ed0bff565752243f54e0d23b167dc097669ee3a` on `revision/012_2ed0bff-plural-statistics-keys` and targets `main`. The plan records the ten revised names for `is__stats` and its companion view. Implementation is pending. [GitHub issue #105](https://github.com/pchemguy/SQLiteInfoSchema/issues/105)
