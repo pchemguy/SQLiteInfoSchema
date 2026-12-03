@@ -49,7 +49,7 @@ def test_catalog_and_inventories_together(catalog):
     for name in SHORTCUTS:
         compare(catalog, name)
     counts = [catalog.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in CATALOGS]
-    assert counts == [2, 1, 2, 1]
+    assert counts == [2, 1, 1, 1]
 
 
 def test_shell_references(build_root):

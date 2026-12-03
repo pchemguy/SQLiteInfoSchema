@@ -11,7 +11,7 @@ The extension uses the connection supplied by SQLite. Its reflection tables expo
 
 ## Information schema activation
 
-A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Six companion views expose functions, modules, collations, PRAGMAs, databases, and compile options. The companion `modules` view inherits the name filter from `is__modules`. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
+A default build creates the private in-memory `information_schema` on each new connection. Its `main_schema` view exposes the main catalog. Additional companion views expose the inventories, four catalog listings, and statistics through their matching shortcuts. An application can use the DIRECTONLY `isa()` function to choose an alias and a view-name prefix, or to detach the owned schema and reset its options. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` and the process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` control this startup behavior. [SQL contract](SPEC.md#information-schema-activation)
 
 ## Build and registration
 
@@ -27,7 +27,7 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 | `is__databases` | `seq`, `name`, `file` | One row per database reported by `pragma_database_list`, in its native order. Includes attached databases and the temporary database when present. |
 | `is__tables` | `name`, `sql` | Catalog rows of type `table`, excluding names with the reserved `sqlite_` prefix, ordered by `name`. |
 | `is__views` | `name`, `sql` | Views ordered by `name`. |
-| `is__indexes` | `name`, `tbl_name`, `sql` | Indexes ordered by `tbl_name`, then `name`. Includes SQLite-created indexes that have a catalog row, preserving their `NULL` creation SQL. |
+| `is__indexes` | `name`, `tbl_name`, `sql` | Indexes ordered by `tbl_name`, then `name`. Excludes names matching `sqlite_*`. |
 | `is__triggers` | `name`, `sql` | Triggers ordered by `name`. |
 | `is__functions` | `name`, `builtin`, `type`, `enc`, `narg`, `flags` | Every row from `pragma_function_list`, ordered by `builtin`, `name`, then `narg`. |
 | `is__collations` | `seq`, `name` | Registered collations ordered by `seq`. |
@@ -44,6 +44,6 @@ The underscore in the reserved `sqlite_` prefix is literal. For example, a user 
 | --- | --- |
 | `sqlite_version`, `source_id` | SQLite version and source identifier. |
 | `schema_version`, `application_id`, `user_version`, `journal_mode` | Current settings of the main database. |
-| `database_count`, `function_count`, `collation_count`, `module_count`, `pragma_count` | Counts from the current connection's reflection queries. `function_count` counts distinct function names, so multiple arities contribute once. |
+| `database_count`, `function_count`, `collation_count`, `module_count`, `pragma_count` | Counts from the matching connection inventory shortcuts. The module count inherits the `is__modules` filter. `function_count` counts distinct function names, so multiple arities contribute once. |
 | `compile_option_count` | Number of rows reported by `pragma_compile_options`. |
-| `table_count`, `view_count`, `index_count`, `trigger_count` | Main-schema object counts using the same selection rules as the corresponding shortcuts. |
+| `table_count`, `view_count`, `index_count`, `trigger_count` | Main-schema object counts from the corresponding shortcuts. |
