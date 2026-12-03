@@ -146,6 +146,9 @@ def test_activation_view_and_directonly(db, trusted):
     expected_catalog = rows(db, "SELECT * FROM is__main_sqlite_schema")
     assert cursor.fetchall() == expected_catalog
     assert rows(db, "SELECT * FROM metadata._catalog") == expected_catalog
+    db.executescript("ATTACH ':memory:' AS aux; CREATE TABLE aux.attached_widget(id)")
+    assert rows(db, "SELECT name FROM metadata._catalog('aux')") == [("attached_widget",)]
+    assert rows(db, "SELECT * FROM metadata.app_main_schema") == expected_catalog
     assert rows(db, "SELECT sql FROM metadata.sqlite_schema WHERE name='_catalog'") == [
         ("CREATE VIRTUAL TABLE _catalog USING pragma_schema",)
     ]
