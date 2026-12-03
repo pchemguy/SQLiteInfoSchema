@@ -1,9 +1,8 @@
 # SQLite Info Schema handoff
 
-Feature campaign `020_816a74c` prepares the migration of the companion tables, views, indexes, and triggers listings.
+Campaign 020 prepares migration of the four companion catalog views.
 
 - [Feature brief](FEATURE.md)
+- [Specification](FEATURE-SPEC.md)
+- [Implementation tasks](FEATURE-TASKS.md)
 - [Preparation record](FEATURE_PREPARATION.md)
-- [Preparation tasks](FEATURE_DOCS_TASKS.md)
-- [Preparation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/41)
-- [Phase 13 verification](features/019_0d98ea3-database-inventory-backing/PHASE-REPORT.md)
