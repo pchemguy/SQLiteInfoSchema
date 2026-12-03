@@ -277,6 +277,7 @@ static const InfoschemaDef infoschemaInventoryDefs[] = {
     {"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
     {"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
     {"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
+    {"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
 };
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
@@ -350,7 +351,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         }
         sqlite3_free(source);
         if (def == &infoschemaCatalogDef) {
-            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list or pragma_list");
+            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list, pragma_list or database_list");
         }
     }
     if (argc >= 4) {
