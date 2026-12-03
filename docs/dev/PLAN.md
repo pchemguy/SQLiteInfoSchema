@@ -14,6 +14,7 @@ The current function listing is `SELECT * FROM is__functions;` on a newly opened
 | 8. Information schema activation | `isa` and `information_schema.main_schema` | A connection can activate, configure and reset its in-memory companion schema. |
 | 9. Information schema inventories | Six companion views and eleven `is__` names | Read live inventories in the attached schema with either trust setting. |
 | 10. Catalog backing for the information schema | Named `pragma_schema` catalog | Read any attached schema catalog through a named instance and use the same path for the companion's main view. |
+| 11. Module inventory backing | Complete native registry through `_modules` | Use the existing module to back the companion inventory under either trust setting. |
 
 ## Phase 1. Function discovery
 
@@ -110,6 +111,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 | --- | --- |
 | 10.1 Named catalog and companion activation | Verify named catalog instances, source selection, trust settings, cursor independence, and live catalog results. Install `_catalog` before the companion views while preserving the activation and cleanup contract. |
 | 10.2 Phase review and release | Verify the custom GCC and MSVC builds, both startup policies and pytest roots, and the release source and checksum. |
+
+## Phase 11. Module inventory backing
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 11.1 Module inventory instance | Verify the separate declaration, complete native registry without additional registrations, and companion activation and trust behavior. |
+| 11.2 Phase review and release | Verify the two custom Linux build variants, archived evidence and the v0.13.0 source and checksum. |
+
+[Feature evidence](features/016_3d8d587-module-inventory-instance/README.md)
 
 ## Integration and review
 

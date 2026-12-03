@@ -217,3 +217,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 10.2. Phase review and release
 
 - [x] T-046 — Verify the catalog phase and prepare the release. [Phase verification](features/013_4b91683-single-module-infoschema/PHASE-REPORT.md)
+
+## Phase 11. Module inventory backing
+
+### Milestone 11.1. Module inventory instance
+
+- [x] T-047 — Add the native module inventory instance.
+- [x] T-048 — Back the companion modules view with the local instance. [Milestone verification](features/016_3d8d587-module-inventory-instance/11.1.md)
+
+### Milestone 11.2. Phase review and release
+
+- [x] T-049 — Verify Phase 11 and prepare v0.13.0. [Phase verification](features/016_3d8d587-module-inventory-instance/PHASE-REPORT.md)

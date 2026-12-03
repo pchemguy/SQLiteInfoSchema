@@ -1,7 +1,5 @@
-SQLite Info Schema v0.12.0 adds the read-only `pragma_schema` module for named catalog instances. `CREATE VIRTUAL TABLE temp.catalog_preview USING pragma_schema(main)` exposes the live main catalog. An omitted argument, bare `NULL`, or a blank string selects `main`.
+SQLite Info Schema v0.13.0 adds a named `_modules` instance through the existing `pragma_schema` module. It reads native `PRAGMA module_list` and exposes one `name` column without adding a registration.
 
-Activation now creates `_catalog` in the companion database. The `main_schema` view reads that table under either `trusted_schema` setting and retains the original catalog rowids. The configured view prefix applies to `main_schema`. The module is always named `pragma_schema`, and the backing table is always named `_catalog`.
+The companion `modules` view returns the full registry in name order, including `is__*` names, with `trusted_schema` either `ON` or `OFF`. The configured alias and view prefix apply. The direct catalog interface supports eponymous and named-instance queries, including an explicit schema argument.
 
-All existing `is__*` shortcuts remain available.
-
-The release includes `infoschema.c` and its SHA-256 checksum.
+The release includes `infoschema.c` and `infoschema.c.sha256`.

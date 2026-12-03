@@ -1,6 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign `016_3d8d587` has verified milestone 11.1 on its feature branch. The local `_modules` table and the companion `modules` view both return the full native registry, including `is__*` names.
+Campaign `016_3d8d587` delivers a named module inventory instance and an unfiltered companion `modules` view under either trust setting. Both include the registered `is__*` names.
 
-- [Milestone evidence](features/016_3d8d587-module-inventory-instance/11.1.md) records 131 passing tests per Linux build.
-- The [phase review task](FEATURE-TASKS.md) follows verified closure of milestone 11.1.
+- [Campaign archive](features/016_3d8d587-module-inventory-instance/README.md)
+- [Phase verification](features/016_3d8d587-module-inventory-instance/PHASE-REPORT.md) records 131 passing tests per Linux build at both pytest roots.
+- [v0.13.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.
