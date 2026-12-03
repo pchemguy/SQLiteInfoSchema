@@ -112,16 +112,16 @@ WITH measurements(position, name, value) AS (
         (4,  'application_id',       (SELECT application_id FROM pragma_application_id)),
         (5,  'user_version',         (SELECT user_version FROM pragma_user_version)),
         (6,  'journal_mode',         (SELECT journal_mode FROM pragma_journal_mode)),
-        (7,  'database_count',       (SELECT count(*) FROM is__databases)),
-        (8,  'function_count',       (SELECT count(DISTINCT name) FROM is__functions)),
-        (9,  'collation_count',      (SELECT count(*) FROM is__collations)),
-        (10, 'module_count',         (SELECT count(*) FROM is__modules)),
-        (11, 'pragma_count',         (SELECT count(*) FROM is__pragmas)),
-        (12, 'compile_option_count', (SELECT count(*) FROM is__compile_options)),
-        (13, 'table_count',          (SELECT count(*) FROM is__tables)),
-        (14, 'view_count',           (SELECT count(*) FROM is__views)),
-        (15, 'index_count',          (SELECT count(*) FROM is__indexes)),
-        (16, 'trigger_count',        (SELECT count(*) FROM is__triggers))
+        (7,  'databases',           (SELECT count(*) FROM is__databases)),
+        (8,  'functions_distinct',  (SELECT count(DISTINCT name) FROM is__functions)),
+        (9,  'collations',          (SELECT count(*) FROM is__collations)),
+        (10, 'modules',             (SELECT count(*) FROM is__modules)),
+        (11, 'pragmas',             (SELECT count(*) FROM is__pragmas)),
+        (12, 'compile_options',     (SELECT count(*) FROM is__compile_options)),
+        (13, 'tables',              (SELECT count(*) FROM is__tables)),
+        (14, 'views',               (SELECT count(*) FROM is__views)),
+        (15, 'indexes',             (SELECT count(*) FROM is__indexes)),
+        (16, 'triggers',            (SELECT count(*) FROM is__triggers))
 )
 SELECT name, +value AS value
 FROM measurements

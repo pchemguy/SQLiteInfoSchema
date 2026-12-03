@@ -36,7 +36,7 @@ The extension is built into the custom SQLite amalgamation. Every new connection
 | `is__compile_options` | `name`, `value` | Compile options ordered by `name`. Split at the first `=` and retain the remaining text. A flag without `=` has an empty text value. |
 | `is__stats` | `name`, `value` | Sixteen measurements in the sequence below. Each value retains the SQLite storage class of the underlying query. |
 
-The underscore in the reserved `sqlite_` prefix is literal. For example, a user table named `sqliteXdemo` appears in `is__tables` and contributes to `table_count`. See SQLite's [schema table](https://www.sqlite.org/schematab.html) and [PRAGMA reference](https://www.sqlite.org/pragma.html).
+The underscore in the reserved `sqlite_` prefix is literal. For example, a user table named `sqliteXdemo` appears in `is__tables` and contributes to `tables`. See SQLite's [schema table](https://www.sqlite.org/schematab.html) and [PRAGMA reference](https://www.sqlite.org/pragma.html).
 
 ## Statistics
 
@@ -44,6 +44,6 @@ The underscore in the reserved `sqlite_` prefix is literal. For example, a user 
 | --- | --- |
 | `sqlite_version`, `source_id` | SQLite version and source identifier. |
 | `schema_version`, `application_id`, `user_version`, `journal_mode` | Current settings of the main database. |
-| `database_count`, `function_count`, `collation_count`, `module_count`, `pragma_count` | Counts from the matching connection inventory shortcuts. The module count inherits the `is__modules` filter. `function_count` counts distinct function names, so multiple arities contribute once. |
-| `compile_option_count` | Number of rows reported by `pragma_compile_options`. |
-| `table_count`, `view_count`, `index_count`, `trigger_count` | Main-schema object counts from the corresponding shortcuts. |
+| `databases`, `functions_distinct`, `collations`, `modules`, `pragmas` | Counts from the matching connection inventory shortcuts. The module count inherits the `is__modules` filter. `functions_distinct` counts distinct function names, so multiple arities contribute once. |
+| `compile_options` | Number of rows in `is__compile_options`. |
+| `tables`, `views`, `indexes`, `triggers` | Main-schema object counts from the corresponding shortcuts. |

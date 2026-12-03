@@ -116,14 +116,14 @@ This virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_
 | --- | --- |
 | SQLite build | `sqlite_version`, `source_id` |
 | Main database | `schema_version`, `application_id`, `user_version`, `journal_mode` |
-| Connection and build inventories | `database_count`, `function_count`, `collation_count`, `module_count`, `pragma_count`, `compile_option_count` |
-| Main catalog | `table_count`, `view_count`, `index_count`, `trigger_count` |
+| Connection and build inventories | `databases`, `functions_distinct`, `collations`, `modules`, `pragmas`, `compile_options` |
+| Main catalog | `tables`, `views`, `indexes`, `triggers` |
 
 ```sql
-SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count', 'table_count');
+SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'functions_distinct', 'tables');
 ```
 
-The counts read the corresponding `is__*` virtual tables. `function_count` counts distinct names. `module_count` excludes names matching `is__*`, and `index_count` excludes names matching `sqlite_*`. The count queries use ordinary SQLite name resolution, so a same-named table in `temp` can change the result.
+The counts read the corresponding `is__*` virtual tables. `functions_distinct` counts distinct names. `modules` excludes names matching `is__*`, and `indexes` excludes names matching `sqlite_*`. The count queries use ordinary SQLite name resolution, so a same-named table in `temp` can change the result.
 
 ## Activate the information schema
 

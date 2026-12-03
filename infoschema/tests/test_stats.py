@@ -3,10 +3,10 @@ from contracts import compare, declarations, rows
 
 KEYS = (
     "sqlite_version", "source_id", "schema_version", "application_id", "user_version",
-    "journal_mode", "database_count", "function_count", "collation_count", "module_count",
-    "pragma_count", "compile_option_count", "table_count", "view_count", "index_count", "trigger_count",
+    "journal_mode", "databases", "functions_distinct", "collations", "modules",
+    "pragmas", "compile_options", "tables", "views", "indexes", "triggers",
 )
-OBJECTS = {"table_count": "is__tables", "view_count": "is__views", "index_count": "is__indexes", "trigger_count": "is__triggers"}
+OBJECTS = {"tables": "is__tables", "views": "is__views", "indexes": "is__indexes", "triggers": "is__triggers"}
 
 
 def test_statistics_schema_rows_and_types(db):
@@ -18,7 +18,7 @@ def test_statistics_schema_rows_and_types(db):
         ("text", "text" if key in text else "integer") for key in KEYS
     ]
     assert rows(db, "SELECT rowid FROM is__stats") == [(n,) for n in range(1, 17)]
-    assert rows(db, "SELECT name FROM is__stats WHERE name='database_count' AND value='1'") == []
+    assert rows(db, "SELECT name FROM is__stats WHERE name='databases' AND value='1'") == []
 
 
 def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, tmp_path):
@@ -43,14 +43,14 @@ def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, 
     for handle, m, header in [(db, actual, (103, 201, 31, "wal", 2)),
                               (peer, other, (105, 203, 33, "delete", 1))]:
         assert tuple(m[k] for k in ("application_id", "user_version", "schema_version",
-                                    "journal_mode", "database_count")) == header
+                                    "journal_mode", "databases")) == header
         assert (m["sqlite_version"], m["source_id"]) == handle.execute(
             "SELECT sqlite_version(),sqlite_source_id()").fetchone()
-        assert m["module_count"] == handle.execute("SELECT count(*) FROM is__modules").fetchone()[0]
-        assert m["function_count"] == handle.execute(
+        assert m["modules"] == handle.execute("SELECT count(*) FROM is__modules").fetchone()[0]
+        assert m["functions_distinct"] == handle.execute(
             "SELECT count(DISTINCT name) FROM is__functions").fetchone()[0]
-    assert actual["function_count"] == before["function_count"] + 1
-    assert actual["collation_count"] == before["collation_count"] + 1
+    assert actual["functions_distinct"] == before["functions_distinct"] + 1
+    assert actual["collations"] == before["collations"] + 1
     assert rows(db, "SELECT narg FROM is__functions WHERE name='stats_overload'") == [(1,), (2,)]
     assert other == peer_before
 
@@ -79,6 +79,6 @@ def test_measurements_follow_shortcut_name_resolution(catalog):
     before = dict(compare(catalog, "is__stats"))
     catalog.execute("CREATE TEMP TABLE is__indexes(decoy)")
     catalog.execute("INSERT INTO temp.is__indexes VALUES (1), (2), (3)")
-    assert dict(compare(catalog, "is__stats")) == {**before, "index_count": 3}
+    assert dict(compare(catalog, "is__stats")) == {**before, "indexes": 3}
     catalog.execute("DROP TABLE temp.is__indexes")
     assert dict(compare(catalog, "is__stats")) == before
