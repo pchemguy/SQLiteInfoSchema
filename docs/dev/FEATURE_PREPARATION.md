@@ -19,6 +19,6 @@
 | FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Reuse the existing declaration, cursor and error handling. The new inventory has native SQLite values in all three columns. |
 | FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | The contract fixes the selector, exact shape, read-only access, ordering, live scope and compatibility. Checked against the accepted brief and existing cursor interface. |
 | FDOCS-006 | [#150](https://github.com/pchemguy/SQLiteInfoSchema/issues/150) | Phase 13 has a delivery milestone and a review and release milestone. Checked the implementation and verification order. |
-| FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Pending. |
+| FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Reuse the main layout. src/infoschema.c owns implementation, the existing pytest suites own checks, and the README owns usage. |
 | FDOCS-008 | [#146](https://github.com/pchemguy/SQLiteInfoSchema/issues/146) | Pending. |
 | FDOCS-009 | [#143](https://github.com/pchemguy/SQLiteInfoSchema/issues/143) | Pending. |
