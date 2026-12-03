@@ -1,7 +1,9 @@
 # SQLite Info Schema handoff
 
-Campaign `017_af16490` delivers native local backing instances for `collations`, `compile_options`, `functions`, and `pragmas`. The views preserve their established results and work under either trust setting.
+Revision `018_42b39d0` proposes create-only `isa()` activation. The campaign is open at the planning checkpoint.
 
-- [Campaign archive](features/017_af16490-inventory-view-backing/README.md)
-- [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md) records 140 passing tests per Linux build at both pytest roots.
-- [v0.14.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.
+- [Revision plan](reviews/018_42b39d0-isa-create-only/REVISION-PLAN.md)
+- Baseline `42b39d0aac03c063a13b7020e79786131da7c6b8` on `main`
+- Working branch `revision/018_42b39d0-isa-create-only`
+- Integration target `main`
+- [v0.14.0 release notes](../../RELEASE-NOTES.md)
