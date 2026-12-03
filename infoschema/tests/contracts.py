@@ -15,6 +15,22 @@ def rows(db, sql, params=()):
     return db.execute(sql, params).fetchall()
 
 
+NATIVE_INVENTORIES = {
+    "collations": ("collation_list", (0,)),
+    "compile_options": ("compile_options", (0,)),
+    "functions": ("function_list", (1, 0, 4)),
+    "pragmas": ("pragma_list", (0,)),
+}
+
+
+def native_inventory(db, name):
+    pragma, keys = NATIVE_INVENTORIES[name]
+    result = rows(db, f"PRAGMA {pragma}")
+    if name == "compile_options":
+        result = [(option.partition("=")[0], option.partition("=")[2]) for option, in result]
+    return sorted(result, key=lambda row: tuple(row[column] for column in keys))
+
+
 def declarations(db, name):
     return rows(db, "SELECT name, type, hidden FROM pragma_table_xinfo(?) ORDER BY cid", (name,))
 

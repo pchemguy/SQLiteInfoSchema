@@ -1,7 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign `017_af16490` prepares the four companion inventory view migrations. The working branch `design-docs/017_af16490-inventory-view-backing` starts from `af1649062ff9587849f5effa3655ec89c054fbaf` on `main`.
+Campaign `017_af16490` delivers native local backing instances for `collations`, `compile_options`, `functions`, and `pragmas`. The views preserve their established results and work under either trust setting.
 
-- [Feature preparation](FEATURE_PREPARATION.md) records the opening context and verified [GitHub milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/35).
-- The [preparation package](FEATURE-QC-REPORT.md) passed QC. Publish its integration and verify Phase 12 tracking before T-050.
-- [Phase 11 evidence](features/016_3d8d587-module-inventory-instance/PHASE-REPORT.md) records the native module inventory baseline.
+- [Campaign archive](features/017_af16490-inventory-view-backing/README.md)
+- [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md) records 140 passing tests per Linux build at both pytest roots.
+- [v0.14.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.

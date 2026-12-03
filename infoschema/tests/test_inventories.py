@@ -1,4 +1,9 @@
-from contracts import compare, declarations
+from collections import Counter
+import sqlite3
+
+import pytest
+
+from contracts import NATIVE_INVENTORIES, compare, declarations, native_inventory, rows
 
 
 def test_database_list(omit_autoactivation, db):
@@ -49,6 +54,36 @@ def test_default_modules_view_exposes_the_full_registry(db):
     assert count == len(expected) < len(native)
 
 
+@pytest.mark.parametrize("name,columns", [
+    ("collations", ("seq", "name")),
+    ("compile_options", ("name", "value")),
+    ("functions", ("name", "builtin", "type", "enc", "narg", "flags")),
+    ("pragmas", ("name",)),
+])
+def test_named_native_inventory(omit_autoactivation, db, name, columns):
+    pragma, _ = NATIVE_INVENTORIES[name]
+    registry = rows(db, "PRAGMA module_list")
+    db.execute(f"CREATE VIRTUAL TABLE temp.inventory USING pragma_schema(NULL, '{pragma}')")
+    expected = native_inventory(db, name)
+    cursor = db.execute("SELECT * FROM temp.inventory")
+    assert tuple(field[0] for field in cursor.description) == columns
+    assert Counter(cursor.fetchall()) == Counter(expected)
+    assert rows(db, "PRAGMA module_list") == registry
+    assert declarations(db, "inventory") == [(column, "", 0) for column in columns]
+
+    def authorizer(action, subject, argument, database, source):
+        if action == sqlite3.SQLITE_PRAGMA and subject == pragma:
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(db, "SELECT * FROM temp.inventory")
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    db.set_authorizer(None)
+    assert Counter(rows(db, "SELECT * FROM temp.inventory")) == Counter(expected)
+
+
 def test_real_compile_options(db):
     assert declarations(db, "is__compile_options") == [("name", "", 0), ("value", "", 0)]
     raw = [r[0] for r in db.execute("PRAGMA compile_options")]
@@ -68,4 +103,4 @@ def test_compile_option_suffixes(db):
     ]
     assert db.execute("SELECT * FROM is__compile_options").fetchall() == expected
     db.execute("SELECT isa()").fetchone()
-    assert db.execute("SELECT * FROM information_schema.compile_options").fetchall() == expected
+    assert rows(db, "SELECT * FROM information_schema.compile_options") == native_inventory(db, "compile_options")

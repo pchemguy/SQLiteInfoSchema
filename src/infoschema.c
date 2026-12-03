@@ -271,8 +271,14 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-static const InfoschemaDef infoschemaModuleListDef = {
-    0, "CREATE TABLE x(name TEXT)", "PRAGMA module_list"
+enum { INFOSCHEMA_COMPILE_OPTIONS = 0 };
+
+static const InfoschemaDef infoschemaInventoryDefs[] = {
+    [INFOSCHEMA_COMPILE_OPTIONS] = {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
+    {"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
+    {"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
+    {"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
+    {"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
 };
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
@@ -331,18 +337,22 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
     int rc;
     *out = 0;
     if (argc > 5) {
-        return infoschemaCatalogError(error, "expected a schema name and optional module_list source");
+        return infoschemaCatalogError(error, "expected a schema name and optional inventory source");
     }
     if (argc == 5) {
         char *source;
+        size_t i;
         rc = infoschemaParseCatalogName(argv[4], &source);
         if (rc == SQLITE_NOMEM) return rc;
-        if (source && sqlite3_stricmp(source, "module_list") == 0) {
-            def = &infoschemaModuleListDef;
+        for (i = 0; source && i < sizeof(infoschemaInventoryDefs) / sizeof(*infoschemaInventoryDefs); ++i) {
+            if (sqlite3_stricmp(source, infoschemaInventoryDefs[i].zName) == 0) {
+                def = &infoschemaInventoryDefs[i];
+                break;
+            }
         }
         sqlite3_free(source);
-        if (def != &infoschemaModuleListDef) {
-            return infoschemaCatalogError(error, "expected module_list as the optional source");
+        if (def == &infoschemaCatalogDef) {
+            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list or pragma_list");
         }
     }
     if (argc >= 4) {
@@ -353,7 +363,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         if (rc != SQLITE_OK) return rc;
     }
     rc = infoschemaConnect(db, (void *)def, argc, argv, out, error);
-    if (rc == SQLITE_OK && def != &infoschemaModuleListDef) {
+    if (rc == SQLITE_OK && def == &infoschemaCatalogDef) {
         ((InfoschemaVtab *)*out)->catalogSchema = schema;
     } else {
         sqlite3_free(schema);
@@ -363,7 +373,9 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
 
 static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
     int i, hasSchemaArgument = 0;
-    (void)tab;
+    if (((InfoschemaVtab *)tab)->def != &infoschemaCatalogDef) {
+        return infoschemaBestIndex(tab, plan);
+    }
     for (i = 0; i < plan->nConstraint; ++i) {
         const struct sqlite3_index_constraint *constraint = &plan->aConstraint[i];
         if (constraint->iColumn != INFOSCHEMA_CATALOG_SCHEMA_COLUMN ||
@@ -386,7 +398,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     char *sql;
     int rc;
-    if (tab->def == &infoschemaModuleListDef) {
+    if (tab->def != &infoschemaCatalogDef) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
     (void)idxNum;
@@ -416,6 +428,30 @@ invalid:
     return tab->base.zErrMsg ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
+static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
+                                   int col) {
+    InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    const char *option, *equals;
+    if (tab->def != &infoschemaInventoryDefs[INFOSCHEMA_COMPILE_OPTIONS]) {
+        return infoschemaColumn(cursor, ctx, col);
+    }
+
+    option = (const char *)sqlite3_column_text(cur->stmt, 0);
+    if (!option) {
+        sqlite3_result_error_nomem(ctx);
+        return SQLITE_NOMEM;
+    }
+    equals = strchr(option, '=');
+    if (col == 0) {
+        sqlite3_result_text(ctx, option, equals ? (int)(equals - option) : -1,
+                            SQLITE_TRANSIENT);
+    } else {
+        sqlite3_result_text(ctx, equals ? equals + 1 : "", -1, SQLITE_TRANSIENT);
+    }
+    return SQLITE_OK;
+}
+
 static const sqlite3_module infoschemaCatalogModule = {
     .iVersion = 1,
     .xCreate = infoschemaCatalogConnect,
@@ -428,7 +464,7 @@ static const sqlite3_module infoschemaCatalogModule = {
     .xFilter = infoschemaCatalogFilter,
     .xNext = infoschemaNext,
     .xEof = infoschemaEof,
-    .xColumn = infoschemaColumn,
+    .xColumn = infoschemaCatalogColumn,
     .xRowid = infoschemaRowid
 };
 
@@ -465,25 +501,24 @@ static char *infoschemaNewViewSql(const char *prefix) {
                            "ORDER BY type, tbl_name, name", prefix, token);
 }
 
-static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
+static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
                                      const char *prefix, const char *mainViewSql) {
     static const struct {
         const char *name;
         const char *query;
     } views[] = {
-        {"functions", "SELECT * FROM is__functions ORDER BY builtin, name, narg"},
+        {"functions", "SELECT * FROM _functions ORDER BY builtin, name, narg"},
         {"modules", "SELECT name FROM _modules ORDER BY name"},
-        {"collations", "SELECT * FROM is__collations ORDER BY seq"},
-        {"pragmas", "SELECT * FROM is__pragmas ORDER BY name"},
+        {"collations", "SELECT * FROM _collations ORDER BY seq"},
+        {"pragmas", "SELECT * FROM _pragmas ORDER BY name"},
         {"databases", "SELECT * FROM is__databases ORDER BY seq"},
-        {"compile_options", "SELECT * FROM is__compile_options ORDER BY name"},
+        {"compile_options", "SELECT * FROM _compile_options ORDER BY name"},
         {"tables", "SELECT name, sql FROM is__tables ORDER BY name"},
         {"views", "SELECT name, sql FROM is__views ORDER BY name"},
         {"indexes", "SELECT name, tbl_name, sql FROM is__indexes ORDER BY tbl_name, name"},
         {"triggers", "SELECT name, sql FROM is__triggers ORDER BY name"},
         {"stats", "SELECT name, value FROM is__stats"},
     };
-    sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
     /* The schema stores the unqualified CREATE VIEW text used for ownership. */
     sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".%s;", name,
@@ -492,20 +527,29 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
         sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS %s;",
                             name, prefix, views[i].name, views[i].query);
     }
-    return sqlite3_str_finish(sql);
 }
 
 static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                                       const char *prefix, const char *mainViewSql) {
-    char *views = infoschemaCreateViewsSql(db, name, prefix, mainViewSql);
-    char *sql;
-    if (!views) return 0;
-    sql = sqlite3_mprintf(
-        "CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;"
-        "CREATE VIRTUAL TABLE \"%w\"._modules USING pragma_schema(NULL, 'module_list');%s",
-        name, name, views);
-    sqlite3_free(views);
-    return sql;
+    static const struct {
+        const char *name;
+        const char *arguments;
+    } instances[] = {
+        {"_catalog", ""},
+        {"_modules", "(NULL, 'module_list')"},
+        {"_collations", "(NULL, 'collation_list')"},
+        {"_compile_options", "(NULL, 'compile_options')"},
+        {"_functions", "(NULL, 'function_list')"},
+        {"_pragmas", "(NULL, 'pragma_list')"},
+    };
+    sqlite3_str *sql = sqlite3_str_new(db);
+    size_t i;
+    for (i = 0; i < sizeof(instances) / sizeof(*instances); ++i) {
+        sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".%s USING pragma_schema%s;",
+                            name, instances[i].name, instances[i].arguments);
+    }
+    infoschemaAppendViewsSql(sql, name, prefix, mainViewSql);
+    return sqlite3_str_finish(sql);
 }
 
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)

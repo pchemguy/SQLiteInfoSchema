@@ -15,6 +15,7 @@ The current function listing is `SELECT * FROM is__functions;` on a newly opened
 | 9. Information schema inventories | Six companion views and eleven `is__` names | Read live inventories in the attached schema with either trust setting. |
 | 10. Catalog backing for the information schema | Named `pragma_schema` catalog | Read any attached schema catalog through a named instance and use the same path for the companion's main view. |
 | 11. Module inventory backing | Complete native registry through `_modules` | Use the existing module to back the companion inventory under either trust setting. |
+| 12. Native inventory backing | Four local native inventory instances | Use native PRAGMAs for collations, compile options, functions and supported PRAGMAs under either trust setting. |
 
 ## Phase 1. Function discovery
 
@@ -120,6 +121,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 | 11.2 Phase review and release | Verify the two custom Linux build variants, archived evidence and the v0.13.0 source and checksum. |
 
 [Feature evidence](features/016_3d8d587-module-inventory-instance/README.md)
+
+## Phase 12. Native inventory backing
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 12.1 Inventory instances and views | Verify the four native layouts and companion views, preserving output and registry membership. |
+| 12.2 Phase review and release | Verify both Linux startup configurations, the archive and the v0.14.0 source and checksum. |
+
+[Feature evidence](features/017_af16490-inventory-view-backing/README.md)
 
 ## Integration and review
 

@@ -228,3 +228,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 11.2. Phase review and release
 
 - [x] T-049 — Verify Phase 11 and prepare v0.13.0. [Phase verification](features/016_3d8d587-module-inventory-instance/PHASE-REPORT.md)
+
+## Phase 12. Native inventory backing
+
+### Milestone 12.1. Inventory instances and views
+
+- [x] T-050 — Add four native inventory instance definitions.
+- [x] T-051 — Migrate the four companion inventory views. [Milestone verification](features/017_af16490-inventory-view-backing/12.1.md)
+
+### Milestone 12.2. Phase review and release
+
+- [x] T-052 — Verify Phase 12 and prepare v0.14.0. [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md)
