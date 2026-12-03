@@ -29,7 +29,8 @@ INVENTORY_COLUMNS = {
 
 
 COMPANION_TABLES = (
-    "_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas", "_databases",
+    "_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas",
+    "_tables", "_views", "_indexes", "_triggers", "_databases",
 )
 
 
@@ -170,6 +171,36 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     catalog.execute("RELEASE catalog_changes")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
     assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, trusted):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    assert rows(catalog, "SELECT isa('metadata', 'app_')") == [(0,)]
+    for name in ("tables", "views", "indexes", "triggers"):
+        helper = f"metadata._{name}"
+        view = f"metadata.app_{name}"
+        ddl = rows(catalog, "SELECT sql FROM metadata.sqlite_schema WHERE name=?", (f"app_{name}",))[0][0]
+        assert f"FROM _{name} ORDER BY" in ddl
+
+        main = rows(catalog, f"SELECT * FROM is__{name}")
+        assert rows(catalog, f"SELECT * FROM {view}") == main
+        assert rows(catalog, f"SELECT * FROM {helper}()") == main
+        for argument in (None, "", "main"):
+            assert rows(catalog, f"SELECT * FROM {helper}(?)", (argument,)) == main
+
+        catalog.execute(f"CREATE VIEW metadata.aux_{name} AS SELECT * FROM _{name}('aux')")
+        aux = rows(catalog, f"SELECT * FROM {helper}('aux')")
+        assert aux and aux != main
+        assert rows(catalog, f"SELECT * FROM metadata.aux_{name}") == aux
+
+    catalog.execute("SAVEPOINT pending_catalog")
+    catalog.execute("CREATE TABLE aux.staged(value)")
+    assert rows(catalog, "SELECT name FROM metadata.aux_tables WHERE name='staged'") == [("staged",)]
+    assert rows(catalog, "SELECT name FROM metadata.app_tables WHERE name='staged'") == []
+    catalog.execute("ROLLBACK TO pending_catalog")
+    catalog.execute("RELEASE pending_catalog")
+    assert rows(catalog, "SELECT name FROM metadata.aux_tables WHERE name='staged'") == []
 
 
 @pytest.mark.parametrize(("requested", "effective"),
@@ -466,7 +497,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     assert schemas(db) == ["main"]
 
 
-@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "_databases", "compile_options"])
+@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "_databases", "_indexes", "compile_options"])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")
