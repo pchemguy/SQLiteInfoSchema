@@ -51,6 +51,12 @@ ORDER BY type, tbl_name, name;
 
 The visible `rowid` is the native catalog rowid. Preserve SQL NULLs and include internal entries such as automatic indexes. A scan reads live rows visible in its connection and transaction. Independently open cursors retain their own positions. Read authorizer errors remain observable, and a later permitted scan can proceed. SQLite rejects row writes. The module works in views with `trusted_schema` set to either value.
 
+## Named typed catalog instances
+
+The optional second creation argument can select `tables`, `views`, `indexes`, or `triggers`. For example, `CREATE VIRTUAL TABLE temp.aux_tables USING pragma_schema(aux, 'tables')` creates a named instance whose omitted scan argument uses `aux`. The schema input uses the full catalog rules above. The four companion helpers use `main` as their creation default, so an omitted, SQL NULL, or blank query argument selects `main`.
+
+The visible columns use TEXT declarations and preserve native catalog values. Their projections and scan order match the companion view table below. The hidden `schema_name` argument is excluded from star expansion. Tables and indexes exclude names matching `sqlite_*`; views and triggers include every matching object type. The helpers read the selected schema on the calling connection, work with either trust setting, and report native catalog read errors.
+
 ## Named native inventory instances
 
 ```sql
@@ -66,7 +72,7 @@ Each inventory reads its native PRAGMA on the calling connection and returns all
 
 `isa()`, `isa(name)`, and `isa(name, prefix)` are the supported DIRECTONLY forms. Each supplied argument must be TEXT. Validate nonempty names and prefixes as identifiers before checking for an existing companion. The alias rejects SQLite keywords, including `NULL`, and the names `main` and `temp`, regardless of case. If the connection already has an owned companion, a valid call returns zero without altering any attachments or views. With no owned companion, omitted or empty arguments select the default alias `information_schema` and an empty prefix. An exact case-insensitive prefix of `is__` loses its last underscore and retains the supplied letter case. An occupied alias fails without changing the other database.
 
-A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. Activation first creates local `_catalog`, `_modules`, `_collations`, `_compile_options`, `_functions`, `_pragmas`, and `_databases` tables in the companion using the existing `pragma_schema` registration. The `<prefix>main_schema` view selects the five catalog columns from that local table in `type, tbl_name, name` order. The `<prefix>modules` view reads every name from local `_modules` in name order. The other companion views read the sources in the table below. All views work under either trust setting and use the effective view prefix.
+A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. Activation first creates local `_catalog`, `_tables`, `_views`, `_indexes`, `_triggers`, `_modules`, `_collations`, `_compile_options`, `_functions`, `_pragmas`, and `_databases` tables in the companion using the existing `pragma_schema` registration. The `<prefix>main_schema` view selects the five catalog columns from that local table in `type, tbl_name, name` order. The `<prefix>modules` view reads every name from local `_modules` in name order. The other companion views read the sources in the table below. All views work under either trust setting and use the effective view prefix.
 
 | Base view name | Virtual table | Columns in order | Plain scan sort keys |
 | --- | --- | --- | --- |
@@ -76,10 +82,10 @@ A default build activates the schema after registration on a successful connecti
 | `pragmas` | `_pragmas` | `name` | `name` |
 | `databases` | `_databases` | `seq, name, file` | `seq` |
 | `compile_options` | `_compile_options` | `name, value` | `name` |
-| `tables` | `is__tables` | `name, sql` | `name` |
-| `views` | `is__views` | `name, sql` | `name` |
-| `indexes` | `is__indexes` | `name, tbl_name, sql` | `tbl_name, name` |
-| `triggers` | `is__triggers` | `name, sql` | `name` |
+| `tables` | `_tables` | `name, sql` | `name` |
+| `views` | `_views` | `name, sql` | `name` |
+| `indexes` | `_indexes` | `name, tbl_name, sql` | `tbl_name, name` |
+| `triggers` | `_triggers` | `name, sql` | `name` |
 | `stats` | `is__stats` | `name, value` | Source scan order |
 
 The view queries preserve their sources' rows and SQLite values. Sort keys are ascending, and tied rows may appear in either order. The database view includes the companion and uses explicit sequence order. Failed backing table or view creation returns the SQLite error and leaves no successful ownership record for the failed attachment.
@@ -116,6 +122,7 @@ Restart finalizes the previous backing statement before preparing the next one o
 | Mixed catalog | Compare all five columns and the complete ordered result with the native query. On the shared fixture the explicit index sorts first and retains its catalog rowid under filtering, an outer sort, and a join. Verify that an internal automatic index with NULL SQL and the `sqlite_sequence` table appear in the mixed catalog and companion view. Observe the first registration attempt separately from the module inventory. |
 | Catalog query arguments | Compare both forms with the native `sqlite_schema` query for `main`, a populated attachment and an attachment with spaces in its name. Verify bound arguments, all forms of the main default, a named instance's creation default and its per-query override, errors for invalid or missing schemas, and two interleaved cursors targeting different schemas. Check the single module registration, eponymous access with automatic activation disabled, and the companion view under both trust settings. |
 | Module inventory | Compare the local instance and companion view with the complete native registry under both trust settings. Assert that an `is__*` entry appears in the view and that activation and the first scans add no registry entries. Check the custom alias and prefix. |
+| Typed catalog helpers | Compare each helper with the matching catalog projection in main, temp, and an attachment. Check schema defaults and overrides, catalog rollback, both trust settings, and denied-read recovery. |
 | Native inventory views | Compare the local instances and views with the normalized native PRAGMA results under both trust settings. Check the registry before and after the first scans, compile option pairs, function flag predicates, and live changes to databases, functions, and collations on separate connections. |
 | Connection and build metadata | Attach a database and register a collation and two arities of one new function on only one connection. Compare each inventory with its reference on that handle. The new function appears twice in `is__functions` and adds one to `functions_distinct`. The second connection retains its own inventory. Raw entries `FLAG`, `EMPTY=`, and `OPT=a=b` map to `('FLAG','')`, `('EMPTY','')`, and `('OPT','a=b')` when present. |
 | Schemas, affinities, and statistics | Compare the declared types, column order, storage classes, and plain scan order with the contracts above. `is__functions.narg = 1` matches a one-argument function and `is__functions.narg = '1'` does not. Give `main` and an attached database different header values and journal modes. All sixteen `is__stats` rows must match the reference on the active connection, including zero object counts on an empty main schema. |

@@ -250,3 +250,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 13.2. Phase review and release
 
 - [x] T-055 — Verify Phase 13 and prepare v0.15.0. [Phase verification](features/019_0d98ea3-database-inventory-backing/PHASE-REPORT.md)
+
+## Phase 14. Typed catalog backing
+
+### Milestone 14.1. Typed catalog instances and views
+
+- [x] T-056 — Add the schema-aware typed catalog instances.
+- [x] T-057 — Migrate the four companion catalog views. [Milestone verification](features/020_816a74c-typed-catalog-backing/14.1.md)
+
+### Milestone 14.2. Phase review and release
+
+- [x] T-058 — Verify Phase 14 and prepare v0.16.0. [Phase verification](features/020_816a74c-typed-catalog-backing/PHASE-REPORT.md)

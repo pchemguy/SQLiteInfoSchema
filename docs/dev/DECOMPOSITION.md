@@ -29,6 +29,8 @@ The named catalog constructor decodes the optional schema argument and builds on
 
 `InfoschemaActivation` owns the alias and catalog view SQL in connection client data. The catalog SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition. It returns success if the owned companion exists. For a new attachment, it allocates the alias and view SQL before mutating and records them after creating the catalog and local inventory tables followed by the catalog, inventory, type-specific catalog and statistics views. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
 
+The catalog module tracks the hidden schema column position for the full catalog and typed catalog declarations. Its planner binds that column when filtering by schema. Its cursor validates and resolves the schema, then formats the catalog identifier safely. Native inventory declarations have no schema column and take the fixed-query scan path.
+
 ## SQLite callback interfaces
 
 | Callback | Inputs, result, and ownership |
