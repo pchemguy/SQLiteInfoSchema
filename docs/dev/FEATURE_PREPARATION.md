@@ -21,4 +21,4 @@
 | FDOCS-006 | [#150](https://github.com/pchemguy/SQLiteInfoSchema/issues/150) | Phase 13 has a delivery milestone and a review and release milestone. Checked the implementation and verification order. |
 | FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Reuse the main layout. src/infoschema.c owns implementation, the existing pytest suites own checks, and the README owns usage. |
 | FDOCS-008 | [#146](https://github.com/pchemguy/SQLiteInfoSchema/issues/146) | T-053 through T-055 have separate owners and verified dependencies. The final task consumes both delivery results. |
-| FDOCS-009 | [#143](https://github.com/pchemguy/SQLiteInfoSchema/issues/143) | Pending. |
+| FDOCS-009 | [#143](https://github.com/pchemguy/SQLiteInfoSchema/issues/143) | Whole-package QC passed. The brief, spec, plan and tasks agree on scope and verifiable exits. |
