@@ -15,6 +15,6 @@
 
 ## Layout
 
-Apply the established [repository layout](layout.md). The module implementation and activation builders belong in [`src/infoschema.c`](../../src/infoschema.c), which remains the single distributed source. Catalog, activation, and registration tests belong in the established [pytest suite](../../infoschema/tests), including native callback checks under `infoschema/tests/native/` where appropriate. Update [README](../../README.md) with runnable named-catalog and activation examples and keep SQL contracts in the project's specification.
+Apply the established [repository layout](../../layout.md). The module implementation and activation builders belong in [`src/infoschema.c`](../../../../src/infoschema.c), which remains the single distributed source. Catalog, activation, and registration tests belong in the established [pytest suite](../../../../infoschema/tests), including native callback checks under `infoschema/tests/native/` where appropriate. Update [README](../../../../README.md) with runnable named-catalog and activation examples and keep SQL contracts in the project's specification.
 
-[Feature specification](FEATURE-SPEC.md) · [Baseline delivery rules](PLAN.md)
+[Feature specification](FEATURE-SPEC.md) · [Baseline delivery rules](../../PLAN.md)

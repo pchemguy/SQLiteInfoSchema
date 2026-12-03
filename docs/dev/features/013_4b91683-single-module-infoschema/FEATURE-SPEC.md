@@ -29,4 +29,4 @@ Preserve the existing activation contract for aliases, prefixes, read-only main 
 
 Existing `is__*` shortcuts and the remaining companion view bindings keep their public contracts. `pragma_schema` is a new registration visible in the native module registry and in the module inventory under its existing filter. Registry-dependent counts reflect the resulting inventory.
 
-[Baseline SQL contract](SPEC.md) · [Feature components](FEATURE_DECOMPOSITION.md)
+[Baseline SQL contract](../../SPEC.md) · [Feature components](FEATURE_DECOMPOSITION.md)

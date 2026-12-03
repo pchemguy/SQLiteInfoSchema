@@ -4,12 +4,12 @@ SQL callers query the zero-argument shortcuts by name. SQLite calls a shared vir
 
 ## Registration and shortcut definitions
 
-The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter starts with `is__main_sqlite_schema`, iterates the definitions and makes every `sqlite3_create_module` call itself. For each name it passes the same module callback table and the address of that name's definition as client data. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
+The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter starts with `is__main_sqlite_schema`, iterates the definitions and makes every `sqlite3_create_module` call itself. For each shortcut it passes the same module callback table and the address of that shortcut's definition as client data. It registers `pragma_schema` through a named module descriptor that reuses the scan callbacks. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
 
 | Internal type | Owner and fields |
 | --- | --- |
 | `InfoschemaDef` | One immutable entry per shortcut for the lifetime of the library. Three constant strings hold its SQL name (`zName`), the column declaration passed to `sqlite3_declare_vtab` (`zDecl`), and its fixed backing query (`zSql`). The declared columns and the query's projected columns correspond in number and order. |
-| `InfoschemaVtab` | One connected table. Its first member is `sqlite3_vtab`. It borrows the caller's `sqlite3 *db` and a `const InfoschemaDef *` received through the module's client data. |
+| `InfoschemaVtab` | One connected table. Its first member is `sqlite3_vtab`. It borrows the caller's `sqlite3 *db` and a `const InfoschemaDef *` received through the module's client data. A named catalog table also owns the quoted backing SQL for its schema. |
 | `InfoschemaCursor` | One active scan. Its first member is `sqlite3_vtab_cursor`. It owns a `sqlite3_stmt *`, a `sqlite3_int64` row number, and an end-of-scan flag. The base cursor's `pVtab` points to the connected table. |
 
 The definitions own the following SQL details. The module can handle every shortcut using the same callbacks.
@@ -21,11 +21,13 @@ The definitions own the following SQL details. The module can handle every short
 | `is__databases`, `is__functions`, `is__collations`, `is__modules`, `is__pragmas` | Match the native PRAGMAs' untyped visible columns. This preserves how SQLite compares values in an outer filter. For example, a one-argument function satisfies `narg = 1` and fails `narg = '1'`. |
 | `is__compile_options`, `is__stats` | Declare `name` and `value` without a type. The `is__compile_options` query splits option text at the first `=`. The `is__stats` query reads SQLite version and header information directly, queries the virtual tables for counts, and sorts by an internal ordinal. Only the two public columns reach the cursor. |
 
+The named catalog constructor decodes the optional schema argument and builds one quoted catalog read. It uses the mixed catalog's declaration and the shared innocuous setup. Drop and disconnect release the instance SQL. Each cursor prepares and finalizes its own scan statement.
+
 ## Information schema activation
 
-`infoschemaInitActivate` takes the SQLite handle and normalized TEXT inputs. It returns a SQLite result code and an optional diagnostic allocated by SQLite. The caller releases the message with `sqlite3_free`. The `isa` callback checks storage classes and input byte lengths and returns integer zero or propagates the SQLite error. The initializer uses the same routine after successful registration and returns its result through the dispatcher.
+`infoschemaInitActivate` takes the SQLite handle and normalized TEXT inputs. It returns a SQLite result code and an optional diagnostic allocated by SQLite. The caller releases the message with `sqlite3_free`. The `isa` callback checks storage classes and input byte lengths and returns integer zero or propagates the SQLite error. The initializer uses the same routine after successful registration and returns its result through the dispatcher. `infoschemaCreateSchemaSql` assembles the table DDL ahead of the view DDL from `infoschemaCreateViewsSql`. The activation coordinator executes the combined batch.
 
-`InfoschemaActivation` owns the alias, effective prefix and catalog view SQL in connection client data. The catalog SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and records them after creating the catalog view and the inventory, type-specific catalog, and statistics views. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
+`InfoschemaActivation` owns the alias, effective prefix and catalog view SQL in connection client data. The catalog SQL contains a fresh ownership token. The activator checks the actual attachment inventory and the byte-exact stored definition, allocates prospective settings before mutating, and records them after creating the catalog table, catalog view, and the inventory, type-specific catalog, and statistics views. If a transaction is already open during a new attachment, the amalgamated build finishes the creation transaction on that private database’s B-tree only. The caller’s transaction and savepoints retain control of its other changes. It releases temporary SQL and attempts to detach a partially installed schema on failure.
 
 ## SQLite callback interfaces
 

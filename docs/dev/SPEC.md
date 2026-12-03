@@ -21,11 +21,32 @@ The shared constructor marks every public table `SQLITE_VTAB_INNOCUOUS`. With `t
 
 The application owns the handle and trust policy. The activator manages its own attachment and the application can manage its own schemas and registrations. A denied backing read propagates to the stored SQL caller. Ordinary name and function resolution applies inside the separate backing statement, including substitutions supplied on the connection. The [shortcut queries](spec/shortcuts.md) also retain the SQL first-equals split for compile options.
 
+## Named catalog instances
+
+Register the exact name `pragma_schema` once on each connection through `infoschemaInit`. Its name has no prefix. The module is available when automatic activation is skipped or compiled out. It supports read-only named catalog instances.
+
+```sql
+CREATE VIRTUAL TABLE temp.primary_catalog USING pragma_schema;
+CREATE VIRTUAL TABLE temp.aux_catalog USING pragma_schema(aux);
+```
+
+The optional argument is one SQLite identifier or a quoted schema name. An omitted argument, a bare case-insensitive `NULL` token, or an empty or whitespace-only string selects `main`. A quoted nonblank name denotes that literal schema name. For example, `USING pragma_schema('NULL')` can select an attachment named `NULL`. Preserve spaces and other characters in nonblank quoted names. Reject malformed or extra arguments at creation or connection. The argument identifies a schema on the current connection. If the schema is unavailable at scan time, the scan returns a SQLite error. Module arguments are interpreted as data and do not accept SQL expressions or PRAGMA names.
+
+Each instance returns `rowid INTEGER`, `type TEXT`, `name TEXT`, `tbl_name TEXT`, and `sql TEXT`, in that column order. Its plain scan matches this query with the source schema substituted as a quoted identifier.
+
+```sql
+SELECT rowid, type, name, tbl_name, sql
+FROM main.sqlite_schema
+ORDER BY type, tbl_name, name;
+```
+
+The visible `rowid` is the native catalog rowid. Preserve SQL NULLs and include internal entries such as automatic indexes. A scan reads live rows visible in its connection and transaction. Independently open cursors retain their own positions. Read authorizer errors remain observable, and a later permitted scan can proceed. SQLite rejects row writes. The module works in views with `trusted_schema` set to either value.
+
 ## Information schema activation
 
 `isa()`, `isa(name)`, and `isa(name, prefix)` are the supported DIRECTONLY forms. Each argument must be a TEXT value. Omitted or empty arguments retain the saved value. Valid values with `len > 0` select the new settings. The initial defaults are alias `information_schema` and an empty prefix. Case-insensitive text `'NULL'` as the name detaches the owned schema when present and resets both settings. An unchanged effective configuration is a no-op while the owned attachment exists. An exact case-insensitive match for the requested prefix `is__` loses its last underscore. The letters retain their supplied case. The resulting prefix is saved and used for all view names.
 
-A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. The catalog view is named `<prefix>main_schema` and selects all columns from `is__main_sqlite_schema`. The other companion views use their matching unqualified virtual tables and work with either trust setting. Each generated name starts with the effective prefix.
+A default build activates the schema after registration on a successful connection open. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the automatic block. In a default build a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` in the current process environment opts out for the connection being opened. Manual activation remains available with either control. Activation first creates the fixed table `_catalog` in the companion using `pragma_schema` with its default source. The `<prefix>main_schema` view selects the five catalog columns from that local table in `type, tbl_name, name` order. Other companion views use their matching unqualified virtual tables. All views work under either trust setting and use the effective view prefix.
 
 | Base view name | Virtual table | Columns in order | Plain scan sort keys |
 | --- | --- | --- | --- |
@@ -41,9 +62,9 @@ A default build activates the schema after registration on a successful connecti
 | `triggers` | `is__triggers` | `name, sql` | `name` |
 | `stats` | `is__stats` | `name, value` | Source scan order |
 
-The view queries preserve their sources' rows and SQLite values. Sort keys are ascending, and tied rows may appear in either order. The database view includes the companion and uses explicit sequence order. Failed view creation returns the SQLite error and leaves no successful ownership record for the failed attachment.
+The view queries preserve their sources' rows and SQLite values. Sort keys are ascending, and tied rows may appear in either order. The database view includes the companion and uses explicit sequence order. Failed backing table or view creation returns the SQLite error and leaves no successful ownership record for the failed attachment.
 
-In the custom amalgamation, activation can create a companion at a free alias inside an open transaction or savepoint. The attachment and its initial views survive rollback. Subsequent caller changes follow SQLite’s normal transaction rules. Replacing or detaching an owned attachment requires autocommit. The function returns integer zero on success and a SQLite statement error with a code and message on failure. A failed operation preserves foreign attachments and follows SQLite’s authorization and error rules. The [activation contract](features/004_3359bce-information-schema-activation/FEATURE-SPEC.md) gives validation, ownership and recovery details. See the [inventory contract](features/007_898313b-inventory-views/FEATURE-SPEC.md) for all eleven migration mappings.
+In the custom amalgamation, activation can create a companion at a free alias inside an open transaction or savepoint. The attachment, its backing table, and its initial views survive rollback. Subsequent caller changes follow SQLite’s normal transaction rules. Replacing or detaching an owned attachment requires autocommit. The function returns integer zero on success and a SQLite statement error with a code and message on failure. A failed operation preserves foreign attachments and follows SQLite’s authorization and error rules. The [activation contract](features/004_3359bce-information-schema-activation/FEATURE-SPEC.md) gives validation, ownership and recovery details. See the [inventory contract](features/007_898313b-inventory-views/FEATURE-SPEC.md) for all eleven migration mappings.
 
 ## Data visible to a scan
 
@@ -51,7 +72,7 @@ In the custom amalgamation, activation can create a companion at a free alias in
 | --- | --- |
 | `is__main_sqlite_schema` | Read the caller’s `main.sqlite_schema` including SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Expose the source `rowid INTEGER`, then `type`, `name`, `tbl_name`, and `sql` declared `TEXT`. Forward the stored values and order a plain scan by `type, tbl_name, name`. |
 | `is__tables`, `is__views`, `is__indexes`, `is__triggers` | Read the visible contents of `main.sqlite_schema` in the caller's transaction. All projected columns are declared `TEXT`. Return SQLite's stored creation SQL. Tables and indexes exclude names matching the case-sensitive pattern `sqlite_*`. A name beginning with `sqliteX` remains eligible. |
-| `is__databases`, `is__functions`, `is__collations`, `is__modules`, `is__pragmas` | Preserve the native PRAGMAs' visible columns, their lack of declared types, and their SQLite values. Attached databases and the temporary database when present appear in `is__databases`. Function, collation, and module registrations reflect the querying connection. An overloaded function has one row per native registration. `is__modules` excludes names matching the case-sensitive pattern `is__*` via `WHERE name NOT GLOB 'is__*'`. |
+| `is__databases`, `is__functions`, `is__collations`, `is__modules`, `is__pragmas` | Preserve the native PRAGMAs' visible columns, their lack of declared types, and their SQLite values. Attached databases and the temporary database when present appear in `is__databases`. Function, collation, and module registrations reflect the querying connection. An overloaded function has one row per native registration. The module inventory includes the `pragma_schema` registration. `is__modules` excludes names matching the case-sensitive pattern `is__*` via `WHERE name NOT GLOB 'is__*'`. |
 | `is__compile_options` | Return text `name` and `value` in columns declared without types. Split each raw compile option at its first equals sign. A bare flag and an option with an empty suffix both have value `''`. Preserve the entire remaining suffix, including further equals signs and quotation marks. |
 | `is__stats` | Return exactly the sixteen keys in the reference sequence, once each, with only `name` and `value` visible. Both columns are declared without types. `sqlite_version`, `source_id`, and `journal_mode` have text values. All other values are integers. Database header settings and journal mode refer to `main`. Counts query the matching unqualified shortcut names. `functions_distinct` counts distinct names, and the other counts count rows. This includes the name filters for modules, tables, and indexes. Same-named objects can shadow the count sources under ordinary SQLite name resolution. |
 
@@ -59,7 +80,7 @@ A new scan must reflect the connection and transaction state then visible, inclu
 
 ## Cursor lifetime and errors
 
-The module offers a full scan. Each cursor owns one backing statement on the calling connection. Every scan starts fresh. The cursor numbers its first available row 1 and increments the internal position for each subsequent row. For the other modules this position is the SQL `rowid`. In `is__main_sqlite_schema`, the declared visible `rowid` is the underlying catalog entry’s integer rowid. Outer filtering and sorting retain the respective identifiers. A later scan can assign a different row to a given position when metadata changes. Two scans of the same shortcut, including both sides of a self-join, have independent positions.
+The module offers a full scan. Each cursor owns one backing statement on the calling connection. Every scan starts fresh. The cursor numbers its first available row 1 and increments the internal position for each subsequent row. For the other modules this position is the SQL `rowid`. In `is__main_sqlite_schema` and named catalog instances, the declared visible `rowid` is the underlying catalog entry’s integer rowid. Outer filtering and sorting retain the respective identifiers. A later scan can assign a different row to a given position when metadata changes. Two scans of the same shortcut, including both sides of a self-join, have independent positions.
 
 An empty result completes successfully. When stepping the backing statement produces `SQLITE_ROW`, the cursor exposes the row. `SQLITE_DONE` marks end-of-scan. In both cases `xFilter` or `xNext` returns `SQLITE_OK`. A failure to prepare or step the backing query must surface as a SQLite error to the caller. The callback preserves the original error code during cleanup. An allocation failure returns `SQLITE_NOMEM`.
 

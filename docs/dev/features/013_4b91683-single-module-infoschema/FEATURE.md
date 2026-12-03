@@ -19,4 +19,4 @@ CREATE VIRTUAL TABLE information_schema._catalog USING pragma_schema;
 - Keep the existing `is__*` shortcuts registered and the other views on their existing sources. Later stages migrate additional sources. Retire the shortcuts after the new design is fully implemented.
 - This stage supports catalog reads only. PRAGMA dispatch and the single-entry end state are outside this campaign.
 
-[Current activation and SQL contracts](SPEC.md)
+[Current activation and SQL contracts](../../SPEC.md)
