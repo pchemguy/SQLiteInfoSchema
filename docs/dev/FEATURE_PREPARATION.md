@@ -17,7 +17,7 @@
 | FDOCS-001 | [#119](https://github.com/pchemguy/SQLiteInfoSchema/issues/119) | Baseline, branch, scope and tracking verified. Existing project provenance reused. Opening commit `709a6e9ffed5d6df2833ccc60a579631022e6db3` published and issue closure verified. |
 | FDOCS-002 | [#118](https://github.com/pchemguy/SQLiteInfoSchema/issues/118) | Maintainer approved the revised FEATURE proposal at 3ad30d4e533478e6b0602c2a8d7f4fdf4f4ccef7 and selected autodoc followed by implementation. The brief keeps the public view’s prefix, order and existing filter. The backing instance exposes every native module name. |
 | FDOCS-003 | [#120](https://github.com/pchemguy/SQLiteInfoSchema/issues/120) | Reused ARCHITECTURE at the main baseline. Registration remains in infoschemaInit and both backing objects use one module registration. The layer boundary stays the same: activation creates schema objects and the virtual-table implementation reads connection metadata. |
-| FDOCS-004 | [#122](https://github.com/pchemguy/SQLiteInfoSchema/issues/122) | Pending. |
+| FDOCS-004 | [#122](https://github.com/pchemguy/SQLiteInfoSchema/issues/122) | Reused the scan and cursor API in DECOMPOSITION at the main baseline. FEATURE_DECOMPOSITION selects the instance definition before the shared constructor, separates catalog and native inventory scans, and preserves cleanup and trust marking. |
 | FDOCS-005 | [#121](https://github.com/pchemguy/SQLiteInfoSchema/issues/121) | Pending. |
 | FDOCS-006 | [#123](https://github.com/pchemguy/SQLiteInfoSchema/issues/123) | Pending. |
 | FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Pending. |
