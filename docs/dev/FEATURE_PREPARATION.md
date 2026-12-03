@@ -9,13 +9,13 @@
 
 ## Current control
 
-- Interactive, one pass. Brief approval is the first human checkpoint. The current request covers opening the campaign.
+- Interactive, one pass. Brief approval is the first human checkpoint. The current request covers opening the campaign. The [feature brief](FEATURE.md) is pending approval.
 - GitHub tracking is enabled. [Preparation milestone #32](https://github.com/pchemguy/SQLiteInfoSchema/milestone/32) and all nine FDOCS issue associations were verified before repository changes.
 
 | Stage | Issue | Evidence |
 | --- | --- | --- |
-| FDOCS-001 | [#119](https://github.com/pchemguy/SQLiteInfoSchema/issues/119) | Baseline, branch, scope and tracking verified. Existing project provenance reused. |
-| FDOCS-002 | [#118](https://github.com/pchemguy/SQLiteInfoSchema/issues/118) | Brief is the next stage. |
+| FDOCS-001 | [#119](https://github.com/pchemguy/SQLiteInfoSchema/issues/119) | Baseline, branch, scope and tracking verified. Existing project provenance reused. Opening commit `709a6e9ffed5d6df2833ccc60a579631022e6db3` published and issue closure verified. |
+| FDOCS-002 | [#118](https://github.com/pchemguy/SQLiteInfoSchema/issues/118) | Brief published for first review. The proposed companion view retains the existing `is__*` filter, while `_modules` exposes the full registry. |
 | FDOCS-003 | [#120](https://github.com/pchemguy/SQLiteInfoSchema/issues/120) | Pending. |
 | FDOCS-004 | [#122](https://github.com/pchemguy/SQLiteInfoSchema/issues/122) | Pending. |
 | FDOCS-005 | [#121](https://github.com/pchemguy/SQLiteInfoSchema/issues/121) | Pending. |
