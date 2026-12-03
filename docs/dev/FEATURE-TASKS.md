@@ -4,9 +4,11 @@
 
 ### Milestone 10.1. Named catalog and companion activation
 
-- [ ] T-044 — Register and verify named catalog instances
+- [x] T-044 — Register and verify named catalog instances
 
   Begin after the accepted preparation is published on `main`, implementation is authorized, and Phase 10 tracking is read back. In [`src/infoschema.c`](../../src/infoschema.c), register `pragma_schema` inside `infoschemaInit` and implement a read-only innocuous named catalog per the [component design](FEATURE_DECOMPOSITION.md) and [contract](FEATURE-SPEC.md#named-catalog-instances). Verify registration under both startup policies. Extend the existing catalog and native registration tests for omitted, bare NULL, blank, explicit, and quoted source names, malformed or extra arguments, missing sources, live rows and native rowids, independent scans, write rejection, and authorized reads after a denied scan. Check that the existing shortcuts keep their registrations and that the module inventory reflects the single new module.
+
+  Verification. Both custom GCC builds passed 113 pytest cases. The new cases exercise named instances, source selection, schema availability, SQL authorization, and cursor behavior.
 
 - [ ] T-045 — Back the main catalog view with the named instance
 

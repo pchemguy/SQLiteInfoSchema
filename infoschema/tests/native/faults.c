@@ -5,7 +5,7 @@
 
 static const char *const registration_order[] = {
     "is__main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
-    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats"
+    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats", "pragma_schema"
 };
 static void *funcs_definition;
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
