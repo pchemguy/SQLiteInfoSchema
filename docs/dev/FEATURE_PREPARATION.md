@@ -22,4 +22,4 @@
 | FDOCS-006 | [#172](https://github.com/pchemguy/SQLiteInfoSchema/issues/172) | Phase 15 includes a delivery milestone and a final review and release milestone. |
 | FDOCS-007 | [#173](https://github.com/pchemguy/SQLiteInfoSchema/issues/173) | Reuse the main layout for the implementation, stats and activation suites, and README. |
 | FDOCS-008 | [#171](https://github.com/pchemguy/SQLiteInfoSchema/issues/171) | T-059 through T-061 have ordered dependencies and verification. |
-| FDOCS-009 | [#174](https://github.com/pchemguy/SQLiteInfoSchema/issues/174) | Pending. |
+| FDOCS-009 | [#174](https://github.com/pchemguy/SQLiteInfoSchema/issues/174) | Whole-package QC passed for the approved brief, contract and delivery plan. |
