@@ -510,7 +510,7 @@ static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
         {"modules", "SELECT name FROM _modules ORDER BY name"},
         {"collations", "SELECT * FROM _collations ORDER BY seq"},
         {"pragmas", "SELECT * FROM _pragmas ORDER BY name"},
-        {"databases", "SELECT * FROM is__databases ORDER BY seq"},
+        {"databases", "SELECT * FROM _databases ORDER BY seq"},
         {"compile_options", "SELECT * FROM _compile_options ORDER BY name"},
         {"tables", "SELECT name, sql FROM is__tables ORDER BY name"},
         {"views", "SELECT name, sql FROM is__views ORDER BY name"},
@@ -540,6 +540,7 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
         {"_compile_options", "(NULL, 'compile_options')"},
         {"_functions", "(NULL, 'function_list')"},
         {"_pragmas", "(NULL, 'pragma_list')"},
+        {"_databases", "(NULL, 'database_list')"},
     };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;

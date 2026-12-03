@@ -18,6 +18,7 @@ def rows(db, sql, params=()):
 NATIVE_INVENTORIES = {
     "collations": ("collation_list", (0,)),
     "compile_options": ("compile_options", (0,)),
+    "databases": ("database_list", (0,)),
     "functions": ("function_list", (1, 0, 4)),
     "pragmas": ("pragma_list", (0,)),
 }
