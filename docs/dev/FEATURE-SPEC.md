@@ -1,0 +1,5 @@
+# Schema-aware stats contract
+
+Create a stats instance using `pragma_schema(NULL, 'stats')`. The companion instance is `_stats`. It returns the existing sixteen measurements, in their established order, with the existing untyped `name, value` columns. A hidden `schema_name` input accepts the same query syntax, defaults and name validation as the typed catalog helpers. The activation-created instance defaults to main for omission, SQL NULL, and empty or whitespace-only text. A named instance can use the existing schema creation default.
+
+Read `schema_version`, `application_id`, `user_version`, and `journal_mode` with native PRAGMAs qualified for the selected schema. Its catalog determines table, view, index and trigger counts under existing filters. The SQLite identity and inventory counts reflect the calling connection. Native function names are counted distinctly and native modules exclude `is__*` names. A stats scan does not register table-valued PRAGMA wrappers. Preserve SQLite's value types and read errors. The stats view uses the local helper with the main default and works under either trust setting. The legacy shortcut retains its existing behavior.
