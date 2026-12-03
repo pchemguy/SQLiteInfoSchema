@@ -131,6 +131,8 @@ DROP TABLE temp.catalog_preview;
 
 ## Database statistics
 
+The companion `stats` view uses the local `_stats` helper for `main`. Call the helper with a schema name to read that schema's header values, journal mode, and object counts. Inventory counts still describe the calling connection. An omitted argument, SQL NULL, or an empty string selects `main`.
+
 `is__stats` returns sixteen rows in this order. Its two columns, `name` and `value`, preserve the storage class of each measurement.
 
 | Measurements | Keys |
@@ -163,6 +165,7 @@ SELECT * FROM metadata.app_indexes;
 ATTACH ':memory:' AS catalog_example;
 CREATE TABLE catalog_example.sample(value);
 SELECT * FROM metadata._tables('catalog_example');
+SELECT name, value FROM metadata._stats('catalog_example') WHERE name IN ('journal_mode', 'tables');
 DETACH DATABASE catalog_example;
 SELECT * FROM metadata.app_stats;
 DETACH DATABASE metadata;

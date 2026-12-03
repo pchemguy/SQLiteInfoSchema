@@ -5,7 +5,7 @@
 - Campaign `021_29df7be` starts at `29df7be15d66191503b6b9ce844cec645cd64db1` on `main`.
 - Preparation branch `design-docs/021_29df7be-stats-backing` targets `main`. Implementation will use `feature/021_29df7be-stats-backing` based on the published preparation result.
 - The maintainer requested migration of the companion `stats` view to local backing, continuing the companion-view migrations. The maintainer then required a schema argument on `_stats`.
-- Governing sources include [SPEC](SPEC.md), [ARCHITECTURE](ARCHITECTURE.md), and the [prior migration](features/020_816a74c-typed-catalog-backing/README.md).
+- Governing sources include [SPEC](../../SPEC.md), [ARCHITECTURE](../../ARCHITECTURE.md), and the [prior migration](../020_816a74c-typed-catalog-backing/README.md).
 
 ## Current control
 

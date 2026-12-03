@@ -30,7 +30,7 @@ INVENTORY_COLUMNS = {
 
 COMPANION_TABLES = (
     "_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas",
-    "_tables", "_views", "_indexes", "_triggers", "_databases",
+    "_tables", "_views", "_indexes", "_triggers", "_databases", "_stats",
 )
 
 
@@ -171,6 +171,28 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     catalog.execute("RELEASE catalog_changes")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
     assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, catalog, trusted):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    assert rows(catalog, "SELECT isa('metadata', 'app_')") == [(0,)]
+    catalog.executescript("""
+        PRAGMA main.user_version=11;
+        PRAGMA aux.user_version=22;
+        CREATE TEMP TABLE is__stats(name, value);
+        CREATE TEMP TABLE pragma_user_version(user_version);
+        INSERT INTO temp.pragma_user_version VALUES (99);
+        CREATE VIEW metadata.aux_stats AS SELECT * FROM _stats('aux');
+    """)
+    registry = rows(catalog, "PRAGMA module_list")
+    default = rows(catalog, "SELECT * FROM metadata.app_stats")
+    assert default == rows(catalog, "SELECT * FROM metadata._stats()")
+    assert len(default) == 16 and dict(default)["user_version"] == 11
+    for arg in (None, "", "main"):
+        assert rows(catalog, "SELECT * FROM metadata._stats(?)", (arg,)) == default
+    assert dict(rows(catalog, "SELECT * FROM metadata.aux_stats"))["user_version"] == 22
+    assert rows(catalog, "PRAGMA module_list") == registry
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -497,7 +519,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     assert schemas(db) == ["main"]
 
 
-@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "_databases", "_indexes", "compile_options"])
+@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "_databases", "_indexes", "_stats", "compile_options"])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")

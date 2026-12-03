@@ -1,8 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign 021 prepares migration of the companion stats view.
+Campaign `021_29df7be` delivers schema-aware stats backed by native PRAGMAs and the selected catalog.
 
-- [Feature brief](FEATURE.md)
-- [Specification](FEATURE-SPEC.md)
-- [Implementation tasks](FEATURE-TASKS.md)
-- [Preparation record](FEATURE_PREPARATION.md)
+- [Campaign archive](features/021_29df7be-stats-backing/README.md)
+- [Phase verification](features/021_29df7be-stats-backing/PHASE-REPORT.md)
+- [v0.17.0 release notes](../../RELEASE-NOTES.md)
