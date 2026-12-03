@@ -23,5 +23,5 @@
 | Stage | Source and outcome |
 | --- | --- |
 | FDOCS-001 | Accepted baseline and campaign identity verified. Nine associated issues were read back under milestone 29. Context, task list, and handoff established. |
-| FDOCS-002 | Brief proposal is the next stage. |
+| FDOCS-002 | [Feature brief](FEATURE.md) proposed. Its scope was checked against the baseline. The shortcut retirement and migration policy await human review. See [issue #107](https://github.com/pchemguy/SQLiteInfoSchema/issues/107). |
 | FDOCS-003–009 | Pending. |
