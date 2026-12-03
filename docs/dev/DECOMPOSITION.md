@@ -4,7 +4,7 @@ SQL callers query the zero-argument shortcuts by name. SQLite calls a shared vir
 
 ## Registration and shortcut definitions
 
-The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter starts with `is__main_sqlite_schema`, iterates the definitions and makes every `sqlite3_create_module` call itself. For each shortcut it passes the same module callback table and the address of that shortcut's definition as client data. It registers `pragma_schema` through a named module descriptor that reuses the scan callbacks. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
+The generated dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. That entry point returns the result of the private `static int infoschemaInit(sqlite3 *db)`. The latter starts with `is__main_sqlite_schema`, iterates the definitions and makes every `sqlite3_create_module` call itself. For each shortcut it passes the same module callback table and the address of that shortcut's definition as client data. It registers `pragma_schema` through one module descriptor whose shared creation and connection callback enables both eponymous access and named instances. The named instance retains its creation default. Catalog scans resolve the hidden query input per cursor and prepare a statement against the selected schema. The first registration failure stops the loop and propagates to the dispatcher. Both entry points are in the [extension template](../../src/infoschema.c).
 
 | Internal type | Owner and fields |
 | --- | --- |

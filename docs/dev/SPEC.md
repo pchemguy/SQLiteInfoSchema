@@ -5,13 +5,13 @@ SQLite Info Schema exposes read-only virtual tables to SQL clients of the custom
 ## Availability and SQL interface
 
 - The custom SQLite build includes the extension in the amalgamation. On each new connection, the enabled dispatcher calls `int sqlite3InfoschemaInit(sqlite3 *db)`. It delegates to `infoschemaInit(db)`, which makes every SQL object registration call on that handle. Initialization returns `SQLITE_OK` after registrations and any configured automatic activation succeed. `is__main_sqlite_schema` is the first call to `sqlite3_create_module`. The other modules follow in their established order. A registration failure stops further registrations and propagates its SQLite result code through the dispatcher.
-- Each module is accessible by its registered name as an eponymous-only virtual table. All names in the reference must appear in `pragma_module_list` on a fresh connection. Registration adds no persistent or temporary schema objects. A stored table or view with a matching name follows SQLite's normal name resolution.
+- Each `is__*` shortcut is accessible by its registered name as an eponymous-only virtual table. All names in the reference must appear in `pragma_module_list` on a fresh connection. Registration adds no persistent or temporary schema objects. A stored table or view with a matching name follows SQLite's normal name resolution.
 - A shortcut takes zero arguments and exposes only the columns in its reference query. An argument, a write through a shortcut (`INSERT`, `UPDATE`, or `DELETE`), or an attempt to `CREATE VIRTUAL TABLE` using its module must fail. The failed operation leaves the database contents and schema intact.
 - Filters, joins, aggregates, `LIMIT`, and caller-specified ordering use normal SQLite semantics. In a plain scan, rows follow the order in the reference query. Rows equal on every specified sort key may occur in either order. `is__databases` retains SQLite's native database-list order. A comparison must preserve all rows and their multiplicities, including tied function registrations.
 
 ## SQL name resolution and upgrades
 
-The identifiers in the [SQL reference](spec/shortcuts.md) are the complete set of Info Schema virtual table registrations. All public module names use `is__`, including `is__main_sqlite_schema`. All support bare and zero-argument scans. With automatic activation omitted and no application object of that name, a retired module name raises a missing-table error. An application object at either spelling follows SQLite’s ordinary lookup rules. For example, an application table called `funcs` can coexist with the reflection module `is__functions`.
+The [SQL reference](spec/shortcuts.md) lists the `is__*` shortcuts, including `is__main_sqlite_schema`. All shortcuts support bare and zero-argument scans. The separate catalog interface uses the unprefixed name `pragma_schema`. With automatic activation omitted and no application object of that name, a retired module name raises a missing-table error. An application object at either spelling follows SQLite’s ordinary lookup rules. For example, an application table called `funcs` can coexist with the reflection module `is__functions`.
 
 Opening an existing file preserves its stored SQL. Applications migrate references that target the extension in client queries, persistent views and firing triggers. A companion view can keep its own name while its defining query uses the new source. [v0.9.0 migration guide](../../README.md#upgrade-virtual-table-names)
 
@@ -21,18 +21,27 @@ The shared constructor marks every public table `SQLITE_VTAB_INNOCUOUS`. With `t
 
 The application owns the handle and trust policy. The activator manages its own attachment and the application can manage its own schemas and registrations. A denied backing read propagates to the stored SQL caller. Ordinary name and function resolution applies inside the separate backing statement, including substitutions supplied on the connection. The [shortcut queries](spec/shortcuts.md) also retain the SQL first-equals split for compile options.
 
-## Named catalog instances
+## Catalog queries and named instances
 
-Register the exact name `pragma_schema` once on each connection through `infoschemaInit`. Its name has no prefix. The module is available when automatic activation is skipped or compiled out. It supports read-only named catalog instances.
+Register the exact name `pragma_schema` once on each connection through `infoschemaInit`. Its name has no prefix. The module is available when automatic activation is skipped or compiled out. It supports read-only eponymous queries and named virtual tables. After activation, the companion's `_catalog` is a named instance of the same module.
+
+```sql
+SELECT * FROM pragma_schema('aux');
+SELECT * FROM information_schema._catalog('aux');
+```
+
+The qualifier `information_schema` identifies where the instance lives. The argument selects the catalog to scan on the current connection. With a custom companion alias, qualify `_catalog` with that alias.
 
 ```sql
 CREATE VIRTUAL TABLE temp.primary_catalog USING pragma_schema;
 CREATE VIRTUAL TABLE temp.aux_catalog USING pragma_schema(aux);
 ```
 
-The optional argument is one SQLite identifier or a quoted schema name. An omitted argument, a bare case-insensitive `NULL` token, or an empty or whitespace-only string selects `main`. A quoted nonblank name denotes that literal schema name. For example, `USING pragma_schema('NULL')` can select an attachment named `NULL`. Preserve spaces and other characters in nonblank quoted names. Reject malformed or extra arguments at creation or connection. The argument identifies a schema on the current connection. If the schema is unavailable at scan time, the scan returns a SQLite error. Module arguments are interpreted as data and do not accept SQL expressions or PRAGMA names.
+The optional creation argument is one SQLite identifier or a quoted schema name. An omitted argument, a bare case-insensitive `NULL` token, or an empty or whitespace-only string selects `main`. A quoted nonblank name denotes that literal schema name. For example, `USING pragma_schema('NULL')` can select an attachment named `NULL`. Preserve spaces and other characters in nonblank quoted names. Reject malformed or extra arguments at creation or connection. The argument identifies a schema on the current connection. If the schema is unavailable at scan time, the scan returns a SQLite error. Module arguments are interpreted as data and do not accept SQL expressions or PRAGMA names.
 
-Each instance returns `rowid INTEGER`, `type TEXT`, `name TEXT`, `tbl_name TEXT`, and `sql TEXT`, in that column order. Its plain scan matches this query with the source schema substituted as a quoted identifier.
+A query can pass one SQL expression as the hidden `schema_name` input, including a bound parameter. With the argument omitted, a named instance uses its creation default and the eponymous form uses `main`. An explicit SQL `NULL` or empty or whitespace-only string selects `main`, even when the named instance has another creation default. Nonblank text selects the supplied schema name with its characters preserved, including leading and trailing spaces. The text `'NULL'` selects a database named `NULL`. Reject extra arguments, non-text values other than SQL `NULL`, and names with embedded NUL characters.
+
+Every form exposes `rowid INTEGER`, `type TEXT`, `name TEXT`, `tbl_name TEXT`, and `sql TEXT`, in that column order. The hidden input is excluded from `SELECT *`. Its plain scan matches this query with the source schema substituted as a quoted identifier.
 
 ```sql
 SELECT rowid, type, name, tbl_name, sql
@@ -94,6 +103,7 @@ Restart finalizes the previous backing statement before preparing the next one o
 | Stored SQL | On reopened handles, compare each persistent view, trigger capture and manually attached in-memory companion view with the direct rows at both trust settings. Check the original configuration error and retry, and deny and restore a main catalog read through a stored view. |
 | Catalog boundaries | In an otherwise empty main database, create `widget` with an autoincrement key and a unique text column, `sqliteXdemo`, one explicit index, one view, and one trigger. Add objects to `temp` and an attached database. The shortcut counts are 2 tables, 1 view, 1 index, and 1 trigger. The implicit index appears in the mixed catalog with `sql IS NULL`. A table created under a savepoint appears in a new scan and disappears after rollback. |
 | Mixed catalog | Compare all five columns and the complete ordered result with the native query. On the shared fixture the explicit index sorts first and retains its catalog rowid under filtering, an outer sort, and a join. Verify that an internal automatic index with NULL SQL and the `sqlite_sequence` table appear in the mixed catalog and companion view. Observe the first registration attempt separately from the module inventory. |
+| Catalog query arguments | Compare both forms with the native `sqlite_schema` query for `main`, a populated attachment and an attachment with spaces in its name. Verify bound arguments, all forms of the main default, a named instance's creation default and its per-query override, errors for invalid or missing schemas, and two interleaved cursors targeting different schemas. Check the single module registration, eponymous access with automatic activation disabled, and the companion view under both trust settings. |
 | Connection and build metadata | Attach a database and register a collation and two arities of one new function on only one connection. Compare each inventory with its reference on that handle. The new function appears twice in `is__functions` and adds one to `functions_distinct`. The second connection retains its own inventory. Raw entries `FLAG`, `EMPTY=`, and `OPT=a=b` map to `('FLAG','')`, `('EMPTY','')`, and `('OPT','a=b')` when present. |
 | Schemas, affinities, and statistics | Compare the declared types, column order, storage classes, and plain scan order with the contracts above. `is__functions.narg = 1` matches a one-argument function and `is__functions.narg = '1'` does not. Give `main` and an attached database different header values and journal modes. All sixteen `is__stats` rows must match the reference on the active connection, including zero object counts on an empty main schema. |
 | Multiple scans | Interleave two scans of `is__tables`, close one early, and continue the other. A self-join on `rowid` yields one matching pair per listed row. In the two-table fixture, filtering for `widget` retains row ID 2. A new full scan starts at row 1. Finalizing the caller's statements permits a normal connection close. |
