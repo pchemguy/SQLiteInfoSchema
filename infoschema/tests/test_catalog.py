@@ -263,6 +263,70 @@ def test_catalog_query_arguments(omit_autoactivation, catalog, source):
     """) == [("aux", len(aux)), ("main", len(main))]
 
 
+@pytest.mark.parametrize("selector,kind,columns,ordering,exclude_internal", [
+    ("tables", "table", ("name", "sql"), "name", True),
+    ("views", "view", ("name", "sql"), "name", False),
+    ("indexes", "index", ("name", "tbl_name", "sql"), "tbl_name, name", True),
+    ("triggers", "trigger", ("name", "sql"), "name", False),
+])
+def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
+                                 columns, ordering, exclude_internal):
+    catalog.execute(f"CREATE VIRTUAL TABLE temp.typed USING pragma_schema(NULL, '{selector}')")
+    catalog.execute(f"CREATE VIRTUAL TABLE temp.aux_typed USING pragma_schema(aux, '{selector}')")
+    assert declarations(catalog, "typed") == [
+        *((name, "TEXT", 0) for name in columns), ("schema_name", "TEXT", 1)
+    ]
+    catalog.executescript("""
+        ATTACH ':memory:' AS " a""b ";
+        CREATE TABLE " a""b ".quoted_table(value);
+        CREATE VIEW " a""b ".quoted_view AS SELECT value FROM quoted_table;
+        CREATE INDEX " a""b ".quoted_index ON quoted_table(value);
+        CREATE TRIGGER " a""b ".quoted_trigger AFTER INSERT ON quoted_table
+        BEGIN SELECT 1; END;
+    """)
+    filters = " AND name NOT GLOB 'sqlite_*'" if exclude_internal else ""
+
+    def expected(schema):
+        quoted = '"' + schema.replace('"', '""') + '"'
+        return rows(catalog, f"SELECT {', '.join(columns)} FROM {quoted}.sqlite_schema "
+                             f"WHERE type=?{filters} ORDER BY {ordering}", (kind,))
+
+    main = expected("main")
+    assert rows(catalog, "SELECT * FROM temp.typed") == main
+    assert rows(catalog, "SELECT * FROM temp.typed()") == main
+    for argument in (None, "", "  ", "main", "temp", "aux", ' a"b '):
+        selected = argument if argument and argument.strip() else "main"
+        cursor = catalog.execute("SELECT * FROM temp.typed(?)", (argument,))
+        assert tuple(x[0] for x in cursor.description) == columns
+        assert cursor.fetchall() == expected(selected)
+    assert rows(catalog, "SELECT * FROM temp.aux_typed()") == expected("aux")
+    assert rows(catalog, "SELECT * FROM temp.aux_typed(NULL)") == main
+
+    for invalid in ("missing_schema", "aux\x00main", 1, b"aux"):
+        with pytest.raises(sqlite3.OperationalError):
+            rows(catalog, "SELECT * FROM temp.typed(?)", (invalid,))
+    with pytest.raises(sqlite3.OperationalError, match="too many arguments"):
+        rows(catalog, "SELECT * FROM temp.typed('main', 'aux')")
+
+    assert rows(catalog, """
+        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema_name, count(*)
+        FROM requested JOIN temp.typed(requested.schema_name)
+        GROUP BY requested.schema_name ORDER BY requested.schema_name
+    """) == [("aux", len(expected("aux"))), ("main", len(main))]
+
+    def authorizer(action, table, column, database, source):
+        if action == sqlite3.SQLITE_READ and table in ("sqlite_master", "sqlite_schema") and database == "aux":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    catalog.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError):
+        rows(catalog, "SELECT * FROM temp.typed('aux')")
+    catalog.set_authorizer(None)
+    assert rows(catalog, "SELECT * FROM temp.typed('aux')") == expected("aux")
+
+
 def test_catalog_query_argument_overrides_creation_default(omit_autoactivation, catalog):
     catalog.execute("CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(aux)")
     main = rows(catalog, "SELECT * FROM pragma_schema('main')")

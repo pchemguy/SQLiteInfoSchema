@@ -5,7 +5,7 @@
 - Campaign `020_816a74c` starts at `816a74c7e2f5642e5ec6f52a68a578bef6f03124` on `main`.
 - Preparation branch `design-docs/020_816a74c-typed-catalog-backing` targets `main`. Implementation will use `feature/020_816a74c-typed-catalog-backing` based on the published preparation result.
 - The maintainer requested migration of the companion tables, views, indexes, and triggers listings. The helpers must accept a schema name and use `main` for omitted, empty, or SQL NULL arguments.
-- Governing sources include [SPEC](SPEC.md), [ARCHITECTURE](ARCHITECTURE.md), and the [prior migration](features/019_0d98ea3-database-inventory-backing/README.md).
+- Governing sources include [SPEC](../../SPEC.md), [ARCHITECTURE](../../ARCHITECTURE.md), and the [prior migration](../019_0d98ea3-database-inventory-backing/README.md).
 
 ## Current control
 

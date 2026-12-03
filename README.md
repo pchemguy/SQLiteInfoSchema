@@ -148,7 +148,7 @@ The counts read the corresponding `is__*` virtual tables. `functions_distinct` c
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. It creates a fixed `_catalog` table using `pragma_schema`. The `main_schema` view reads its five columns, including the original catalog rowids. The view prefix applies to `main_schema`. The `modules` view reads the local `_modules` table and returns the complete native module registry in name order, including `is__*` names. Both can be read under either `trusted_schema` setting. The `collations`, `compile_options`, `functions`, and `pragmas` views also read local `pragma_schema` instances backed by native PRAGMAs. These views work with either `trusted_schema` setting and keep their usual columns and ordering. The `databases` view reads native `PRAGMA database_list` through the local `_databases` table and lists the current connection's schemas in `seq` order. The compile options view splits each option at the first equals sign. The remaining views expose the four catalog listings and statistics. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. It creates a fixed `_catalog` table using `pragma_schema`. The `main_schema` view reads its five columns, including the original catalog rowids. The view prefix applies to `main_schema`. The `modules` view reads the local `_modules` table and returns the complete native module registry in name order, including `is__*` names. Both can be read under either `trusted_schema` setting. The `collations`, `compile_options`, `functions`, and `pragmas` views also read local `pragma_schema` instances backed by native PRAGMAs. These views work with either `trusted_schema` setting and keep their usual columns and ordering. The `databases` view reads native `PRAGMA database_list` through the local `_databases` table and lists the current connection's schemas in `seq` order. The compile options view splits each option at the first equals sign. The `tables`, `views`, `indexes`, and `triggers` views read their corresponding local catalog helpers for `main`. Call `_tables`, `_views`, `_indexes`, or `_triggers` directly to select another schema. An omitted argument, SQL NULL, or an empty string selects `main`. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
@@ -160,6 +160,10 @@ SELECT * FROM metadata.app_main_schema;
 SELECT * FROM metadata.app_compile_options;
 SELECT * FROM metadata.app_modules;
 SELECT * FROM metadata.app_indexes;
+ATTACH ':memory:' AS catalog_example;
+CREATE TABLE catalog_example.sample(value);
+SELECT * FROM metadata._tables('catalog_example');
+DETACH DATABASE catalog_example;
 SELECT * FROM metadata.app_stats;
 DETACH DATABASE metadata;
 SELECT isa('metadata', 'is__');

@@ -140,6 +140,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 
 [Feature evidence](features/019_0d98ea3-database-inventory-backing/README.md)
 
+## Phase 14. Typed catalog backing
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 14.1 Typed catalog instances and views | Verify projections, filters, ordering, schema inputs and defaults, authorized reads, and writable connection rollback. |
+| 14.2 Phase review and release | Verify both Linux startup configurations, the feature archive, and the v0.16.0 source and checksum. |
+
+[Feature evidence](features/020_816a74c-typed-catalog-backing/README.md)
+
 ## Integration and review
 
 - Before implementing an eligible phase, read back its GitHub phase label, milestones, and task issues. Every task issue must carry its phase label and belong to its own milestone. An unverified association blocks implementation of the affected phase.
