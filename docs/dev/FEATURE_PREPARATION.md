@@ -10,7 +10,7 @@
 
 - Autodoc, one pass for the catalog-only scope. The user's brief approval and explicit autodoc selection authorize FDOCS-002 through FDOCS-008. The later document stages use scoped preapproval and retain technical QC.
 - Tracking remains enabled. The nine associated issues were verified under [preparation milestone 29](https://github.com/pchemguy/SQLiteInfoSchema/milestone/29).
-- Next checkpoint: FDOCS-006 follows publication and closure of FDOCS-005.
+- Next checkpoint: FDOCS-007 follows publication and closure of FDOCS-006.
 
 ## Decisions and applicability
 
@@ -38,4 +38,5 @@ This proposal informs the architecture stage after the feature brief review.
 | FDOCS-003 | [Architecture](FEATURE_ARCHITECTURE.md) accepted under autodoc. Checked registration order, same-handle metadata reads, trust settings, the existing owner marker, and the shared activation and cleanup path. |
 | FDOCS-004 | [Decomposition](FEATURE_DECOMPOSITION.md) accepted under autodoc. Checked per-instance ownership and cursor lifetime, one declaration, input quoting, and explicit boundaries for both SQL builders. The interface and component model fit in the decomposition. |
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) accepted under autodoc. Source selection, declared columns, error behavior, module inventory effects, and lifecycle acceptance criteria are covered. |
-| FDOCS-006–009 | Pending. |
+| FDOCS-006 | [Plan](FEATURE-PLAN.md) and [strategy review](FEATURE-PLAN-REVIEW-REPORT.md) accepted under autodoc. Phase 10 follows the live plan's Phase 9. Ordered direct module proof, activation integration, and phase review have separate exits. |
+| FDOCS-007–009 | Pending. |
