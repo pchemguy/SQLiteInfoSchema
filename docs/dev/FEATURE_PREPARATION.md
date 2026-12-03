@@ -17,7 +17,7 @@
 | FDOCS-001 | [#167](https://github.com/pchemguy/SQLiteInfoSchema/issues/167) | Baseline, scope, branch identities, provenance and tracking verified. |
 | FDOCS-002 | [#170](https://github.com/pchemguy/SQLiteInfoSchema/issues/170) | The maintainer approved the published brief and selected autodoc and implementation. |
 | FDOCS-003 | [#169](https://github.com/pchemguy/SQLiteInfoSchema/issues/169) | Reuse the main architecture for per-connection scans and companion activation. |
-| FDOCS-004 | [#166](https://github.com/pchemguy/SQLiteInfoSchema/issues/166) | Pending. |
+| FDOCS-004 | [#166](https://github.com/pchemguy/SQLiteInfoSchema/issues/166) | The decomposition assigns schema input, measurement collection, and cursor cleanup to the existing module. |
 | FDOCS-005 | [#168](https://github.com/pchemguy/SQLiteInfoSchema/issues/168) | Pending. |
 | FDOCS-006 | [#172](https://github.com/pchemguy/SQLiteInfoSchema/issues/172) | Pending. |
 | FDOCS-007 | [#173](https://github.com/pchemguy/SQLiteInfoSchema/issues/173) | Pending. |
