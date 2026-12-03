@@ -239,3 +239,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 12.2. Phase review and release
 
 - [x] T-052 — Verify Phase 12 and prepare v0.14.0. [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md)
+
+## Phase 13. Database inventory backing
+
+### Milestone 13.1. Database instance and view
+
+- [x] T-053 — Add the native database inventory instance.
+- [x] T-054 — Back the companion databases view with its local instance. [Milestone verification](features/019_0d98ea3-database-inventory-backing/13.1.md)
+
+### Milestone 13.2. Phase review and release
+
+- [x] T-055 — Verify Phase 13 and prepare v0.15.0. [Phase verification](features/019_0d98ea3-database-inventory-backing/PHASE-REPORT.md)
