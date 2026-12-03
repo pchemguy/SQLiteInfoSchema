@@ -1,0 +1,24 @@
+# Feature preparation record
+
+## Identity and request
+
+- Campaign `019_0d98ea3` starts at `0d98ea3fc2cef2a89142e05bf9f0aa5840c85ec0` on `main`.
+- Preparation branch `design-docs/019_0d98ea3-database-inventory-backing` targets `main`. The intended implementation branch is `feature/019_0d98ea3-database-inventory-backing`, based on the published preparation result.
+- The maintainer requested opening a feature campaign to migrate the companion `databases` view. The [prior inventory migration](features/017_af16490-inventory-view-backing/README.md) establishes the pattern. The governing baseline is [PROJECT](PROJECT.md), [SPEC](SPEC.md), and [ARCHITECTURE](ARCHITECTURE.md).
+
+## Current control
+
+- Interactive, one pass, with the default strict scope. The first review covers the feature brief.
+- Tracking is enabled. [Preparation milestone #38](https://github.com/pchemguy/SQLiteInfoSchema/milestone/38) and all nine issue associations were verified before repository changes.
+
+| Stage | Issue | Evidence |
+| --- | --- | --- |
+| FDOCS-001 | [#144](https://github.com/pchemguy/SQLiteInfoSchema/issues/144) | Baseline, scope, branch identities and tracking checked. Existing project provenance reused. |
+| FDOCS-002 | [#142](https://github.com/pchemguy/SQLiteInfoSchema/issues/142) | Pending. |
+| FDOCS-003 | [#148](https://github.com/pchemguy/SQLiteInfoSchema/issues/148) | Pending. |
+| FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Pending. |
+| FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | Pending. |
+| FDOCS-006 | [#150](https://github.com/pchemguy/SQLiteInfoSchema/issues/150) | Pending. |
+| FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Pending. |
+| FDOCS-008 | [#146](https://github.com/pchemguy/SQLiteInfoSchema/issues/146) | Pending. |
+| FDOCS-009 | [#143](https://github.com/pchemguy/SQLiteInfoSchema/issues/143) | Pending. |

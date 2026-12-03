@@ -1,7 +1,8 @@
 # SQLite Info Schema handoff
 
-Revision `018_42b39d0` makes `isa()` create-only. A valid call returns zero if the connection already has an InfoSchema companion. Aliases that are SQLite keywords are rejected, including `NULL`. To remove a companion, use SQLite's `DETACH DATABASE`.
+Feature campaign `019_0d98ea3` prepares migration of the companion `databases` view to native inventory backing.
 
-- [Revision plan](reviews/018_42b39d0-isa-create-only/REVISION-PLAN.md)
-- [Verification results](reviews/018_42b39d0-isa-create-only/REVISION-REPORT.md)
-- [v0.14.0 release notes](../../RELEASE-NOTES.md)
+- [Preparation record](FEATURE_PREPARATION.md)
+- [Preparation tasks](FEATURE_DOCS_TASKS.md)
+- [GitHub preparation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/38)
+- [Previous revision handoff evidence](reviews/018_42b39d0-isa-create-only/REVISION-REPORT.md)
