@@ -17,7 +17,7 @@
 | FDOCS-002 | [#142](https://github.com/pchemguy/SQLiteInfoSchema/issues/142) | The maintainer approved the published brief and selected autodoc and implementation. |
 | FDOCS-003 | [#148](https://github.com/pchemguy/SQLiteInfoSchema/issues/148) | Reuse main architecture. The existing module supplies native scans and the initializer creates local backing tables. |
 | FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Reuse the existing declaration, cursor and error handling. The new inventory has native SQLite values in all three columns. |
-| FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | Pending. |
+| FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | The contract fixes the selector, exact shape, read-only access, ordering, live scope and compatibility. Checked against the accepted brief and existing cursor interface. |
 | FDOCS-006 | [#150](https://github.com/pchemguy/SQLiteInfoSchema/issues/150) | Pending. |
 | FDOCS-007 | [#147](https://github.com/pchemguy/SQLiteInfoSchema/issues/147) | Pending. |
 | FDOCS-008 | [#146](https://github.com/pchemguy/SQLiteInfoSchema/issues/146) | Pending. |
