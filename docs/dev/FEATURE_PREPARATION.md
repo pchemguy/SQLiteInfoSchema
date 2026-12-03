@@ -9,13 +9,13 @@
 
 ## Current control
 
-- Interactive, one pass. Brief approval is the first human checkpoint. The current request covers opening the campaign. The [feature brief](FEATURE.md) is pending approval.
+- Autodoc, one pass. The maintainer approved the brief and directed implementation after preparation. Proceed through package QC and Phase 12 activation after the pass.
 - GitHub tracking is enabled. [Preparation milestone #35](https://github.com/pchemguy/SQLiteInfoSchema/milestone/35) and all nine FDOCS issue associations were verified before repository changes.
 
 | Stage | Issue | Evidence |
 | --- | --- | --- |
 | FDOCS-001 | [#130](https://github.com/pchemguy/SQLiteInfoSchema/issues/130) | Baseline, branch, scope and tracking verified. Existing project provenance reused. Opening commit `8f70b11bc97db8fb3787b0b187a80b91a30624f0` published and issue closure verified. |
-| FDOCS-002 | [#132](https://github.com/pchemguy/SQLiteInfoSchema/issues/132) | Brief published for first review. It proposes four local backing instances and preserves the existing public result contracts. |
+| FDOCS-002 | [#132](https://github.com/pchemguy/SQLiteInfoSchema/issues/132) | The maintainer approved the brief at 42bd573e47ab5136d55d28d20e0d0dd6fdd62fa1, selected autodoc and directed implementation after preparation. |
 | FDOCS-003 | [#131](https://github.com/pchemguy/SQLiteInfoSchema/issues/131) | Pending. |
 | FDOCS-004 | [#135](https://github.com/pchemguy/SQLiteInfoSchema/issues/135) | Pending. |
 | FDOCS-005 | [#134](https://github.com/pchemguy/SQLiteInfoSchema/issues/134) | Pending. |
