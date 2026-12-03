@@ -239,6 +239,27 @@ def test_catalog_query_argument_overrides_creation_default(omit_autoactivation, 
         assert rows(catalog, "SELECT * FROM temp.named_catalog(?)", (argument,)) == main
 
 
+@pytest.mark.parametrize("trusted", [0, 1], ids=["untrusted", "trusted"])
+@pytest.mark.parametrize(
+    "source",
+    ["pragma_schema", "pragma_schema('')", "pragma_schema(NULL)", "pragma_schema('main')"],
+    ids=["omitted", "empty", "null", "main"],
+)
+def test_direct_catalog_source_in_stored_views(omit_autoactivation, catalog, trusted, source):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    catalog.execute("ATTACH ':memory:' AS information_schema")
+    for schema in ("main", "information_schema"):
+        catalog.execute(f"CREATE VIEW {schema}.catalog_view AS SELECT * FROM {source}")
+
+    expected = rows(catalog, """
+        SELECT rowid, type, name, tbl_name, sql
+        FROM main.sqlite_schema
+        ORDER BY type, tbl_name, name
+    """)
+    for schema in ("main", "information_schema"):
+        assert rows(catalog, f"SELECT * FROM {schema}.catalog_view") == expected
+
+
 @pytest.mark.parametrize("trusted", [0, 1])
 def test_named_catalog_live_scans_and_authorizer(catalog, trusted):
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
