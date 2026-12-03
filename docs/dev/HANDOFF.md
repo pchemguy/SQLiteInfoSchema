@@ -1,9 +1,7 @@
 # SQLite Info Schema handoff
 
-Revision `018_42b39d0` proposes create-only `isa()` activation. The campaign is open at the planning checkpoint.
+Revision `018_42b39d0` makes `isa()` create-only. A valid call returns zero if the connection already has an InfoSchema companion. Aliases that are SQLite keywords are rejected, including `NULL`. To remove a companion, use SQLite's `DETACH DATABASE`.
 
 - [Revision plan](reviews/018_42b39d0-isa-create-only/REVISION-PLAN.md)
-- Baseline `42b39d0aac03c063a13b7020e79786131da7c6b8` on `main`
-- Working branch `revision/018_42b39d0-isa-create-only`
-- Integration target `main`
+- [Verification results](reviews/018_42b39d0-isa-create-only/REVISION-REPORT.md)
 - [v0.14.0 release notes](../../RELEASE-NOTES.md)

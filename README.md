@@ -153,18 +153,20 @@ A default build attaches a private in-memory database called `information_schema
 ```sql
 SELECT isa();
 SELECT * FROM information_schema.main_schema;
+
+DETACH DATABASE information_schema;
 SELECT isa('metadata', 'app_');
 SELECT * FROM metadata.app_main_schema;
 SELECT * FROM metadata.app_compile_options;
 SELECT * FROM metadata.app_modules;
 SELECT * FROM metadata.app_indexes;
 SELECT * FROM metadata.app_stats;
-SELECT isa('', 'is__');
+DETACH DATABASE metadata;
+SELECT isa('metadata', 'is__');
 SELECT * FROM metadata.is_functions;
-SELECT isa('NULL');
 ```
 
-`isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. A requested prefix equal to `is__`, in any letter case, loses its last underscore. For example, `is__` gives the view `is_functions` over the virtual table `is__functions`. SQLite Info Schema saves the shortened prefix and uses other prefixes as supplied. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial views survive rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion views can be read with either setting of `trusted_schema`.
+Call `isa` from top-level SQL with zero to two TEXT arguments for the alias and view prefix. Omitted or empty arguments use `information_schema` and an empty prefix when creating the companion. The alias must be a valid identifier and cannot be a SQLite keyword, `main`, or `temp`. An exact case-insensitive prefix of `is__` loses its final underscore, so `is__` gives the view `is_functions`. Once a companion is attached, valid calls return `0` and leave it as it is. To change the alias or prefix, use SQLite's `DETACH DATABASE` and then call `isa` with the new arguments. Creating a companion at a free alias also works inside a transaction or savepoint. Its initial views survive rollback.
 
 
 | Companion view | Columns |
@@ -181,7 +183,7 @@ SELECT isa('NULL');
 | `triggers` | `name, sql` |
 | `stats` | `name, value` |
 
-To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
+To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. With either opt-out, the first `isa` call can choose a custom alias and prefix. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
 
 ## Stored views and triggers
 

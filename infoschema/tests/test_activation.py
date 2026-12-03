@@ -115,30 +115,27 @@ def test_migrated_inventory_views_use_native_instances(db, trusted, schema, pref
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted):
+@pytest.mark.parametrize("schema,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted, schema, prefix):
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
-    for activation, schema, prefix in [
-        ("SELECT isa()", "information_schema", ""),
-        ("SELECT isa('metadata', 'app_')", "metadata", "app_"),
-    ]:
-        assert rows(catalog, activation) == [(0,)]
-        assert companion_views(catalog, schema) == expected_views(prefix)
-        for name, columns in CATALOG_AND_STATS_COLUMNS.items():
-            source = f"is__{name}"
-            expected = compare(catalog, source)
-            cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
-            assert tuple(field[0] for field in cursor.description) == columns
-            assert cursor.fetchall() == expected
-        for stats in ("is__stats", f"{schema}.{prefix}stats"):
-            assert rows(catalog, f"SELECT name FROM {stats} WHERE name GLOB '*_count'") == []
-        catalog.execute("SAVEPOINT catalog_changes")
-        catalog.execute("CREATE TABLE main.pending(id)")
-        assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
-        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
-        catalog.execute("ROLLBACK TO catalog_changes")
-        catalog.execute("RELEASE catalog_changes")
-        assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
-        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
+    assert rows(catalog, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
+    assert companion_views(catalog, schema) == expected_views(prefix)
+    for name, columns in CATALOG_AND_STATS_COLUMNS.items():
+        source = f"is__{name}"
+        expected = compare(catalog, source)
+        cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
+        assert tuple(field[0] for field in cursor.description) == columns
+        assert cursor.fetchall() == expected
+    for stats in ("is__stats", f"{schema}.{prefix}stats"):
+        assert rows(catalog, f"SELECT name FROM {stats} WHERE name GLOB '*_count'") == []
+    catalog.execute("SAVEPOINT catalog_changes")
+    catalog.execute("CREATE TABLE main.pending(id)")
+    assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
+    catalog.execute("ROLLBACK TO catalog_changes")
+    catalog.execute("RELEASE catalog_changes")
+    assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
 
 
 @pytest.mark.parametrize(("requested", "effective"),
@@ -153,9 +150,10 @@ def test_view_prefix_preserves_readable_sources(db, requested, effective):
     assert rows(db, "SELECT name FROM metadata.sqlite_schema WHERE name='keep'") == [("keep",)]
     db.execute("DETACH metadata")
     assert rows(db, "SELECT isa()") == [(0,)]
-    assert companion_views(db, "metadata") == expected_views(effective)
+    assert schemas(db) == ["main", "information_schema"]
+    assert companion_views(db) == expected_views()
     for name in (*INVENTORY_COLUMNS, *CATALOG_AND_STATS_COLUMNS):
-        rows(db, f"SELECT * FROM metadata.{effective}{name}")
+        rows(db, f"SELECT * FROM information_schema.{name}")
 
 
 def test_activation_flags_and_arguments(db):
@@ -205,88 +203,90 @@ def test_activation_view_and_directonly(db, trusted):
     assert rows(db, "SELECT name FROM metadata.app_main_schema WHERE name='staged'") == []
 
 
-def test_repeated_activation_changes_reset_and_isolation(db, open_db):
+def test_repeated_activation_is_a_noop_and_connection_local(db, open_db):
     peer = open_db()
     assert rows(db, "SELECT isa('x', 'p')") == [(0,)]
     assert schemas(peer) == ["main"]
     db.execute("CREATE TABLE x.cookie(n)")
-    assert rows(db, "SELECT isa('', 'p'), isa('X'), isa()") == [(0, 0, 0)]
+    assert rows(db, "SELECT isa('', 'q'), isa('X'), isa('meta', 'q'), isa()") == [(0, 0, 0, 0)]
+    assert schemas(db) == ["main", "x"]
+    assert companion_views(db, "x") == expected_views("p")
     assert rows(db, "SELECT name FROM x.sqlite_schema WHERE name='cookie'") == [("cookie",)]
-    assert rows(db, "SELECT isa('', 'q')") == [(0,)]
-    assert companion_views(db, "x") == expected_views("q")
+    db.execute("DETACH x")
     assert rows(db, "SELECT isa('meta')") == [(0,)]
-    assert schemas(db) == ["main", "meta"]
-    assert companion_views(db, "meta") == expected_views("q")
-    db.execute("DETACH meta")
-    assert rows(db, "SELECT isa()") == [(0,)]
-    assert companion_views(db, "meta") == expected_views("q")
+    assert companion_views(db, "meta") == expected_views()
     assert rows(peer, "SELECT isa()") == [(0,)]
-    assert rows(db, "SELECT isa('nUlL')") == [(0,)]
-    assert schemas(db) == ["main"]
     assert schemas(peer) == ["main", "information_schema"]
-    assert rows(db, "SELECT isa()") == [(0,)]
-    assert companion_views(db) == expected_views()
+
+
+@pytest.mark.parametrize("active", [False, True])
+@pytest.mark.parametrize("keyword", ["NULL", "nUlL", "is", "SELECT"])
+def test_activation_rejects_keywords_even_with_an_active_companion(db, active, keyword):
+    if active:
+        assert rows(db, "SELECT isa()") == [(0,)]
+    before = schemas(db)
+    with pytest.raises(sqlite3.OperationalError, match="invalid information schema name"):
+        rows(db, "SELECT isa(?, 'is_')", (keyword,))
+    assert schemas(db) == before
 
 
 def test_activation_preserves_application_attachments(db):
-    rows(db, "SELECT isa('meta', 'p')")
+    assert rows(db, "SELECT isa('meta', 'p')") == [(0,)]
     db.execute("ATTACH ':memory:' AS occupied")
     db.execute("CREATE TABLE occupied.cookie(n)")
-    with pytest.raises(sqlite3.OperationalError, match="already in use"):
-        rows(db, "SELECT isa('OCCUPIED')")
-    assert "meta" in schemas(db)
+    assert rows(db, "SELECT isa('OCCUPIED')") == [(0,)]
+    assert companion_views(db, "meta") == expected_views("p")
     db.execute("DETACH meta")
     db.execute("ATTACH ':memory:' AS META")
     db.execute("CREATE VIEW META.pmain_schema AS SELECT 1")
-    with pytest.raises(sqlite3.OperationalError, match="already in use"):
-        rows(db, "SELECT isa()")
-    assert rows(db, "SELECT isa('NULL')") == [(0,)]
+    for name in ("meta", "occupied"):
+        with pytest.raises(sqlite3.OperationalError, match="already in use"):
+            rows(db, "SELECT isa(?)", (name,))
+    assert rows(db, "SELECT isa('other')") == [(0,)]
+    assert companion_views(db, "other") == expected_views()
     assert rows(db, "SELECT * FROM META.pmain_schema") == [(1,)]
     assert rows(db, "SELECT name FROM occupied.sqlite_schema") == [("cookie",)]
 
 
-def test_activation_transaction_boundaries(db):
-    rows(db, "SELECT isa()")
-    db.execute("BEGIN")
+def test_repeated_activation_preserves_the_callers_savepoint(db):
     assert rows(db, "SELECT isa()") == [(0,)]
-    for sql in ("SELECT isa('metadata')", "SELECT isa('NULL')"):
-        with pytest.raises(sqlite3.OperationalError, match="autocommit"):
-            rows(db, sql)
-    db.rollback()
-    assert rows(db, "SELECT isa('NULL')") == [(0,)]
-    db.execute("BEGIN")
-    assert rows(db, "SELECT isa('NULL')") == [(0,)]
-    assert rows(db, "SELECT isa()") == [(0,)]
-    db.rollback()
-    assert rows(db, "SELECT * FROM information_schema.main_schema") == []
+    db.execute("CREATE TABLE example(x)")
+    db.execute("SAVEPOINT browser")
+    db.execute("INSERT INTO example VALUES (42)")
+    assert rows(db, "SELECT isa('metadata', 'app_') LIMIT 50 OFFSET 0") == [(0,)]
+    assert db.in_transaction
+    assert schemas(db) == ["main", "information_schema"]
+    assert companion_views(db) == expected_views()
+    db.execute("ROLLBACK TO browser")
+    db.execute("RELEASE browser")
+    assert rows(db, "SELECT * FROM example") == []
+    assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
 
 
-@pytest.mark.parametrize("action", [sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_CREATE_VIEW, sqlite3.SQLITE_DETACH])
+@pytest.mark.parametrize("action", [sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_CREATE_VIEW])
 def test_activation_sql_errors_and_recovery(db, action):
-    rows(db, "SELECT isa('meta', 'p')")
-
     def authorizer(op, arg1, arg2, database, source):
         return sqlite3.SQLITE_DENY if op == action else sqlite3.SQLITE_OK
 
     db.set_authorizer(authorizer)
     with pytest.raises(sqlite3.DatabaseError, match="not authorized") as err:
-        rows(db, "SELECT isa('second', 'q')")
+        rows(db, "SELECT isa('meta', 'p')")
     assert err.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
     db.set_authorizer(None)
-    assert schemas(db) == (["main", "meta"] if action == sqlite3.SQLITE_DETACH else ["main"])
-    assert rows(db, "SELECT isa()") == [(0,)]
-    assert companion_views(db, "meta") == expected_views("p")
+    assert schemas(db) == ["main"]
     assert rows(db, "SELECT isa('second', 'q')") == [(0,)]
     assert schemas(db) == ["main", "second"]
+    assert companion_views(db, "second") == expected_views("q")
 
 
 def test_activation_catalog_lookup_ignores_same_named_application_table(db):
-    rows(db, "SELECT isa('meta')")
     db.execute("CREATE TABLE pragma_database_list(seq, name, file)")
     db.execute("ATTACH ':memory:' AS occupied")
     with pytest.raises(sqlite3.OperationalError, match="already in use"):
         rows(db, "SELECT isa('occupied')")
-    assert schemas(db) == ["main", "meta", "occupied"]
+    assert rows(db, "SELECT isa('meta')") == [(0,)]
+    assert rows(db, "SELECT isa('occupied')") == [(0,)]
+    assert schemas(db) == ["main", "occupied", "meta"]
 
 
 def test_activation_reports_failed_cleanup_without_claiming_attachment(db):
@@ -303,8 +303,6 @@ def test_activation_reports_failed_cleanup_without_claiming_attachment(db):
     assert schemas(db) == ["main", "meta"]
     with pytest.raises(sqlite3.OperationalError, match="already in use"):
         rows(db, "SELECT isa('meta')")
-    assert rows(db, "SELECT isa('NULL')") == [(0,)]
-    assert schemas(db) == ["main", "meta"]
     db.execute("DETACH meta")
     assert rows(db, "SELECT isa('meta')") == [(0,)]
 
@@ -363,6 +361,8 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
         if not omitted:
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
             assert companion_views(handle) == expected_views()
+            assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
+            assert schemas(handle) == ["main", "information_schema"]
             assert rows(handle, "SELECT name FROM is__databases") == [("main",), ("information_schema",)]
             assert rows(handle, "SELECT value FROM is__stats WHERE name='databases'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
@@ -428,7 +428,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
         [("caller_change",)] if finish == "commit" else []
     )
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
-    assert rows(db, "SELECT isa('NULL')") == [(0,)]
+    db.execute("DETACH DATABASE information_schema")
     assert schemas(db) == ["main"]
 
 
