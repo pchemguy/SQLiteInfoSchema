@@ -18,6 +18,17 @@
 - `is__*` retirement is deferred until the replacement design is fully implemented. The current stage retains existing registrations and limits the new module to catalog reads.
 - The brief interprets `pragma_schema(schema_name)` as the arguments to `USING pragma_schema(...)` when creating a named virtual table instance. The view selects from the instance called `_catalog`.
 
+## Activation design proposal
+
+The user proposed keeping `infoschemaInitActivate` as the coordinator and introducing `infoschemaCreateSchemaSql` alongside `infoschemaCreateViewsSql`. The catalog stage can use the new builder as its entry point while retaining the existing view builder:
+
+- `infoschemaInitActivate` coordinates the existing attachment lifecycle and invokes the schema builder. Keep ownership detection, transaction handling, and failure cleanup on the shared activation path.
+- `infoschemaCreateSchemaSql` assembles the companion DDL. It emits the schema-qualified `CREATE VIRTUAL TABLE ... _catalog USING pragma_schema` first, then appends the output of `infoschemaCreateViewsSql`.
+- `infoschemaCreateViewsSql` keeps generating the views during migration. The existing ownership-token-bearing `main_schema` definition passed to it selects from `_catalog`. Each view has one definition and one creation path.
+- Later stages can move the remaining sources and view definitions into the schema builder and remove `infoschemaCreateViewsSql` once the migration is complete.
+
+This proposal informs the architecture stage after the feature brief review.
+
 ## Stage evidence
 
 | Stage | Source and outcome |
