@@ -1,0 +1,25 @@
+# Feature preparation record
+
+## Identity and request
+
+- Campaign `021_29df7be` starts at `29df7be15d66191503b6b9ce844cec645cd64db1` on `main`.
+- Preparation branch `design-docs/021_29df7be-stats-backing` targets `main`. Implementation will use `feature/021_29df7be-stats-backing` based on the published preparation result.
+- The maintainer requested migration of the companion `stats` view to local backing, continuing the companion-view migrations.
+- Governing sources include [SPEC](SPEC.md), [ARCHITECTURE](ARCHITECTURE.md), and the [prior migration](features/020_816a74c-typed-catalog-backing/README.md).
+
+## Current control
+
+- Interactive, one pass, with the default strict scope. The first review covers the feature brief.
+- [Preparation milestone #44](https://github.com/pchemguy/SQLiteInfoSchema/milestone/44) and all nine issue associations were verified before repository changes.
+
+| Stage | Issue | Evidence |
+| --- | --- | --- |
+| FDOCS-001 | [#167](https://github.com/pchemguy/SQLiteInfoSchema/issues/167) | Baseline, scope, branch identities, provenance and tracking verified. |
+| FDOCS-002 | [#170](https://github.com/pchemguy/SQLiteInfoSchema/issues/170) | Pending. |
+| FDOCS-003 | [#169](https://github.com/pchemguy/SQLiteInfoSchema/issues/169) | Pending. |
+| FDOCS-004 | [#166](https://github.com/pchemguy/SQLiteInfoSchema/issues/166) | Pending. |
+| FDOCS-005 | [#168](https://github.com/pchemguy/SQLiteInfoSchema/issues/168) | Pending. |
+| FDOCS-006 | [#172](https://github.com/pchemguy/SQLiteInfoSchema/issues/172) | Pending. |
+| FDOCS-007 | [#173](https://github.com/pchemguy/SQLiteInfoSchema/issues/173) | Pending. |
+| FDOCS-008 | [#171](https://github.com/pchemguy/SQLiteInfoSchema/issues/171) | Pending. |
+| FDOCS-009 | [#174](https://github.com/pchemguy/SQLiteInfoSchema/issues/174) | Pending. |

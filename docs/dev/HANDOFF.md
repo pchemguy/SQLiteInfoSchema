@@ -1,7 +1,8 @@
 # SQLite Info Schema handoff
 
-Campaign `020_816a74c` delivers local schema-aware helpers for the four companion catalog views.
+Feature campaign `021_29df7be` prepares the migration of the companion stats view.
 
-- [Campaign archive](features/020_816a74c-typed-catalog-backing/README.md)
-- [Phase verification](features/020_816a74c-typed-catalog-backing/PHASE-REPORT.md)
-- [v0.16.0 release notes](../../RELEASE-NOTES.md)
+- [Preparation record](FEATURE_PREPARATION.md)
+- [Preparation tasks](FEATURE_DOCS_TASKS.md)
+- [Preparation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/44)
+- [Phase 14 verification](features/020_816a74c-typed-catalog-backing/PHASE-REPORT.md)
