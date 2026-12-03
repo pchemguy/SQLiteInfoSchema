@@ -20,6 +20,6 @@
 | FDOCS-004 | [#135](https://github.com/pchemguy/SQLiteInfoSchema/issues/135) | Reuse the shared module callbacks and cursor lifecycle. The feature decomposition describes how native compile option rows map to the existing public pairs. |
 | FDOCS-005 | [#134](https://github.com/pchemguy/SQLiteInfoSchema/issues/134) | The feature specification covers creation, exact public columns and order, compile-option values, trust, and stable module registration. Accepted through autodoc. |
 | FDOCS-006 | [#133](https://github.com/pchemguy/SQLiteInfoSchema/issues/133) | One delivery milestone and one phase review milestone cover native instances, view activation and the release. |
-| FDOCS-007 | [#138](https://github.com/pchemguy/SQLiteInfoSchema/issues/138) | Pending. |
+| FDOCS-007 | [#138](https://github.com/pchemguy/SQLiteInfoSchema/issues/138) | Reuse layout.md at the main baseline. src/infoschema.c owns declarations, native scans and activation. Existing pytest suites, README and the feature evidence directory cover verification and documentation. |
 | FDOCS-008 | [#137](https://github.com/pchemguy/SQLiteInfoSchema/issues/137) | Pending. |
 | FDOCS-009 | [#136](https://github.com/pchemguy/SQLiteInfoSchema/issues/136) | Pending. |
