@@ -88,14 +88,16 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
             cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
             assert tuple(field[0] for field in cursor.description) == columns
             assert cursor.fetchall() == expected
+        for stats in ("is__stats", f"{schema}.{prefix}stats"):
+            assert rows(catalog, f"SELECT name FROM {stats} WHERE name GLOB '*_count'") == []
         catalog.execute("SAVEPOINT catalog_changes")
         catalog.execute("CREATE TABLE main.pending(id)")
         assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
-        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='table_count'") == [(3,)]
+        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
         catalog.execute("ROLLBACK TO catalog_changes")
         catalog.execute("RELEASE catalog_changes")
         assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
-        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='table_count'") == [(2,)]
+        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
 
 
 @pytest.mark.parametrize(("requested", "effective"),
@@ -313,7 +315,7 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
             assert companion_views(handle) == expected_views()
             assert rows(handle, "SELECT name FROM is__databases") == [("main",), ("information_schema",)]
-            assert rows(handle, "SELECT value FROM is__stats WHERE name='database_count'") == [(2,)]
+            assert rows(handle, "SELECT value FROM is__stats WHERE name='databases'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
     assert rows(opted_out, "SELECT narg FROM is__functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
     assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []

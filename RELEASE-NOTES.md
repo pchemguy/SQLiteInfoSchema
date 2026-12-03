@@ -1,7 +1,18 @@
-SQLite Info Schema v0.10.0 adds the companion views `tables`, `views`, `indexes`, `triggers`, and `stats`. Each uses the configured view prefix and reads its matching `is__*` virtual table.
+SQLite Info Schema v0.11.0 renames ten keys in the `name` column of `is__stats` and its companion `stats` view. Update queries that filter on the old keys and application lookups keyed by those names. The sixteen-row order, columns, and calculations stay the same.
 
-The table and index listings exclude names matching `sqlite_*`. The mixed catalog still includes internal tables and automatic indexes.
+| Previous key | New key |
+| --- | --- |
+| `database_count` | `databases` |
+| `function_count` | `functions_distinct` |
+| `collation_count` | `collations` |
+| `module_count` | `modules` |
+| `pragma_count` | `pragmas` |
+| `compile_option_count` | `compile_options` |
+| `table_count` | `tables` |
+| `view_count` | `views` |
+| `index_count` | `indexes` |
+| `trigger_count` | `triggers` |
 
-The ten statistics counts now read the corresponding virtual tables. The module and index counts inherit their filters, and the function count still counts distinct names. SQLite's ordinary name resolution applies to the count sources.
+`functions_distinct` still counts distinct function names.
 
-The release includes `infoschema.c` and its SHA-256 checksum. The tagged source archive contains the matching tests and documentation.
+The release includes `infoschema.c` and its SHA-256 checksum.

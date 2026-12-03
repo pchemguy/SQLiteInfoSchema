@@ -38,7 +38,7 @@ def test_default_modules_view_inherits_the_shortcut_filter(db):
     db.execute("SELECT isa()").fetchone()
     # Reading stats can register table-valued PRAGMAs used by other counts.
     db.execute("SELECT * FROM is__stats").fetchall()
-    count = db.execute("SELECT value FROM is__stats WHERE name='module_count'").fetchone()[0]
+    count = db.execute("SELECT value FROM is__stats WHERE name='modules'").fetchone()[0]
     expected = compare(db, "is__modules")
     assert ("is__main_sqlite_schema",) not in expected
     assert ("is__modules",) not in expected
