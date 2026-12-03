@@ -715,7 +715,7 @@ static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
         {"views", "SELECT name, sql FROM _views ORDER BY name"},
         {"indexes", "SELECT name, tbl_name, sql FROM _indexes ORDER BY tbl_name, name"},
         {"triggers", "SELECT name, sql FROM _triggers ORDER BY name"},
-        {"stats", "SELECT name, value FROM is__stats"},
+        {"stats", "SELECT name, value FROM _stats"},
     };
     size_t i;
     /* The schema stores the unqualified CREATE VIEW text used for ownership. */
@@ -744,6 +744,7 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
         {"_indexes", "(NULL, 'indexes')"},
         {"_triggers", "(NULL, 'triggers')"},
         {"_databases", "(NULL, 'database_list')"},
+        {"_stats", "(NULL, 'stats')"},
     };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
