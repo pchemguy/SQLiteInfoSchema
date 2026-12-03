@@ -23,3 +23,7 @@
 | FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Reused layout.md from the main baseline. src/infoschema.c owns declarations, scanning and activation; infoschema/tests owns SQL regression checks; README.md owns usage. FEATURE-PLAN review applies this allocation. |
 | FDOCS-008 | [#125](https://github.com/pchemguy/SQLiteInfoSchema/issues/125) | FEATURE-TASKS and adjacent QC assign T-047 through T-049 once, preserve phase dependencies, and include a final phase review. The requested implementation covers the whole phase. |
 | FDOCS-009 | [#126](https://github.com/pchemguy/SQLiteInfoSchema/issues/126) | Whole-package QC found the accepted brief, scoped design, SPEC, Phase 11 plan, existing layout, and unique T-047 through T-049 consistent. The implementation phase is eligible after publication, preparation milestone closure and phase tracking readback. |
+
+## Scope correction before implementation
+
+The maintainer directed that the public `modules` view also expose the unfiltered registry. This supersedes the earlier compatibility proposal to preserve the `is__*` exclusion. The named `_modules` instance and public view now return the same complete registry. Autodoc remains selected and the revised feature documents govern Phase 11.

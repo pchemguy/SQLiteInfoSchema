@@ -4,6 +4,6 @@
 
 The inventory executes native `PRAGMA module_list` on the calling connection and returns every row, including `is__*` names. Creating and scanning the instance neither registers another module nor causes registration of the table-valued PRAGMA wrapper. Each scan reflects the registry of the invoking connection. Backing errors propagate normally, including authorizer denial.
 
-Activation creates `_modules` in the companion before creating views. The `modules` view reads local `_modules`, excludes names matching the case-sensitive pattern `is__*`, and orders results by name. Its configured prefix, alias and visibility under both values of `trusted_schema` apply. Existing activation ownership, bootstrap, transaction, rebuild and cleanup guarantees apply to both backing instances.
+Activation creates `_modules` in the companion before creating views. The `modules` view reads local `_modules`, returns all names without filtering, and orders results by name. Its configured prefix, alias and visibility under both values of `trusted_schema` apply. Existing activation ownership, bootstrap, transaction, rebuild and cleanup guarantees apply to both backing instances.
 
 Acceptance checks native result equality and unchanged registry membership on first scan, module names introduced after activation, the one-column declaration, absence of extra registrations across connections, both trust settings, configured alias and prefix, cleanup after failure, and the existing catalog forms.
