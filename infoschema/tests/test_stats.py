@@ -46,9 +46,9 @@ def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, 
                                     "journal_mode", "database_count")) == header
         assert (m["sqlite_version"], m["source_id"]) == handle.execute(
             "SELECT sqlite_version(),sqlite_source_id()").fetchone()
-        assert m["module_count"] == handle.execute("SELECT count(*) FROM pragma_module_list").fetchone()[0]
+        assert m["module_count"] == handle.execute("SELECT count(*) FROM is__modules").fetchone()[0]
         assert m["function_count"] == handle.execute(
-            "SELECT count(DISTINCT name) FROM pragma_function_list").fetchone()[0]
+            "SELECT count(DISTINCT name) FROM is__functions").fetchone()[0]
     assert actual["function_count"] == before["function_count"] + 1
     assert actual["collation_count"] == before["collation_count"] + 1
     assert rows(db, "SELECT narg FROM is__functions WHERE name='stats_overload'") == [(1,), (2,)]
@@ -63,21 +63,22 @@ def assert_object_counts(db, expected):
 
 def test_object_counts_and_rollback(catalog, open_db):
     assert_object_counts(open_db(), [0, 0, 0, 0])
-    assert_object_counts(catalog, [2, 1, 2, 1])
+    assert_object_counts(catalog, [2, 1, 1, 1])
     catalog.execute("SAVEPOINT objects")
     catalog.execute("CREATE TABLE main.extra(x)")
     catalog.execute("CREATE VIEW main.extra_view AS SELECT x FROM extra")
     catalog.execute("CREATE INDEX main.extra_index ON extra(x)")
     catalog.execute("CREATE TRIGGER main.extra_trigger AFTER INSERT ON extra BEGIN SELECT 1; END")
-    assert_object_counts(catalog, [3, 2, 3, 2])
+    assert_object_counts(catalog, [3, 2, 2, 2])
     catalog.execute("ROLLBACK TO objects")
     catalog.execute("RELEASE objects")
-    assert_object_counts(catalog, [2, 1, 2, 1])
+    assert_object_counts(catalog, [2, 1, 1, 1])
 
 
-def test_measurements_survive_shortcut_shadowing(catalog):
+def test_measurements_follow_shortcut_name_resolution(catalog):
     before = dict(compare(catalog, "is__stats"))
-    for name in (*OBJECTS.values(), "is__functions", "is__modules", "is__collations", "is__pragmas", "is__compile_options", "is__databases"):
-        catalog.execute(f"CREATE TEMP TABLE {name}(decoy)")
-        assert rows(catalog, f"SELECT * FROM {name}") == []
+    catalog.execute("CREATE TEMP TABLE is__indexes(decoy)")
+    catalog.execute("INSERT INTO temp.is__indexes VALUES (1), (2), (3)")
+    assert dict(compare(catalog, "is__stats")) == {**before, "index_count": 3}
+    catalog.execute("DROP TABLE temp.is__indexes")
     assert dict(compare(catalog, "is__stats")) == before

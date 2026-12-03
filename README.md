@@ -98,7 +98,7 @@ SELECT name, tbl_name, sql FROM is__indexes;
 SELECT name, sql FROM is__triggers;
 ```
 
-`is__indexes` includes explicit indexes and catalogued constraint indexes. SQLite stores SQL `NULL` for the latter. Both shortcuts return the definitions currently visible in the main transaction.
+`is__tables` and `is__indexes` exclude names matching `sqlite_*`. Use `is__main_sqlite_schema` to see internal objects such as `sqlite_sequence` and automatic indexes. The shortcuts return definitions currently visible in the main transaction.
 
 ## Main schema catalog
 
@@ -123,11 +123,11 @@ This virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_
 SELECT name, value FROM is__stats WHERE name IN ('journal_mode', 'function_count', 'table_count');
 ```
 
-`function_count` counts distinct native function names. The object counts use the same predicates as the four catalog listings.
+The counts read the corresponding `is__*` virtual tables. `function_count` counts distinct names. `module_count` excludes names matching `is__*`, and `index_count` excludes names matching `sqlite_*`. The count queries use ordinary SQLite name resolution, so a same-named table in `temp` can change the result.
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. Six additional views expose the connection and build inventories. The companion `modules` view reads the filtered `is__modules` shortcut. The `module_count` statistic still counts the full registry. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. The remaining views expose connection and build inventories, the four catalog listings, and statistics. Each reads its matching virtual table. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
@@ -135,6 +135,8 @@ SELECT * FROM information_schema.main_schema;
 SELECT isa('metadata', 'app_');
 SELECT * FROM metadata.app_main_schema;
 SELECT * FROM metadata.app_compile_options;
+SELECT * FROM metadata.app_indexes;
+SELECT * FROM metadata.app_stats;
 SELECT isa('', 'is__');
 SELECT * FROM metadata.is_functions;
 SELECT isa('NULL');
@@ -143,7 +145,7 @@ SELECT isa('NULL');
 `isa` accepts zero to two positional TEXT arguments, the alias and the view-name prefix. Omitted or empty arguments keep the saved setting. A requested prefix equal to `is__`, in any letter case, loses its last underscore. For example, `is__` gives the view `is_functions` over the virtual table `is__functions`. SQLite Info Schema saves the shortened prefix and uses other prefixes as supplied. The case-insensitive text `'NULL'` in the alias position detaches the owned schema and restores the default settings. Creating a companion at an unused alias also works inside a transaction or savepoint. Its initial views survive rollback, like the attachment itself. Replacing or detaching an owned attachment requires autocommit. The function returns `0` on success and a SQLite error on failure. Invoke it from top-level SQL. The companion views can be read with either setting of `trusted_schema`.
 
 
-| Inventory view | Columns |
+| Companion view | Columns |
 | --- | --- |
 | `functions` | `name, builtin, type, enc, narg, flags` |
 | `modules` | `name` |
@@ -151,6 +153,11 @@ SELECT isa('NULL');
 | `pragmas` | `name` |
 | `databases` | `seq, name, file` |
 | `compile_options` | `name, value` |
+| `tables` | `name, sql` |
+| `views` | `name, sql` |
+| `indexes` | `name, tbl_name, sql` |
+| `triggers` | `name, sql` |
+| `stats` | `name, value` |
 
 To skip automatic activation for future opens, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening the connection. Any nonempty value opts out, while an empty or unset value allows the default. To compile out automatic activation, define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` when building SQLite. Explicit `isa()` works with either opt-out. [Build and launch examples](tool/README.md#choose-the-autoactivation-policy)
 

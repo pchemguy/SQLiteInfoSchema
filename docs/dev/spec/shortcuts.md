@@ -40,7 +40,7 @@ ORDER BY name;
 ```sql
 SELECT name, tbl_name, sql
 FROM main.sqlite_schema
-WHERE type = 'index'
+WHERE type = 'index' AND name NOT GLOB 'sqlite_*'
 ORDER BY tbl_name, name;
 ```
 
@@ -112,17 +112,16 @@ WITH measurements(position, name, value) AS (
         (4,  'application_id',       (SELECT application_id FROM pragma_application_id)),
         (5,  'user_version',         (SELECT user_version FROM pragma_user_version)),
         (6,  'journal_mode',         (SELECT journal_mode FROM pragma_journal_mode)),
-        (7,  'database_count',       (SELECT count(*) FROM pragma_database_list)),
-        (8,  'function_count',       (SELECT count(*) FROM (SELECT DISTINCT name FROM pragma_function_list))),
-        (9,  'collation_count',      (SELECT count(*) FROM pragma_collation_list)),
-        (10, 'module_count',         (SELECT count(*) FROM pragma_module_list)),
-        (11, 'pragma_count',         (SELECT count(*) FROM pragma_pragma_list)),
-        (12, 'compile_option_count', (SELECT count(*) FROM pragma_compile_options)),
-        (13, 'table_count',          (SELECT count(*) FROM main.sqlite_schema
-                                      WHERE type = 'table' AND name NOT GLOB 'sqlite_*')),
-        (14, 'view_count',           (SELECT count(*) FROM main.sqlite_schema WHERE type = 'view')),
-        (15, 'index_count',          (SELECT count(*) FROM main.sqlite_schema WHERE type = 'index')),
-        (16, 'trigger_count',        (SELECT count(*) FROM main.sqlite_schema WHERE type = 'trigger'))
+        (7,  'database_count',       (SELECT count(*) FROM is__databases)),
+        (8,  'function_count',       (SELECT count(DISTINCT name) FROM is__functions)),
+        (9,  'collation_count',      (SELECT count(*) FROM is__collations)),
+        (10, 'module_count',         (SELECT count(*) FROM is__modules)),
+        (11, 'pragma_count',         (SELECT count(*) FROM is__pragmas)),
+        (12, 'compile_option_count', (SELECT count(*) FROM is__compile_options)),
+        (13, 'table_count',          (SELECT count(*) FROM is__tables)),
+        (14, 'view_count',           (SELECT count(*) FROM is__views)),
+        (15, 'index_count',          (SELECT count(*) FROM is__indexes)),
+        (16, 'trigger_count',        (SELECT count(*) FROM is__triggers))
 )
 SELECT name, +value AS value
 FROM measurements

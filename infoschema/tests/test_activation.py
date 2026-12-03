@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from contracts import REFERENCES, assert_rows, rows
+from contracts import REFERENCES, assert_rows, compare, rows
 
 
 @pytest.fixture
@@ -27,8 +27,17 @@ INVENTORY_COLUMNS = {
 }
 
 
+CATALOG_AND_STATS_COLUMNS = {
+    "tables": ("name", "sql"),
+    "views": ("name", "sql"),
+    "indexes": ("name", "tbl_name", "sql"),
+    "triggers": ("name", "sql"),
+    "stats": ("name", "value"),
+}
+
+
 def expected_views(prefix=""):
-    return [(prefix + name,) for name in sorted((*INVENTORY_COLUMNS, "main_schema"))]
+    return [(prefix + name,) for name in sorted((*INVENTORY_COLUMNS, *CATALOG_AND_STATS_COLUMNS, "main_schema"))]
 
 
 def companion_views(db, schema="information_schema"):
@@ -64,6 +73,31 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
         assert rows(peer, sql) == []
 
 
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    for activation, schema, prefix in [
+        ("SELECT isa()", "information_schema", ""),
+        ("SELECT isa('metadata', 'app_')", "metadata", "app_"),
+    ]:
+        assert rows(catalog, activation) == [(0,)]
+        assert companion_views(catalog, schema) == expected_views(prefix)
+        for name, columns in CATALOG_AND_STATS_COLUMNS.items():
+            source = f"is__{name}"
+            expected = compare(catalog, source)
+            cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
+            assert tuple(field[0] for field in cursor.description) == columns
+            assert cursor.fetchall() == expected
+        catalog.execute("SAVEPOINT catalog_changes")
+        catalog.execute("CREATE TABLE main.pending(id)")
+        assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
+        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='table_count'") == [(3,)]
+        catalog.execute("ROLLBACK TO catalog_changes")
+        catalog.execute("RELEASE catalog_changes")
+        assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
+        assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='table_count'") == [(2,)]
+
+
 @pytest.mark.parametrize(("requested", "effective"),
                          [("is__", "is_"), ("IS__", "IS_"), ("is__audit_", "is__audit_")])
 def test_view_prefix_preserves_readable_sources(db, requested, effective):
@@ -77,7 +111,7 @@ def test_view_prefix_preserves_readable_sources(db, requested, effective):
     db.execute("DETACH metadata")
     assert rows(db, "SELECT isa()") == [(0,)]
     assert companion_views(db, "metadata") == expected_views(effective)
-    for name in INVENTORY_COLUMNS:
+    for name in (*INVENTORY_COLUMNS, *CATALOG_AND_STATS_COLUMNS):
         rows(db, f"SELECT * FROM metadata.{effective}{name}")
 
 

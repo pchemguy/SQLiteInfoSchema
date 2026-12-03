@@ -1,3 +1,3 @@
 # SQLite Info Schema handoff
 
-The [module filter revision](reviews/010_c5c2cbb-module-filter-in-virtual-table/REVISION-REPORT.md) is verified for v0.9.3. The `is__modules` shortcut filters out names matching `is__*`, and the companion modules view reads that shortcut. The `module_count` statistic still counts the full registry.
+The [catalog and statistics companion views revision](reviews/011_15155e5-catalog-companion-views/REVISION-REPORT.md) is verified for v0.10.0. The type-specific catalog views and `stats` use the matching `is__*` virtual tables. The counts in `is__stats` use the virtual table inventories and their filters. [GitHub issue #104](https://github.com/pchemguy/SQLiteInfoSchema/issues/104)
