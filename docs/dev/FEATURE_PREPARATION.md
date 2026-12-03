@@ -10,7 +10,7 @@
 
 - Autodoc, one pass for the catalog-only scope. The user's brief approval and explicit autodoc selection authorize FDOCS-002 through FDOCS-008. The later document stages use scoped preapproval and retain technical QC.
 - Tracking remains enabled. The nine associated issues were verified under [preparation milestone 29](https://github.com/pchemguy/SQLiteInfoSchema/milestone/29).
-- Next checkpoint: FDOCS-008 follows publication and closure of FDOCS-007.
+- Next checkpoint: Autodoc pass complete. FDOCS-009 package review and preparation integration await direction.
 
 ## Decisions and applicability
 
@@ -40,4 +40,5 @@ This proposal informs the architecture stage after the feature brief review.
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) accepted under autodoc. Source selection, declared columns, error behavior, module inventory effects, and lifecycle acceptance criteria are covered. |
 | FDOCS-006 | [Plan](FEATURE-PLAN.md) and [strategy review](FEATURE-PLAN-REVIEW-REPORT.md) accepted under autodoc. Phase 10 follows the live plan's Phase 9. Ordered direct module proof, activation integration, and phase review have separate exits. |
 | FDOCS-007 | [Plan layout](FEATURE-PLAN.md#layout) and [combined review](FEATURE-PLAN-REVIEW-REPORT.md#layout-review) accepted under autodoc. The existing single source, dual pytest roots, native check paths, and release distribution are sufficient. |
-| FDOCS-008–009 | Pending. |
+| FDOCS-008 | [Tasks](FEATURE-TASKS.md) and [task review](FEATURE-TASKS-REVIEW-REPORT.md) accepted under autodoc. T-044–T-046 cover the module, dependent activation path, and phase review. The handoff records the stop before package review. |
+| FDOCS-009 | Pending. |
