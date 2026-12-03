@@ -172,7 +172,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
         catalog.execute("DROP TABLE temp.named_catalog")
     assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
 
-    for arguments in ("(main, aux)", "(main + aux)", "('main' 'aux')"):
+    for arguments in ("(main + aux)", "('main' 'aux')"):
         with pytest.raises(sqlite3.OperationalError, match="expected an optional schema name"):
             catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING pragma_schema{arguments}")
 
@@ -182,6 +182,41 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     catalog.execute("ATTACH ':memory:' AS late")
     catalog.execute("CREATE TABLE late.available(id)")
     assert rows(catalog, "SELECT name FROM temp.late_catalog") == [("available",)]
+
+
+def test_named_module_inventory(omit_autoactivation, db, open_db):
+    expected = rows(db, "PRAGMA module_list")
+    db.execute("CREATE VIRTUAL TABLE temp.module_inventory USING pragma_schema(NULL, 'module_list')")
+    assert rows(db, "PRAGMA module_list") == expected
+    assert rows(db, "SELECT name FROM temp.module_inventory ORDER BY name") == sorted(expected)
+    assert ("is__modules",) in expected
+    assert rows(db, "PRAGMA module_list") == expected
+    assert declarations(db, "module_inventory") == [("name", "TEXT", 0)]
+
+    db.execute("SELECT * FROM pragma_module_list LIMIT 0")
+    assert rows(db, "SELECT name FROM temp.module_inventory WHERE name='pragma_module_list'") == [
+        ("pragma_module_list",)
+    ]
+    assert ("pragma_module_list",) not in rows(open_db(), "PRAGMA module_list")
+
+    with pytest.raises(sqlite3.OperationalError, match="module_list"):
+        db.execute("CREATE VIRTUAL TABLE temp.rejected USING pragma_schema(main, aux)")
+    with pytest.raises(sqlite3.OperationalError, match="too many arguments"):
+        rows(db, "SELECT * FROM temp.module_inventory('main')")
+
+    def authorizer(action, name, argument, database, source):
+        if action == sqlite3.SQLITE_PRAGMA and name == "module_list":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(db, "SELECT * FROM temp.module_inventory")
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    db.set_authorizer(None)
+    assert rows(db, "SELECT name FROM temp.module_inventory ORDER BY name") == sorted(
+        rows(db, "PRAGMA module_list")
+    )
 
 
 @pytest.mark.parametrize("source", ["pragma_schema", "information_schema._catalog"])
