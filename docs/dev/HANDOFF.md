@@ -1,7 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign `017_af16490` delivers native local backing instances for `collations`, `compile_options`, `functions`, and `pragmas`. The views preserve their established results and work under either trust setting.
+Revision `018_42b39d0` makes `isa()` create-only. A valid call returns zero if the connection already has an InfoSchema companion. Aliases that are SQLite keywords are rejected, including `NULL`. To remove a companion, use SQLite's `DETACH DATABASE`.
 
-- [Campaign archive](features/017_af16490-inventory-view-backing/README.md)
-- [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md) records 140 passing tests per Linux build at both pytest roots.
-- [v0.14.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.
+- [Revision plan](reviews/018_42b39d0-isa-create-only/REVISION-PLAN.md)
+- [Verification results](reviews/018_42b39d0-isa-create-only/REVISION-REPORT.md)
+- [v0.14.0 release notes](../../RELEASE-NOTES.md)

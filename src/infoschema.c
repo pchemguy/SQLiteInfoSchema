@@ -217,7 +217,6 @@ static const sqlite3_module infoschemaModule = {
 
 typedef struct {
     char *name;
-    char *prefix;
     char *viewSql;
 } InfoschemaActivation;
 
@@ -234,7 +233,6 @@ static const char infoschemaDefaultName[] = "information_schema";
 static void infoschemaFreeActivation(void *data) {
     InfoschemaActivation *state = data;
     sqlite3_free(state->name);
-    sqlite3_free(state->prefix);
     sqlite3_free(state->viewSql);
     sqlite3_free(state);
 }
@@ -472,7 +470,7 @@ static int infoschemaFindAttachments(void *data, int count, char **values, char 
     InfoschemaAttachments *found = data;
     (void)count;
     (void)columns;
-    if (sqlite3_stricmp(values[1], found->saved) == 0) found->hasSaved = 1;
+    if (found->saved && sqlite3_stricmp(values[1], found->saved) == 0) found->hasSaved = 1;
     if (sqlite3_stricmp(values[1], found->desired) == 0) found->hasDesired = 1;
     return 0;
 }
@@ -593,17 +591,14 @@ static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) 
 static int infoschemaInitActivate(sqlite3 *db, const char *name,
                                   const char *prefix, char **error) {
     InfoschemaActivation *state = sqlite3_get_clientdata(db, infoschemaActivationKey);
-    const char *savedName = state && state->name ? state->name : infoschemaDefaultName;
-    const char *savedPrefix = state && state->prefix ? state->prefix : "";
-    int reset = sqlite3_stricmp(name, "NULL") == 0;
     InfoschemaAttachments found;
-    int owned = 0, sameName, rc;
-    char *query = 0, *detach = 0, *attach = 0, *create = 0, *cleanup = 0;
-    char *nextName = 0, *nextPrefix = 0, *viewSql = 0;
+    int owned = 0, rc;
+    char *query = 0, *attach = 0, *create = 0, *cleanup = 0;
+    char *nextName = 0, *viewSql = 0;
     char normalizedPrefix[sizeof("is_")];
 
     *error = 0;
-    if (*name && !reset &&
+    if (*name &&
         (!infoschemaIdentifier(name) || sqlite3_keyword_check(name, (int)strlen(name)) ||
          sqlite3_stricmp(name, "main") == 0 || sqlite3_stricmp(name, "temp") == 0)) {
         return infoschemaActivationError(error, "invalid information schema name");
@@ -611,127 +606,98 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     if (*prefix && !infoschemaIdentifier(prefix)) {
         return infoschemaActivationError(error, "invalid information schema prefix");
     }
-    if (sqlite3_stricmp(prefix, "is__") == 0) {
-        memcpy(normalizedPrefix, prefix, sizeof(normalizedPrefix) - 1);
-        normalizedPrefix[sizeof(normalizedPrefix) - 1] = '\0';
-        prefix = normalizedPrefix;
-    }
-    if (reset && !state) return SQLITE_OK;
-    if (!*name || reset) name = savedName;
-    if (!*prefix) prefix = savedPrefix;
+    if (!*name) name = infoschemaDefaultName;
 
     /* Use the native PRAGMA so a table named pragma_database_list cannot mask it. */
-    found.saved = savedName;
+    found.saved = state ? state->name : 0;
     found.desired = name;
     found.hasSaved = found.hasDesired = 0;
     rc = sqlite3_exec(db, "PRAGMA database_list", infoschemaFindAttachments, &found, error);
     if (rc != SQLITE_OK) goto done;
-    if (found.hasSaved && state && state->viewSql) {
+    if (found.hasSaved) {
         query = sqlite3_mprintf("SELECT 1 FROM \"%w\".sqlite_schema WHERE type='view' AND CAST(sql AS BLOB)=CAST(%Q AS BLOB)",
-                                savedName, state->viewSql);
+                                state->name, state->viewSql);
         if (!query) {
             rc = SQLITE_NOMEM;
             goto done;
         }
         rc = sqlite3_exec(db, query, infoschemaFoundView, &owned, error);
-        if (rc != SQLITE_OK) goto done;
+        if (rc != SQLITE_OK || owned) goto done;
     }
 
-    sameName = sqlite3_stricmp(savedName, name) == 0;
-    if (!reset && owned && sameName && strcmp(savedPrefix, prefix) == 0) goto done;
-    if (!reset && found.hasDesired && !(owned && sameName)) {
+    if (found.hasDesired) {
         rc = infoschemaActivationError(error, "information schema name is already in use");
         goto done;
     }
-    if (!sqlite3_get_autocommit(db) &&
-#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-        owned
-#else
-        (owned || !reset)
+#if !defined(SQLITE_CORE) || !defined(SQLITE_AMALGAMATION)
+    if (!sqlite3_get_autocommit(db)) {
+        rc = infoschemaActivationError(error, "creating the attachment requires autocommit");
+        goto done;
+    }
 #endif
-    ) {
-        rc = infoschemaActivationError(error, "changing the attachment requires autocommit");
+
+    if (sqlite3_stricmp(prefix, "is__") == 0) {
+        memcpy(normalizedPrefix, prefix, sizeof(normalizedPrefix) - 1);
+        normalizedPrefix[sizeof(normalizedPrefix) - 1] = '\0';
+        prefix = normalizedPrefix;
+    }
+    nextName = sqlite3_mprintf("%s", name);
+    viewSql = infoschemaNewViewSql(prefix);
+    attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
+    cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
+    if (viewSql) {
+        create = infoschemaCreateSchemaSql(db, name, prefix, viewSql);
+    }
+    if (!nextName || !attach || !create || !cleanup) {
+        rc = SQLITE_NOMEM;
+        goto done;
+    }
+    if (!state) {
+        state = sqlite3_malloc64(sizeof(*state));
+        if (!state) {
+            rc = SQLITE_NOMEM;
+            goto done;
+        }
+        memset(state, 0, sizeof(*state));
+        rc = sqlite3_set_clientdata(db, infoschemaActivationKey, state, infoschemaFreeActivation);
+        if (rc != SQLITE_OK) goto done;
+    }
+
+    rc = infoschemaAttachMemory(db, attach, error);
+    if (rc != SQLITE_OK) goto done;
+    rc = sqlite3_exec(db, create, 0, 0, error);
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+    if (!sqlite3_get_autocommit(db)) {
+        rc = infoschemaFinishNewAttachment(db, name, rc);
+    }
+#endif
+    if (rc != SQLITE_OK) {
+        char *cleanupError = 0;
+        if (sqlite3_exec(db, cleanup, 0, 0, &cleanupError) != SQLITE_OK) {
+            char *message = sqlite3_mprintf("%s (could not detach %s: %s)",
+                *error ? *error : sqlite3_errstr(rc), name,
+                cleanupError ? cleanupError : sqlite3_errmsg(db));
+            if (message) {
+                sqlite3_free(*error);
+                *error = message;
+            }
+        }
+        sqlite3_free(cleanupError);
         goto done;
     }
 
-    if (owned) {
-        detach = sqlite3_mprintf("DETACH DATABASE \"%w\"", savedName);
-        if (!detach) {
-            rc = SQLITE_NOMEM;
-            goto done;
-        }
-    }
-    if (!reset) {
-        nextName = sqlite3_mprintf("%s", name);
-        nextPrefix = sqlite3_mprintf("%s", prefix);
-        viewSql = infoschemaNewViewSql(prefix);
-        attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
-        cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
-        if (viewSql) {
-            create = infoschemaCreateSchemaSql(db, name, prefix, viewSql);
-        }
-        if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
-            rc = SQLITE_NOMEM;
-            goto done;
-        }
-        if (!state) {
-            state = sqlite3_malloc64(sizeof(*state));
-            if (!state) {
-                rc = SQLITE_NOMEM;
-                goto done;
-            }
-            memset(state, 0, sizeof(*state));
-            rc = sqlite3_set_clientdata(db, infoschemaActivationKey, state, infoschemaFreeActivation);
-            if (rc != SQLITE_OK) goto done;
-        }
-    }
-
-    if (owned) {
-        rc = sqlite3_exec(db, detach, 0, 0, error);
-        if (rc != SQLITE_OK) goto done;
-    }
-    sqlite3_free(state->viewSql);
-    state->viewSql = 0;
-    if (!reset) {
-        rc = infoschemaAttachMemory(db, attach, error);
-        if (rc != SQLITE_OK) goto done;
-        rc = sqlite3_exec(db, create, 0, 0, error);
-#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-        if (!sqlite3_get_autocommit(db)) {
-            rc = infoschemaFinishNewAttachment(db, name, rc);
-        }
-#endif
-        if (rc != SQLITE_OK) {
-            char *cleanupError = 0;
-            if (sqlite3_exec(db, cleanup, 0, 0, &cleanupError) != SQLITE_OK) {
-                char *message = sqlite3_mprintf("%s (could not detach %s: %s)",
-                    *error ? *error : sqlite3_errstr(rc), name,
-                    cleanupError ? cleanupError : sqlite3_errmsg(db));
-                if (message) {
-                    sqlite3_free(*error);
-                    *error = message;
-                }
-            }
-            sqlite3_free(cleanupError);
-            goto done;
-        }
-    }
-
     sqlite3_free(state->name);
-    sqlite3_free(state->prefix);
+    sqlite3_free(state->viewSql);
     state->name = nextName;
-    state->prefix = nextPrefix;
     state->viewSql = viewSql;
-    nextName = nextPrefix = viewSql = 0;
+    nextName = viewSql = 0;
 
 done:
     sqlite3_free(query);
-    sqlite3_free(detach);
     sqlite3_free(attach);
     sqlite3_free(create);
     sqlite3_free(cleanup);
     sqlite3_free(nextName);
-    sqlite3_free(nextPrefix);
     sqlite3_free(viewSql);
     return rc;
 }
