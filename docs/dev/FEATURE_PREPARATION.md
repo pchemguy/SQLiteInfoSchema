@@ -9,13 +9,13 @@
 
 ## Current control
 
-- Interactive, one pass, with the default strict scope. The first review covers the feature brief.
+- Autodoc, one pass, with the default strict scope. The maintainer approved the brief and directed implementation, including package QC and Phase 15.
 - [Preparation milestone #44](https://github.com/pchemguy/SQLiteInfoSchema/milestone/44) and all nine issue associations were verified before repository changes.
 
 | Stage | Issue | Evidence |
 | --- | --- | --- |
 | FDOCS-001 | [#167](https://github.com/pchemguy/SQLiteInfoSchema/issues/167) | Baseline, scope, branch identities, provenance and tracking verified. |
-| FDOCS-002 | [#170](https://github.com/pchemguy/SQLiteInfoSchema/issues/170) | The draft now includes the requested schema argument. Review is pending. |
+| FDOCS-002 | [#170](https://github.com/pchemguy/SQLiteInfoSchema/issues/170) | The maintainer approved the published brief and selected autodoc and implementation. |
 | FDOCS-003 | [#169](https://github.com/pchemguy/SQLiteInfoSchema/issues/169) | Pending. |
 | FDOCS-004 | [#166](https://github.com/pchemguy/SQLiteInfoSchema/issues/166) | Pending. |
 | FDOCS-005 | [#168](https://github.com/pchemguy/SQLiteInfoSchema/issues/168) | Pending. |
