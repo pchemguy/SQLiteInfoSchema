@@ -1,3 +1,3 @@
 # SQLite Info Schema handoff
 
-The [statistics key revision](reviews/undefined/REVISION-REPORT.md) is verified for v0.11.0. The ten count keys in `is__stats` and the companion `stats` view now use plural names, including `functions_distinct`. [GitHub issue #105](https://github.com/pchemguy/SQLiteInfoSchema/issues/105)
+The catalog-only feature campaign `013_4b91683` passed [package review](FEATURE-QC-REPORT.md). The user authorized implementation and confirmed the fixed module name `pragma_schema`. Publish preparation on `main`, then activate Phase 10 and execute [T-044 through T-046](FEATURE-TASKS.md).
