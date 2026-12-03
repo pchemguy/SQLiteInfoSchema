@@ -61,8 +61,11 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
             reference = REFERENCES[source]
             if name == "databases":
                 reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
-            rows(handle, reference)
-            expected = rows(handle, reference)
+            if name == "modules":
+                expected = sorted(rows(handle, "PRAGMA module_list"))
+            else:
+                rows(handle, reference)
+                expected = rows(handle, reference)
             cursor = handle.execute(f"SELECT * FROM metadata.app_{name}")
             assert tuple(field[0] for field in cursor.description) == columns
             assert_rows(source, cursor.fetchall(), expected)
@@ -71,6 +74,20 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
         sql = f"SELECT name FROM metadata.app_{name} WHERE name='local_inventory'"
         assert rows(db, sql) == [("local_inventory",)]
         assert rows(peer, sql) == []
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+@pytest.mark.parametrize("schema,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, schema, prefix):
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    expected = sorted(rows(db, "PRAGMA module_list"))
+    assert ("is__modules",) in expected
+    assert ("pragma_module_list",) not in expected
+    assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
+    assert sorted(rows(db, "PRAGMA module_list")) == expected
+    assert rows(db, f"SELECT * FROM {schema}._modules ORDER BY name") == expected
+    assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == expected
+    assert sorted(rows(db, "PRAGMA module_list")) == expected
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -383,13 +400,13 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     assert companion_views(db) == expected_views()
     companion_tables = rows(db, "SELECT name FROM information_schema.sqlite_schema "
                                 "WHERE type='table' ORDER BY name")
-    assert companion_tables == [("_catalog",)] + ([("caller_change",)] if finish == "commit" else [])
+    assert companion_tables == [("_catalog",), ("_modules",)] + ([("caller_change",)] if finish == "commit" else [])
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
     assert schemas(db) == ["main"]
 
 
-@pytest.mark.parametrize("denied", ["_catalog", "compile_options"])
+@pytest.mark.parametrize("denied", ["_catalog", "_modules", "compile_options"])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")
@@ -413,8 +430,10 @@ def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     assert db.in_transaction
     if denied == "_catalog":
         assert created == []
+    elif denied == "_modules":
+        assert created == ["_catalog"]
     else:
-        assert len(set(created)) == 7 and {"_catalog", "main_schema"} <= set(created)
+        assert len(set(created)) == 8 and {"_catalog", "_modules", "main_schema"} <= set(created)
     assert rows(db, "SELECT * FROM example") == [(42,)]
     db.execute("ROLLBACK TO browser")
     db.execute("RELEASE browser")

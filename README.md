@@ -148,7 +148,7 @@ The counts read the corresponding `is__*` virtual tables. `functions_distinct` c
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. It creates a fixed `_catalog` table using `pragma_schema`. The `main_schema` view reads its five columns, including the original catalog rowids. The view prefix applies to `main_schema`. The remaining views expose connection and build inventories, the four catalog listings, and statistics. Each reads its matching virtual table. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. It creates a fixed `_catalog` table using `pragma_schema`. The `main_schema` view reads its five columns, including the original catalog rowids. The view prefix applies to `main_schema`. The `modules` view reads the local `_modules` table and returns the complete native module registry in name order, including `is__*` names. Both can be read under either `trusted_schema` setting. The other views expose connection and build inventories, the four catalog listings, and statistics through their matching sources. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();
@@ -156,6 +156,7 @@ SELECT * FROM information_schema.main_schema;
 SELECT isa('metadata', 'app_');
 SELECT * FROM metadata.app_main_schema;
 SELECT * FROM metadata.app_compile_options;
+SELECT * FROM metadata.app_modules;
 SELECT * FROM metadata.app_indexes;
 SELECT * FROM metadata.app_stats;
 SELECT isa('', 'is__');

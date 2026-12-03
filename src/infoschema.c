@@ -472,7 +472,7 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
         const char *query;
     } views[] = {
         {"functions", "SELECT * FROM is__functions ORDER BY builtin, name, narg"},
-        {"modules", "SELECT * FROM is__modules ORDER BY name"},
+        {"modules", "SELECT name FROM _modules ORDER BY name"},
         {"collations", "SELECT * FROM is__collations ORDER BY seq"},
         {"pragmas", "SELECT * FROM is__pragmas ORDER BY name"},
         {"databases", "SELECT * FROM is__databases ORDER BY seq"},
@@ -500,8 +500,10 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     char *views = infoschemaCreateViewsSql(db, name, prefix, mainViewSql);
     char *sql;
     if (!views) return 0;
-    sql = sqlite3_mprintf("CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;%s",
-                          name, views);
+    sql = sqlite3_mprintf(
+        "CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;"
+        "CREATE VIRTUAL TABLE \"%w\"._modules USING pragma_schema(NULL, 'module_list');%s",
+        name, name, views);
     sqlite3_free(views);
     return sql;
 }
