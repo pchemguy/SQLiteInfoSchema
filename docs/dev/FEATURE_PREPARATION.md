@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | FDOCS-001 | [#130](https://github.com/pchemguy/SQLiteInfoSchema/issues/130) | Baseline, branch, scope and tracking verified. Existing project provenance reused. Opening commit `8f70b11bc97db8fb3787b0b187a80b91a30624f0` published and issue closure verified. |
 | FDOCS-002 | [#132](https://github.com/pchemguy/SQLiteInfoSchema/issues/132) | The maintainer approved the brief at 42bd573e47ab5136d55d28d20e0d0dd6fdd62fa1, selected autodoc and directed implementation after preparation. |
-| FDOCS-003 | [#131](https://github.com/pchemguy/SQLiteInfoSchema/issues/131) | Pending. |
+| FDOCS-003 | [#131](https://github.com/pchemguy/SQLiteInfoSchema/issues/131) | Reuse ARCHITECTURE at the main baseline. One registration selects a per-instance declaration. Activation owns the companion schema and native scans remain within the virtual table. |
 | FDOCS-004 | [#135](https://github.com/pchemguy/SQLiteInfoSchema/issues/135) | Pending. |
 | FDOCS-005 | [#134](https://github.com/pchemguy/SQLiteInfoSchema/issues/134) | Pending. |
 | FDOCS-006 | [#133](https://github.com/pchemguy/SQLiteInfoSchema/issues/133) | Pending. |
