@@ -31,6 +31,8 @@ The named catalog constructor decodes the optional schema argument and builds on
 
 The catalog module tracks the hidden schema column position for the full catalog and typed catalog declarations. Its planner binds that column when filtering by schema. Its cursor validates and resolves the schema, then formats the catalog identifier safely. Native inventory declarations have no schema column and take the fixed-query scan path.
 
+The stats scan prepares the result statement for the selected schema. It binds header values and inventory counts from native PRAGMA statements, then reads the catalog counts in the result statement. The standard cursor owns and finalizes that statement. Native inventory scans have no hidden schema input, while the stats declaration uses the shared catalog schema argument.
+
 ## SQLite callback interfaces
 
 | Callback | Inputs, result, and ownership |

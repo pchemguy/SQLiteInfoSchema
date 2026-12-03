@@ -261,3 +261,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 14.2. Phase review and release
 
 - [x] T-058 — Verify Phase 14 and prepare v0.16.0. [Phase verification](features/020_816a74c-typed-catalog-backing/PHASE-REPORT.md)
+
+## Phase 15. Stats backing
+
+### Milestone 15.1. Stats instance and view
+
+- [x] T-059 — Add the schema-aware stats instance.
+- [x] T-060 — Migrate the companion stats view. [Milestone verification](features/021_29df7be-stats-backing/15.1.md)
+
+### Milestone 15.2. Phase review and release
+
+- [x] T-061 — Verify Phase 15 and prepare v0.17.0. [Phase verification](features/021_29df7be-stats-backing/PHASE-REPORT.md)

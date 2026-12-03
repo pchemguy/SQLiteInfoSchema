@@ -149,6 +149,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 
 [Feature evidence](features/020_816a74c-typed-catalog-backing/README.md)
 
+## Phase 15. Stats backing
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 15.1 Stats instance and view | Verify native measurements, schema inputs, transaction visibility, view compatibility, and recovery. |
+| 15.2 Phase review and release | Verify both Linux startup configurations, the feature archive, and the v0.17.0 source and checksum. |
+
+[Feature evidence](features/021_29df7be-stats-backing/README.md)
+
 ## Integration and review
 
 - Before implementing an eligible phase, read back its GitHub phase label, milestones, and task issues. Every task issue must carry its phase label and belong to its own milestone. An unverified association blocks implementation of the affected phase.
