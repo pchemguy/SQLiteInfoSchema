@@ -2,8 +2,9 @@
 
 - [ ] Phase 15 — Stats backing
     - [ ] Milestone 15.1 — Stats instance and view
-        - [ ] T-059 — Add the schema-aware stats instance
+        - [x] T-059 — Add the schema-aware stats instance
             - Depends on accepted preparation, completed Phase 14, and verified Phase 15 tracking. Implement the native measurements and verify both schema-dependent and connection-wide results, argument handling, errors, and cursor isolation.
+            - Verification: Both new cases failed at instance creation on v0.16.0. The rebuilt default Linux suite passed all 162 cases, including native inventory parity, quoted schema input, rollback, and denied-read recovery.
         - [ ] T-060 — Migrate the companion stats view
             - Depends on T-059. Install the local helper and route the companion view through it. Verify aliases, prefixes, both trust settings, and activation error recovery.
     - [ ] Milestone 15.2 — Phase review and release

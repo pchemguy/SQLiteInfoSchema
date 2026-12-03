@@ -1,3 +1,7 @@
+import sqlite3
+
+import pytest
+
 from contracts import compare, declarations, rows
 
 
@@ -82,3 +86,107 @@ def test_measurements_follow_shortcut_name_resolution(catalog):
     assert dict(compare(catalog, "is__stats")) == {**before, "indexes": 3}
     catalog.execute("DROP TABLE temp.is__indexes")
     assert dict(compare(catalog, "is__stats")) == before
+
+def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivation, open_db, tmp_path):
+    db = open_db(tmp_path / "main.db")
+    db.execute("ATTACH ? AS aux", (str(tmp_path / "attached.db"),))
+    db.executescript("""
+        CREATE TABLE main.widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE);
+        CREATE VIEW main.widget_view AS SELECT code FROM widget;
+        CREATE TABLE aux.items(value);
+        CREATE INDEX aux.items_index ON items(value);
+        CREATE TRIGGER aux.items_trigger AFTER INSERT ON items BEGIN SELECT 1; END;
+        CREATE TEMP TABLE scratch(value);
+        ATTACH ':memory:' AS " quoted "" schema ";
+        CREATE TABLE " quoted "" schema ".quoted_table(value);
+        PRAGMA main.application_id=103;
+        PRAGMA main.user_version=201;
+        PRAGMA aux.application_id=104;
+        PRAGMA aux.user_version=202;
+        PRAGMA " quoted "" schema ".user_version=203;
+        PRAGMA main.journal_mode=wal;
+        PRAGMA aux.journal_mode=persist;
+        CREATE VIRTUAL TABLE main.named_stats USING pragma_schema(NULL, 'stats');
+        CREATE VIRTUAL TABLE main.aux_stats USING pragma_schema(aux, 'stats');
+    """)
+    db.create_collation("STATS_LOCAL", lambda a, b: (a > b) - (a < b))
+    for narg in (1, 2):
+        db.create_function("stats_overload", narg, lambda *args: len(args))
+
+    registry = rows(db, "PRAGMA module_list")
+    inventory = {
+        "databases": len(rows(db, "PRAGMA database_list")),
+        "functions_distinct": len({row[0] for row in rows(db, "PRAGMA function_list")}),
+        "collations": len(rows(db, "PRAGMA collation_list")),
+        "modules": sum(not name.startswith("is__") for name, in registry),
+        "pragmas": len(rows(db, "PRAGMA pragma_list")),
+        "compile_options": len(rows(db, "PRAGMA compile_options")),
+    }
+
+    def expected(schema):
+        quoted = '"' + schema.replace('"', '""') + '"'
+        sqlite_version, source_id = rows(db, "SELECT sqlite_version(), sqlite_source_id()")[0]
+        measurement = {"sqlite_version": sqlite_version, "source_id": source_id, **inventory}
+        for name in ("schema_version", "application_id", "user_version", "journal_mode"):
+            measurement[name] = rows(db, f"PRAGMA {quoted}.{name}")[0][0]
+        for key, kind in zip(OBJECTS, ("table", "view", "index", "trigger")):
+            internal_filter = " AND name NOT GLOB 'sqlite_*'" if kind in ("table", "index") else ""
+            measurement[key] = rows(
+                db, f"SELECT count(*) FROM {quoted}.sqlite_schema WHERE type=?{internal_filter}", (kind,)
+            )[0][0]
+        return [(key, measurement[key]) for key in KEYS]
+
+    main = expected("main")
+    assert rows(db, "SELECT * FROM main.named_stats") == main
+    assert rows(db, "SELECT * FROM main.named_stats()") == main
+    for arg in (None, "", "  ", "main", "aux", "temp", ' quoted " schema '):
+        schema = arg if arg and arg.strip() else "main"
+        cursor = db.execute("SELECT * FROM main.named_stats(?)", (arg,))
+        assert tuple(col[0] for col in cursor.description) == ("name", "value")
+        assert cursor.fetchall() == expected(schema)
+    assert rows(db, "SELECT * FROM main.aux_stats()") == expected("aux")
+    assert rows(db, "SELECT * FROM main.aux_stats(NULL)") == main
+    assert rows(db, "PRAGMA module_list") == registry
+    assert declarations(db, "named_stats") == [
+        ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1)
+    ]
+
+    assert rows(db, """
+        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema_name, stats.value
+        FROM requested JOIN main.named_stats(requested.schema_name) AS stats
+        WHERE stats.name='user_version' ORDER BY requested.schema_name
+    """) == [("aux", 202), ("main", 201)]
+    for invalid in ("missing_schema", "aux\x00main", 1, b"aux"):
+        with pytest.raises(sqlite3.OperationalError):
+            rows(db, "SELECT * FROM main.named_stats(?)", (invalid,))
+    with pytest.raises(sqlite3.OperationalError, match="too many arguments"):
+        rows(db, "SELECT * FROM main.named_stats('main', 'aux')")
+
+
+def test_native_stats_read_errors_and_rollback(omit_autoactivation, catalog):
+    catalog.execute("CREATE VIRTUAL TABLE main.native_stats USING pragma_schema(NULL, 'stats')")
+    sql = "SELECT * FROM main.native_stats('aux')"
+    original = dict(rows(catalog, sql))
+
+    def authorizer(action, name, argument, database, source):
+        if action == sqlite3.SQLITE_PRAGMA and name == "user_version" and database == "aux":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    catalog.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(catalog, sql)
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    catalog.set_authorizer(None)
+    assert dict(rows(catalog, sql)) == original
+
+    catalog.execute("SAVEPOINT stats")
+    catalog.execute("CREATE TABLE aux.staged(value)")
+    catalog.execute("PRAGMA aux.user_version=42")
+    changed = dict(rows(catalog, sql))
+    assert changed["tables"] == original["tables"] + 1
+    assert changed["user_version"] == 42
+    catalog.execute("ROLLBACK TO stats")
+    catalog.execute("RELEASE stats")
+    assert dict(rows(catalog, sql)) == original

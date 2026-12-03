@@ -7,13 +7,13 @@
 #else
 # include "sqlite3.h"
 #endif
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
 # ifdef _WIN32
 #  include <windows.h>
-# else
-#  include <stdlib.h>
 # endif
 #endif
 
@@ -270,7 +270,7 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_NO_SCHEMA_COLUMN = -1 };
+enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1, INFOSCHEMA_NO_SCHEMA_COLUMN = -1 };
 
 static const struct {
     InfoschemaDef def;
@@ -279,6 +279,33 @@ static const struct {
     [INFOSCHEMA_COMPILE_OPTIONS] = {
         {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
         INFOSCHEMA_NO_SCHEMA_COLUMN},
+    [INFOSCHEMA_STATS] = {
+        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
+         "WITH catalog(tables,views,indexes,triggers) AS ("
+         " SELECT count(CASE WHEN type='table' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
+         "        count(CASE WHEN type='view' THEN 1 END),"
+         "        count(CASE WHEN type='index' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
+         "        count(CASE WHEN type='trigger' THEN 1 END)"
+         " FROM \"%w\".sqlite_schema"
+         "), measurements(position,name,value) AS (VALUES"
+         " (1,'sqlite_version',sqlite_version()),"
+         " (2,'source_id',sqlite_source_id()),"
+         " (3,'schema_version',?2),"
+         " (4,'application_id',?3),"
+         " (5,'user_version',?4),"
+         " (6,'journal_mode',?5),"
+         " (7,'databases',?6),"
+         " (8,'functions_distinct',?7),"
+         " (9,'collations',?8),"
+         " (10,'modules',?9),"
+         " (11,'pragmas',?10),"
+         " (12,'compile_options',?11),"
+         " (13,'tables',(SELECT tables FROM catalog)),"
+         " (14,'views',(SELECT views FROM catalog)),"
+         " (15,'indexes',(SELECT indexes FROM catalog)),"
+         " (16,'triggers',(SELECT triggers FROM catalog))"
+         ") SELECT name,+value AS value,?1 FROM measurements ORDER BY position"},
+        2},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
      INFOSCHEMA_NO_SCHEMA_COLUMN},
     {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
@@ -374,7 +401,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         }
         sqlite3_free(source);
         if (def == &infoschemaCatalogDef) {
-            return infoschemaCatalogError(error, "expected tables, views, indexes, triggers, "
+            return infoschemaCatalogError(error, "expected tables, views, indexes, triggers, stats, "
                 "module_list, collation_list, compile_options, function_list, pragma_list or database_list");
         }
     }
@@ -419,6 +446,146 @@ static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *pla
     return hasSchemaArgument ? SQLITE_CONSTRAINT : SQLITE_OK;
 }
 
+/* Match SQL's default binary comparison for DISTINCT function names. */
+static int infoschemaCompareNames(const void *left, const void *right) {
+    return strcmp(*(char *const *)left, *(char *const *)right);
+}
+
+static int infoschemaStatsFunctionCount(sqlite3 *db, sqlite3_int64 *count) {
+    sqlite3_stmt *stmt = 0;
+    char **names = 0;
+    size_t size = 0, capacity = 0, i;
+    int rc = sqlite3_prepare_v2(db, "PRAGMA function_list", -1, &stmt, 0);
+    if (rc != SQLITE_OK) return rc;
+    while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+        const unsigned char *name = sqlite3_column_text(stmt, 0);
+        if (!name) {
+            rc = SQLITE_NOMEM;
+            break;
+        }
+        if (size == capacity) {
+            char **grown;
+            if (capacity > SIZE_MAX / 2 / sizeof(*names)) {
+                rc = SQLITE_NOMEM;
+                break;
+            }
+            capacity = capacity ? 2 * capacity : 64;
+            grown = sqlite3_realloc64(names, capacity * sizeof(*names));
+            if (!grown) {
+                rc = SQLITE_NOMEM;
+                break;
+            }
+            names = grown;
+        }
+        names[size] = sqlite3_mprintf("%s", (const char *)name);
+        if (!names[size]) {
+            rc = SQLITE_NOMEM;
+            break;
+        }
+        ++size;
+    }
+    sqlite3_finalize(stmt);
+    if (rc == SQLITE_DONE) {
+        *count = size != 0;
+        if (size > 1) {
+            qsort(names, size, sizeof(*names), infoschemaCompareNames);
+            for (i = 1; i < size; ++i) {
+                if (strcmp(names[i-1], names[i]) != 0) ++*count;
+            }
+        }
+        rc = SQLITE_OK;
+    }
+    for (i = 0; i < size; ++i) sqlite3_free(names[i]);
+    sqlite3_free(names);
+    return rc;
+}
+
+static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
+                                        int excludeShortcuts, sqlite3_int64 *count) {
+    sqlite3_stmt *stmt = 0;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) return rc;
+    *count = 0;
+    while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+        if (excludeShortcuts) {
+            const unsigned char *name = sqlite3_column_text(stmt, 0);
+            if (!name) {
+                rc = SQLITE_NOMEM;
+                break;
+            }
+            if (sqlite3_strglob("is__*", (const char *)name) == 0) continue;
+        }
+        ++*count;
+    }
+    sqlite3_finalize(stmt);
+    return rc == SQLITE_DONE ? SQLITE_OK : rc;
+}
+
+static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int parameter,
+                                    const char *schema, const char *pragmaName) {
+    sqlite3_stmt *stmt = 0;
+    char *sql = sqlite3_mprintf("PRAGMA \"%w\".%s", schema, pragmaName);
+    int rc;
+    if (!sql) return SQLITE_NOMEM;
+    rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    sqlite3_free(sql);
+    if (rc == SQLITE_OK) {
+        rc = sqlite3_step(stmt);
+        if (rc == SQLITE_ROW) {
+            rc = sqlite3_bind_value(result, parameter, sqlite3_column_value(stmt, 0));
+        } else if (rc == SQLITE_DONE) {
+            rc = SQLITE_ERROR;
+        }
+    }
+    sqlite3_finalize(stmt);
+    return rc;
+}
+
+static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
+                                const char *schema) {
+    static const char *const headers[] = {
+        "schema_version", "application_id", "user_version", "journal_mode"
+    };
+    static const struct {
+        const char *sql;
+        int parameter;
+        int excludeShortcuts;
+    } inventories[] = {
+        {"PRAGMA database_list", 6, 0},
+        {"PRAGMA collation_list", 8, 0},
+        {"PRAGMA module_list", 9, 1},
+        {"PRAGMA pragma_list", 10, 0},
+        {"PRAGMA compile_options", 11, 0}
+    };
+    sqlite3_int64 count;
+    char *sql = sqlite3_mprintf(tab->def->zSql, schema);
+    int rc;
+    size_t i;
+    if (!sql) return SQLITE_NOMEM;
+
+    /* Preparing the qualified catalog also checks that the schema exists. */
+    rc = sqlite3_prepare_v2(tab->db, sql, -1, &cur->stmt, 0);
+    sqlite3_free(sql);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(cur->stmt, 1, schema, -1, SQLITE_TRANSIENT);
+    for (i = 0; rc == SQLITE_OK && i < sizeof(headers) / sizeof(*headers); ++i) {
+        rc = infoschemaStatsBindHeader(tab->db, cur->stmt, (int)i + 2, schema, headers[i]);
+    }
+    if (rc == SQLITE_OK) {
+        rc = infoschemaStatsFunctionCount(tab->db, &count);
+        if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, 7, count);
+    }
+    for (i = 0; rc == SQLITE_OK && i < sizeof(inventories) / sizeof(*inventories); ++i) {
+        rc = infoschemaStatsInventoryCount(tab->db, inventories[i].sql,
+                                          inventories[i].excludeShortcuts, &count);
+        if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, inventories[i].parameter, count);
+    }
+    if (rc != SQLITE_OK) {
+        infoschemaReset(cur);
+        return rc;
+    }
+    return infoschemaNext(&cur->base);
+}
+
 static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
                                    const char *idxStr, int argc, sqlite3_value **argv) {
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
@@ -444,6 +611,9 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
         }
     }
 
+    if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
+        return infoschemaStatsFilter(cur, tab, schema);
+    }
     sql = sqlite3_mprintf(tab->def->zSql, schema, schema);
     if (!sql) return SQLITE_NOMEM;
     rc = infoschemaScan(cur, tab->db, sql);
