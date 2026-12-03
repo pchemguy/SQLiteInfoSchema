@@ -5,7 +5,7 @@
 - Campaign `014_f624647` starts from `f62464749404e658556bd36de16342d582874ec5` on `main`.
 - Working branch `revision/014_f624647-catalog-query-arguments` has `main` as its creation parent and integration target.
 - The user requested a revision to support `information_schema._catalog('aux')` through the existing `pragma_schema` module.
-- Status is planned. The opening records the scope and leaves the behavior change pending the specification checkpoint.
+- The maintainer directed implementation after review of [the published specification](https://github.com/pchemguy/SQLiteInfoSchema/commit/616ad02011bc20a0d4a3b1f9640dcd5e0f043552). The accepted preparation was integrated into `main` at `6e260b1cb76addca7dd9a00caf11d7ced75e4ae6`.
 
 ## Current behavior and target
 
@@ -33,3 +33,7 @@ Update [SPEC.md](../../SPEC.md) to define query arguments and their precedence o
 ## Opening checkpoint
 
 The revision plan and handoff are the opening deliverables. Implementation follows the governing document review and any required GitHub phase activation. The revision report is created when there is implementation and verification evidence to record.
+
+## Execution scope
+
+The published Phase 10 implementation is the baseline. This standalone revision has no new delivery phase or task-list range to activate. GitHub tracking remains enabled for eligible phases.

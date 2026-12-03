@@ -2,7 +2,7 @@
 
 ## Current gate
 
-**Ready.** [SPEC.md](SPEC.md) includes the savepoint activation behavior reviewed in Revision 6.
+**Ready for human review.** Revision 7 covers the catalog query argument proposal.
 
 ## Original preparation gate
 
@@ -61,3 +61,13 @@ Compared the SQL arities, configuration, view, transaction and error rules with 
 ## Revision 6. Activation under a savepoint
 
 Verified the distinction between first creation at a free alias and modification of an existing attachment. The new creation preserves the caller’s transaction and survives rollback with its view intact. Reviewed [SPEC.md](SPEC.md) at blob `6733ec084ef869a4ae09a485a69c1129a1e68e13`. [Revision evidence](reviews/006_2e5ace8-savepoint-activation/REVISION-REPORT.md)
+
+## Revision 7. Catalog query arguments
+
+Reviewed [SPEC.md](SPEC.md) at blob `d8010d05d8aae2e78aaa47fac04c7a4c3c4293a9` against the [project brief](PROJECT.md) at `b8859837a6dabd02280e122f1f7e89230e8a55dd`, [architecture](ARCHITECTURE.md) at `eb74c0b8e78cb4109a1029d7dcbde781a65309ae`, and [decomposition](DECOMPOSITION.md) at `4ecd8f3b4e7357ce0dbdb65eed07a70385a3921f`.
+
+| Scope | Assessment |
+| --- | --- |
+| Registration and activation | The catalog now has an explicit specification separate from the eponymous-only shortcuts. Both query forms identify the same registration, and the companion still creates the local instance before its view. |
+| Compatibility and errors | Creation defaults are retained for omitted query arguments. Explicit inputs, invalid values and unavailable databases have distinct outcomes. All five visible columns and rowid behavior are covered by the native-reference comparison. |
+| Acceptance | The acceptance table covers both entry points, default precedence, per-cursor selection, one registration, activation opt-out and stored-view trust. Runtime conformance remains to be verified against the revised implementation. |
