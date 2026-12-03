@@ -380,7 +380,8 @@ static char *infoschemaNewViewSql(const char *prefix) {
     }
     token[sizeof(token) - 1] = '\0';
     return sqlite3_mprintf("CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
-                           "SELECT * FROM is__main_sqlite_schema", prefix, token);
+                           "SELECT rowid, type, name, tbl_name, sql FROM _catalog "
+                           "ORDER BY type, tbl_name, name", prefix, token);
 }
 
 static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
@@ -413,6 +414,17 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
     return sqlite3_str_finish(sql);
 }
 
+static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
+                                      const char *prefix, const char *mainViewSql) {
+    char *views = infoschemaCreateViewsSql(db, name, prefix, mainViewSql);
+    char *sql;
+    if (!views) return 0;
+    sql = sqlite3_mprintf("CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;%s",
+                          name, views);
+    sqlite3_free(views);
+    return sql;
+}
+
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
 # define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
 #else
@@ -434,7 +446,7 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
-/* Keep the initial views with the new attachment across caller rollbacks.
+/* Keep the initial schema with the new attachment across caller rollbacks.
 ** ATTACH itself is connection-local and survives a rollback. Finish only the
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
@@ -529,7 +541,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
         cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
         if (viewSql) {
-            create = infoschemaCreateViewsSql(db, name, prefix, viewSql);
+            create = infoschemaCreateSchemaSql(db, name, prefix, viewSql);
         }
         if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
             rc = SQLITE_NOMEM;

@@ -108,6 +108,14 @@ SELECT * FROM is__main_sqlite_schema;
 
 This virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. Both this virtual table and the companion `main_schema` view include SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Automatic indexes can have SQL NULL in the `sql` column. The [reference query](docs/dev/spec/shortcuts.md#is__main_sqlite_schema) gives the exact SQL.
 
+The read-only `pragma_schema` module also lets you create a named catalog table. Pass one schema name in `USING pragma_schema(...)` to read that attachment's catalog. An omitted argument, bare `NULL`, or a blank string selects `main`.
+
+```sql
+CREATE VIRTUAL TABLE temp.catalog_preview USING pragma_schema(main);
+SELECT rowid, type, name, tbl_name, sql FROM temp.catalog_preview;
+DROP TABLE temp.catalog_preview;
+```
+
 ## Database statistics
 
 `is__stats` returns sixteen rows in this order. Its two columns, `name` and `value`, preserve the storage class of each measurement.
@@ -127,7 +135,7 @@ The counts read the corresponding `is__*` virtual tables. `functions_distinct` c
 
 ## Activate the information schema
 
-A default build attaches a private in-memory database called `information_schema` when a connection opens. Its `main_schema` view exposes the five columns of `is__main_sqlite_schema`, including the original catalog rowids. The remaining views expose connection and build inventories, the four catalog listings, and statistics. Each reads its matching virtual table. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
+A default build attaches a private in-memory database called `information_schema` when a connection opens. It creates a fixed `_catalog` table using `pragma_schema`. The `main_schema` view reads its five columns, including the original catalog rowids. The view prefix applies to `main_schema`. The remaining views expose connection and build inventories, the four catalog listings, and statistics. Each reads its matching virtual table. The attachment consumes one SQLite attachment slot and also works when the main database is opened read-only. A failure during automatic activation is a connection-open error.
 
 ```sql
 SELECT isa();

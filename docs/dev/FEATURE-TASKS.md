@@ -10,9 +10,11 @@
 
   Verification. Both custom GCC builds passed 113 pytest cases. The new cases exercise named instances, source selection, schema availability, SQL authorization, and cursor behavior.
 
-- [ ] T-045 — Back the main catalog view with the named instance
+- [x] T-045 — Back the main catalog view with the named instance
 
   Depends on T-044. Assemble the common activation DDL with `infoschemaCreateSchemaSql`, installing the companion's `_catalog` before the existing view builder's output. Point the ownership-marked `main_schema` definition at the companion-local source described by the [activation contract](FEATURE-SPEC.md#companion-activation). Compare the default and custom-prefix views against the native query under both trust settings. Cover explicit activation with startup skipped, automatic activation, read-only main, recreation and reset, caller transaction and savepoint rollback, and denied creation of the table or a view. Check the existing companion and `is__*` consumers, update runnable README examples, and record the composed milestone review and evidence.
+
+  Verification. Both custom GCC configurations passed 114 tests. See [the milestone report](10.1.md).
 
 ### Milestone 10.2. Phase review and release
 

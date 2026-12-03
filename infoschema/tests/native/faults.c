@@ -103,6 +103,7 @@ int main(void) {
     deny_alloc = 0;
     probe.xConnect = observe_connect;
     assert(sqlite3_create_module(db, "probe_funcs", &probe, funcs_definition) == SQLITE_OK);
+    configurations = 0;
     deny_config = 1;
     assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &healthy, 0) != SQLITE_OK);
     assert(healthy == 0 && configurations == 1);

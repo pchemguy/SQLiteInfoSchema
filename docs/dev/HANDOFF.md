@@ -1,3 +1,5 @@
 # SQLite Info Schema handoff
 
-The catalog-only feature campaign `013_4b91683` passed [package review](FEATURE-QC-REPORT.md). The user authorized implementation and confirmed the fixed module name `pragma_schema`. Publish preparation on `main`, then activate Phase 10 and execute [T-044 through T-046](FEATURE-TASKS.md).
+The catalog-only feature campaign `013_4b91683` completed its [delivery milestone](10.1.md). The named catalog module and companion activation path pass the local GCC suite in both startup configurations.
+
+T-046 is the phase-wide review and release checkpoint. It follows verified closure of Milestone 10.1.
