@@ -1,3 +1,4 @@
+from collections import Counter
 from contextlib import closing
 import os
 import sqlite3
@@ -5,7 +6,7 @@ import sys
 
 import pytest
 
-from contracts import REFERENCES, assert_rows, compare, rows
+from contracts import NATIVE_INVENTORIES, REFERENCES, assert_rows, compare, native_inventory, rows
 
 
 @pytest.fixture
@@ -25,6 +26,9 @@ INVENTORY_COLUMNS = {
     "databases": ("seq", "name", "file"),
     "compile_options": ("name", "value"),
 }
+
+
+COMPANION_TABLES = ("_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas")
 
 
 CATALOG_AND_STATS_COLUMNS = {
@@ -63,6 +67,8 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
                 reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
             if name == "modules":
                 expected = sorted(rows(handle, "PRAGMA module_list"))
+            elif name in NATIVE_INVENTORIES:
+                expected = native_inventory(handle, name)
             else:
                 rows(handle, reference)
                 expected = rows(handle, reference)
@@ -88,6 +94,24 @@ def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, sche
     assert rows(db, f"SELECT * FROM {schema}._modules ORDER BY name") == expected
     assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == expected
     assert sorted(rows(db, "PRAGMA module_list")) == expected
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+@pytest.mark.parametrize("schema,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_migrated_inventory_views_use_native_instances(db, trusted, schema, prefix):
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    registry = sorted(rows(db, "PRAGMA module_list"))
+    assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
+    for name in NATIVE_INVENTORIES:
+        expected = native_inventory(db, name)
+        assert Counter(rows(db, f"SELECT * FROM {schema}._{name}")) == Counter(expected)
+        assert_rows(f"is__{name}", rows(db, f"SELECT * FROM {schema}.{prefix}{name}"), expected)
+    functions = native_inventory(db, "functions")
+    filtered = [row for row in functions if row[-1] == 0]
+    assert len(filtered) < len(functions)
+    for source in ("_functions", f"{prefix}functions"):
+        assert Counter(rows(db, f"SELECT * FROM {schema}.{source} WHERE flags = 0")) == Counter(filtered)
+    assert sorted(rows(db, "PRAGMA module_list")) == registry
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -400,13 +424,15 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     assert companion_views(db) == expected_views()
     companion_tables = rows(db, "SELECT name FROM information_schema.sqlite_schema "
                                 "WHERE type='table' ORDER BY name")
-    assert companion_tables == [("_catalog",), ("_modules",)] + ([("caller_change",)] if finish == "commit" else [])
+    assert companion_tables == [(name,) for name in sorted(COMPANION_TABLES)] + (
+        [("caller_change",)] if finish == "commit" else []
+    )
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
     assert schemas(db) == ["main"]
 
 
-@pytest.mark.parametrize("denied", ["_catalog", "_modules", "compile_options"])
+@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "compile_options"])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")
@@ -428,12 +454,11 @@ def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.set_authorizer(None)
     assert schemas(db) == ["main"]
     assert db.in_transaction
-    if denied == "_catalog":
-        assert created == []
-    elif denied == "_modules":
-        assert created == ["_catalog"]
+    if denied in COMPANION_TABLES:
+        assert created == list(COMPANION_TABLES[:COMPANION_TABLES.index(denied)])
     else:
-        assert len(set(created)) == 8 and {"_catalog", "_modules", "main_schema"} <= set(created)
+        assert len(set(created)) == len(COMPANION_TABLES) + 6
+        assert {*COMPANION_TABLES, "main_schema"} <= set(created)
     assert rows(db, "SELECT * FROM example") == [(42,)]
     db.execute("ROLLBACK TO browser")
     db.execute("RELEASE browser")
