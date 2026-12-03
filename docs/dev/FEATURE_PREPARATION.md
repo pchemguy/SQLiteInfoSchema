@@ -19,7 +19,7 @@
 | FDOCS-003 | [#131](https://github.com/pchemguy/SQLiteInfoSchema/issues/131) | Reuse ARCHITECTURE at the main baseline. One registration selects a per-instance declaration. Activation owns the companion schema and native scans remain within the virtual table. |
 | FDOCS-004 | [#135](https://github.com/pchemguy/SQLiteInfoSchema/issues/135) | Reuse the shared module callbacks and cursor lifecycle. The feature decomposition describes how native compile option rows map to the existing public pairs. |
 | FDOCS-005 | [#134](https://github.com/pchemguy/SQLiteInfoSchema/issues/134) | The feature specification covers creation, exact public columns and order, compile-option values, trust, and stable module registration. Accepted through autodoc. |
-| FDOCS-006 | [#133](https://github.com/pchemguy/SQLiteInfoSchema/issues/133) | Pending. |
+| FDOCS-006 | [#133](https://github.com/pchemguy/SQLiteInfoSchema/issues/133) | One delivery milestone and one phase review milestone cover native instances, view activation and the release. |
 | FDOCS-007 | [#138](https://github.com/pchemguy/SQLiteInfoSchema/issues/138) | Pending. |
 | FDOCS-008 | [#137](https://github.com/pchemguy/SQLiteInfoSchema/issues/137) | Pending. |
 | FDOCS-009 | [#136](https://github.com/pchemguy/SQLiteInfoSchema/issues/136) | Pending. |
