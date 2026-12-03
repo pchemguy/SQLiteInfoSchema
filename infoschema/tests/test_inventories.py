@@ -44,7 +44,7 @@ def test_default_modules_view_inherits_the_shortcut_filter(db):
         "SELECT (SELECT value FROM is__stats WHERE name='module_count'), "
         "(SELECT count(*) FROM pragma_module_list)"
     ).fetchone()
-    assert count == native_count > len(expected)
+    assert count == len(expected) < native_count
 
 
 def test_real_compile_options(db):

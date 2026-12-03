@@ -104,12 +104,13 @@ def test_table_scan_positions(catalog):
 
 def test_explicit_and_automatic_indexes(catalog):
     assert declarations(catalog, "is__indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
-    listed = compare(catalog, "is__indexes")
-    assert listed == [
+    catalog.execute("CREATE INDEX sqliteXcode ON sqliteXdemo(id)")
+    assert compare(catalog, "is__indexes") == [
+        ("sqliteXcode", "sqliteXdemo", "CREATE INDEX sqliteXcode ON sqliteXdemo(id)"),
         ("idx_widget_code", "widget", "CREATE INDEX idx_widget_code ON widget(code)"),
-        ("sqlite_autoindex_widget_1", "widget", None),
     ]
-    assert rows(catalog, "SELECT typeof(sql) FROM is__indexes WHERE sql IS NULL") == [("null",)]
+    assert rows(catalog, "SELECT name, sql FROM is__main_sqlite_schema "
+                         "WHERE type='index' AND sql IS NULL") == [("sqlite_autoindex_widget_1", None)]
 
 
 def test_main_trigger_and_index_scope(catalog):
