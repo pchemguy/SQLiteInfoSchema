@@ -10,7 +10,7 @@
 
 - Autodoc, one pass for the catalog-only scope. The user's brief approval and explicit autodoc selection authorize FDOCS-002 through FDOCS-008. The later document stages use scoped preapproval and retain technical QC.
 - Tracking remains enabled. The nine associated issues were verified under [preparation milestone 29](https://github.com/pchemguy/SQLiteInfoSchema/milestone/29).
-- Next checkpoint: FDOCS-003 follows publication and closure of FDOCS-002.
+- Next checkpoint: FDOCS-004 follows publication and closure of FDOCS-003.
 
 ## Decisions and applicability
 
@@ -35,4 +35,5 @@ This proposal informs the architecture stage after the feature brief review.
 | --- | --- |
 | FDOCS-001 | Context, task list, and handoff established. Issue #108 was closed and read back. |
 | FDOCS-002 | [Catalog-only brief](FEATURE.md), blob `5c093f1d650639bb3ed19ba1787213510790b522`, accepted explicitly in chat. Autodoc selection applies to architecture through implementation tasks for this pass. |
-| FDOCS-003–009 | Pending. |
+| FDOCS-003 | [Architecture](FEATURE_ARCHITECTURE.md) accepted under autodoc. Checked registration order, same-handle metadata reads, trust settings, the existing owner marker, and the shared activation and cleanup path. |
+| FDOCS-004–009 | Pending. |
