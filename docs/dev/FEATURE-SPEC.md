@@ -2,7 +2,7 @@
 
 ## Named catalog instances
 
-Register `pragma_schema` once on each connection through `infoschemaInit`. The module is available when automatic activation is skipped or compiled out. It supports read-only named catalog instances.
+Register the exact name `pragma_schema` once on each connection through `infoschemaInit`. Its name has no prefix. The module is available when automatic activation is skipped or compiled out. It supports read-only named catalog instances.
 
 ```sql
 CREATE VIRTUAL TABLE temp.primary_catalog USING pragma_schema;
