@@ -2,6 +2,7 @@
 
 Feature campaign `020_816a74c` prepares the migration of the companion tables, views, indexes, and triggers listings.
 
+- [Feature brief](FEATURE.md)
 - [Preparation record](FEATURE_PREPARATION.md)
 - [Preparation tasks](FEATURE_DOCS_TASKS.md)
 - [Preparation milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/41)
