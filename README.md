@@ -108,7 +108,20 @@ SELECT * FROM is__main_sqlite_schema;
 
 This virtual table returns `rowid, type, name, tbl_name, sql` from `main.sqlite_schema` in the current transaction, ordered by `type, tbl_name, name`. The first column is the catalog entry’s own integer rowid. An explicit index can sort before its table and still have a larger rowid. Both this virtual table and the companion `main_schema` view include SQLite-internal entries such as automatic indexes and `sqlite_sequence`. Automatic indexes can have SQL NULL in the `sql` column. The [reference query](docs/dev/spec/shortcuts.md#is__main_sqlite_schema) gives the exact SQL.
 
-The read-only `pragma_schema` module also lets you create a named catalog table. Pass one schema name in `USING pragma_schema(...)` to read that attachment's catalog. An omitted argument, bare `NULL`, or a blank string selects `main`.
+The read-only `pragma_schema` module accepts a schema name at query time. After activation, the companion's `_catalog` accepts the same argument. The qualifier says where the virtual table lives. The argument says which database to inspect.
+
+```sql
+ATTACH ':memory:' AS aux;
+CREATE TABLE aux.example(id);
+SELECT * FROM pragma_schema('aux');
+SELECT isa();
+SELECT * FROM information_schema._catalog('aux');
+DETACH aux;
+```
+
+Both forms default to `main` when the argument is omitted. Query arguments can be bound parameters. SQL `NULL` and blank text select `main`.
+
+You can also create a named catalog table. Its creation argument sets the default for scans that omit a query argument.
 
 ```sql
 CREATE VIRTUAL TABLE temp.catalog_preview USING pragma_schema(main);

@@ -165,7 +165,9 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
         ("('NULL')", '"NULL"'), ('("a""b")', '"a""b"'),
     ]:
         catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
-        assert declarations(catalog, "named_catalog") == declarations(catalog, "is__main_sqlite_schema")
+        assert declarations(catalog, "named_catalog") == [
+            *declarations(catalog, "is__main_sqlite_schema"), ("schema_name", "TEXT", 1)
+        ]
         assert rows(catalog, "SELECT * FROM temp.named_catalog") == rows(catalog, reference.format(source))
         catalog.execute("DROP TABLE temp.named_catalog")
     assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
@@ -180,6 +182,61 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     catalog.execute("ATTACH ':memory:' AS late")
     catalog.execute("CREATE TABLE late.available(id)")
     assert rows(catalog, "SELECT name FROM temp.late_catalog") == [("available",)]
+
+
+@pytest.mark.parametrize("source", ["pragma_schema", "information_schema._catalog"])
+def test_catalog_query_arguments(omit_autoactivation, catalog, source):
+    if source == "information_schema._catalog":
+        assert rows(catalog, "SELECT isa()") == [(0,)]
+    catalog.executescript("""
+        ATTACH ':memory:' AS " spaced "" name ";
+        CREATE TABLE " spaced "" name ".quoted_name(id);
+        ATTACH ':memory:' AS "NULL";
+        CREATE TABLE "NULL".literal_name(id);
+    """)
+    reference = "SELECT rowid, type, name, tbl_name, sql FROM {}.sqlite_schema ORDER BY type, tbl_name, name"
+    main = rows(catalog, reference.format("main"))
+    aux = rows(catalog, reference.format("aux"))
+    assert rows(catalog, f"SELECT * FROM {source}()") == main
+    for argument, expected in [
+        (None, main), ("", main), (" \t\n", main), ("aux", aux),
+        (' spaced " name ', rows(catalog, reference.format('" spaced "" name "'))),
+        ("NULL", rows(catalog, reference.format('"NULL"'))),
+    ]:
+        cursor = catalog.execute(f"SELECT * FROM {source}(?)", (argument,))
+        assert [col[0] for col in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
+        assert cursor.fetchall() == expected
+
+    for argument in (3, 3.5, b"aux", "aux\x00other", "unattached"):
+        with pytest.raises(sqlite3.OperationalError):
+            rows(catalog, f"SELECT * FROM {source}(?)", (argument,))
+    with pytest.raises(sqlite3.OperationalError, match="too many arguments"):
+        rows(catalog, f"SELECT * FROM {source}('main', 'aux')")
+
+    main_cursor = catalog.execute(f"SELECT * FROM {source}('main')")
+    aux_cursor = catalog.execute(f"SELECT * FROM {source}('aux')")
+    assert main_cursor.fetchone() == main[0]
+    assert aux_cursor.fetchone() == aux[0]
+    main_cursor.close()
+    assert aux_cursor.fetchall() == aux[1:]
+    assert rows(catalog, f"SELECT DISTINCT schema_name FROM {source}('aux')") == [("aux",)]
+    assert rows(catalog, f"""
+        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema_name, count(*)
+        FROM requested JOIN {source}(requested.schema_name)
+        GROUP BY requested.schema_name ORDER BY requested.schema_name
+    """) == [("aux", len(aux)), ("main", len(main))]
+
+
+def test_catalog_query_argument_overrides_creation_default(omit_autoactivation, catalog):
+    catalog.execute("CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(aux)")
+    main = rows(catalog, "SELECT * FROM pragma_schema('main')")
+    aux = rows(catalog, "SELECT * FROM pragma_schema('aux')")
+    assert main != aux
+    assert rows(catalog, "SELECT * FROM temp.named_catalog") == aux
+    assert rows(catalog, "SELECT * FROM temp.named_catalog()") == aux
+    for argument in ("main", None, " "):
+        assert rows(catalog, "SELECT * FROM temp.named_catalog(?)", (argument,)) == main
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
