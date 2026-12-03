@@ -1,45 +1,33 @@
-# Replace catalog shortcuts with companion views
+# Add companion views for the catalog virtual tables
 
 Campaign `011_15155e5` starts from `15155e5c4cc9a43fea0c84e2d8a9748cf1be6910` on `revision/011_15155e5-catalog-companion-views` and targets `main`. [GitHub issue #104](https://github.com/pchemguy/SQLiteInfoSchema/issues/104)
 
 ## Scope
 
-**V-001.** Remove the `is__tables`, `is__views`, `is__indexes`, and `is__triggers` virtual table registrations. Generate the following views in the schema managed by `isa()`. Use the effective attachment name and view prefix.
+**V-001.** Keep `is__tables`, `is__views`, `is__indexes`, and `is__triggers` registered. Remove the four catalog predicate macros `INFOSCHEMA_TABLES`, `INFOSCHEMA_VIEWS`, `INFOSCHEMA_INDEXES`, and `INFOSCHEMA_TRIGGERS`. Inline the predicates in the queries that use them. Both `is__tables` and `is__indexes` apply `name NOT GLOB 'sqlite_*'` in their backing SQL. The table filter already exists and the index filter excludes automatic indexes from the shortcut. The full catalog still exposes those rows. Keep the existing statistics predicates when inlining them, including the full catalog index count.
+
+**V-002.** Generate each companion view from its matching virtual table. Apply the effective attachment name and view prefix from `isa()`. Preserve the explicit projections and sort order below.
 
 ```sql
 CREATE VIEW info_name.info_prefix_tables AS
-SELECT name, sql
-FROM is__main_sqlite_schema
-WHERE type='table' AND name NOT GLOB 'sqlite_*'
-ORDER BY name;
+SELECT name, sql FROM is__tables ORDER BY name;
 
 CREATE VIEW info_name.info_prefix_views AS
-SELECT name, sql
-FROM is__main_sqlite_schema
-WHERE type='view'
-ORDER BY name;
+SELECT name, sql FROM is__views ORDER BY name;
 
 CREATE VIEW info_name.info_prefix_indexes AS
-SELECT name, tbl_name, sql
-FROM is__main_sqlite_schema
-WHERE type='index' AND name NOT GLOB 'sqlite_*'
-ORDER BY tbl_name, name;
+SELECT name, tbl_name, sql FROM is__indexes ORDER BY tbl_name, name;
 
 CREATE VIEW info_name.info_prefix_triggers AS
-SELECT name, sql
-FROM is__main_sqlite_schema
-WHERE type='trigger'
-ORDER BY name;
+SELECT name, sql FROM is__triggers ORDER BY name;
 ```
 
-The catalog views reflect the main schema in the caller's transaction. The views for tables and indexes exclude the literal `sqlite_` prefix, including `sqlite_autoindex_*` entries in `indexes`. The catalog remains available through `is__main_sqlite_schema` and the companion `main_schema` view. The catalog filters for `is__stats` stay as defined for that virtual table.
-
-**V-002.** Update the current project brief, architecture, component decomposition, specification, shortcut reference, and README where they describe the removed modules or generated views. Document replacements for application queries and the use of filtered `is__main_sqlite_schema` queries for persistent views or triggers that need the data.
+**V-003.** Update the current SQL specification, shortcut reference, README, and affected project documents and tests. Document the changed result of `is__indexes` for direct callers and SQL stored in views or triggers.
 
 ## Verification
 
-- Compare the generated views with the specified ordered projections from the main catalog under both trust settings. Cover default and custom attachment names and prefixes, and activation when automatic startup is disabled.
-- Cover ordinary and SQLite-owned catalog entries, including `sqlite_sequence`, `sqlite_autoindex_*`, and user objects named with `sqliteX` to exercise the literal underscore. Check main-schema scope in the presence of temp and attached objects, and transactional visibility and rollback.
-- Check that the four old module names are absent and update native registration and cursor tests to exercise the remaining modules. Verify that raw catalog access and statistics retain their behavior. Run the existing custom SQLite build matrix before integration.
+- Compare direct virtual table results with their companion views under both trust settings. Cover default and custom attachment names and prefixes, and explicit activation when automatic startup is disabled.
+- Verify that tables omit `sqlite_sequence`, indexes omit `sqlite_autoindex_*`, and both include eligible user objects whose names begin with `sqliteX`. Check the requested projections and ordering for all four pairs.
+- Check that the four virtual tables remain registered and reflect live changes in the main schema, including transaction rollback and isolation from temp or attached objects. Verify that raw catalog access still exposes internal entries and that statistics retain their existing counts. Run the existing custom SQLite build matrix before integration.
 
 The opening checkpoint ends after publication of this plan. Product changes begin at the implementation checkpoint.
