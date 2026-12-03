@@ -271,8 +271,14 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-static const InfoschemaDef infoschemaModuleListDef = {
-    0, "CREATE TABLE x(name TEXT)", "PRAGMA module_list"
+enum { INFOSCHEMA_COMPILE_OPTIONS = 0 };
+
+static const InfoschemaDef infoschemaInventoryDefs[] = {
+    [INFOSCHEMA_COMPILE_OPTIONS] = {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
+    {"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
+    {"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
+    {"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
+    {"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
 };
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
@@ -331,18 +337,22 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
     int rc;
     *out = 0;
     if (argc > 5) {
-        return infoschemaCatalogError(error, "expected a schema name and optional module_list source");
+        return infoschemaCatalogError(error, "expected a schema name and optional inventory source");
     }
     if (argc == 5) {
         char *source;
+        size_t i;
         rc = infoschemaParseCatalogName(argv[4], &source);
         if (rc == SQLITE_NOMEM) return rc;
-        if (source && sqlite3_stricmp(source, "module_list") == 0) {
-            def = &infoschemaModuleListDef;
+        for (i = 0; source && i < sizeof(infoschemaInventoryDefs) / sizeof(*infoschemaInventoryDefs); ++i) {
+            if (sqlite3_stricmp(source, infoschemaInventoryDefs[i].zName) == 0) {
+                def = &infoschemaInventoryDefs[i];
+                break;
+            }
         }
         sqlite3_free(source);
-        if (def != &infoschemaModuleListDef) {
-            return infoschemaCatalogError(error, "expected module_list as the optional source");
+        if (def == &infoschemaCatalogDef) {
+            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list or pragma_list");
         }
     }
     if (argc >= 4) {
@@ -353,7 +363,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         if (rc != SQLITE_OK) return rc;
     }
     rc = infoschemaConnect(db, (void *)def, argc, argv, out, error);
-    if (rc == SQLITE_OK && def != &infoschemaModuleListDef) {
+    if (rc == SQLITE_OK && def == &infoschemaCatalogDef) {
         ((InfoschemaVtab *)*out)->catalogSchema = schema;
     } else {
         sqlite3_free(schema);
@@ -386,7 +396,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     char *sql;
     int rc;
-    if (tab->def == &infoschemaModuleListDef) {
+    if (tab->def != &infoschemaCatalogDef) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
     (void)idxNum;
@@ -416,6 +426,30 @@ invalid:
     return tab->base.zErrMsg ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
+static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
+                                   int col) {
+    InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
+    InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
+    const char *option, *equals;
+    if (tab->def != &infoschemaInventoryDefs[INFOSCHEMA_COMPILE_OPTIONS]) {
+        return infoschemaColumn(cursor, ctx, col);
+    }
+
+    option = (const char *)sqlite3_column_text(cur->stmt, 0);
+    if (!option) {
+        sqlite3_result_error_nomem(ctx);
+        return SQLITE_NOMEM;
+    }
+    equals = strchr(option, '=');
+    if (col == 0) {
+        sqlite3_result_text(ctx, option, equals ? (int)(equals - option) : -1,
+                            SQLITE_TRANSIENT);
+    } else {
+        sqlite3_result_text(ctx, equals ? equals + 1 : "", -1, SQLITE_TRANSIENT);
+    }
+    return SQLITE_OK;
+}
+
 static const sqlite3_module infoschemaCatalogModule = {
     .iVersion = 1,
     .xCreate = infoschemaCatalogConnect,
@@ -428,7 +462,7 @@ static const sqlite3_module infoschemaCatalogModule = {
     .xFilter = infoschemaCatalogFilter,
     .xNext = infoschemaNext,
     .xEof = infoschemaEof,
-    .xColumn = infoschemaColumn,
+    .xColumn = infoschemaCatalogColumn,
     .xRowid = infoschemaRowid
 };
 
