@@ -1,16 +1,22 @@
-# One virtual table module for the information schema
+# Introduce the catalog backing module
 
-SQLite Info Schema exposes its current metadata through multiple eponymous virtual table registrations. Register a single read-only module, proposed as `pragma_schema`, to back the attached information schema. Each named virtual table instance uses that module and declares the columns for its selected metadata source. The module registry should have one InfoSchema entry even when activation installs multiple backing tables.
+This campaign is the first stage of moving SQLite Info Schema to one registered metadata module. It adds a read-only `pragma_schema` virtual table module for reading a database schema catalog and uses it to back the existing `main_schema` companion view.
 
-## Scope
+## Catalog source
 
-- Keep the existing companion views as the application-facing metadata interface. Reflect the live catalog and connection inventories with the established projections, filters, ordering, and statistics.
-- Create the backing virtual tables in the companion database before creating the dependent views. Let catalog projections share a catalog source and give inventories their own declarations. Use the same activation path for explicit `isa()` and automatic startup.
-- Support both settings of `trusted_schema` through a read-only innocuous module. Limit dispatch to supported metadata operations. Read native metadata without registering table-valued PRAGMA modules as a side effect of InfoSchema's own queries.
-- Retain the current attachment alias, view-prefix, activation opt-out, transaction, and failure-cleanup contracts. Backing tables are schema objects in the companion database.
+A named table instance supplies its optional source schema through the module arguments. For example, activation can create the backing table in the configured companion database with:
 
-## Direct shortcut compatibility
+```sql
+CREATE VIRTUAL TABLE information_schema._catalog USING pragma_schema;
+```
 
-Retiring the direct `is__*` shortcuts is the proposed default for meeting the single-registration objective. Applications that query those names would move to the companion views. Existing stored views and triggers can reference the shortcuts without activating an attached schema. Their transition requires an explicit migration policy. Keeping all current eponymous shortcuts registered would preserve their module-list entries.
+`USING pragma_schema(aux)` selects the `aux` catalog. An omitted argument, the `NULL` token, or a blank string selects `main`. The argument belongs to the named backing table's definition. The companion view reads `_catalog` as a table in its own schema.
+
+## Activation and compatibility
+
+- Register `pragma_schema` in `infoschemaInit`. The common explicit and automatic activation path creates `_catalog` before the dependent `main_schema` view.
+- Preserve the existing `main_schema` view name, prefix, columns, live main catalog rows, and sort order. The module is read-only and innocuous so the view works with either `trusted_schema` setting. Keep the existing activation and cleanup behavior.
+- Keep the existing `is__*` shortcuts registered and the other views on their existing sources. Later stages migrate additional sources. Retire the shortcuts after the new design is fully implemented.
+- This stage supports catalog reads only. PRAGMA dispatch and the single-entry end state are outside this campaign.
 
 [Current activation and SQL contracts](SPEC.md)
