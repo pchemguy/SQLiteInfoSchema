@@ -1,6 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign `017_af16490` has verified milestone 12.1 on its feature branch. The four inventory views now read their local instances backed by native PRAGMAs.
+Campaign `017_af16490` delivers native local backing instances for `collations`, `compile_options`, `functions`, and `pragmas`. The views preserve their established results and work under either trust setting.
 
-- [Milestone evidence](features/017_af16490-inventory-view-backing/12.1.md) records 140 passing tests per Linux build.
-- The [phase review task](FEATURE-TASKS.md) follows verified closure of milestone 12.1.
+- [Campaign archive](features/017_af16490-inventory-view-backing/README.md)
+- [Phase verification](features/017_af16490-inventory-view-backing/PHASE-REPORT.md) records 140 passing tests per Linux build at both pytest roots.
+- [v0.14.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.

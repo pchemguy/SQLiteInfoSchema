@@ -5,7 +5,7 @@
 - Campaign `017_af16490` starts from `af1649062ff9587849f5effa3655ec89c054fbaf` on `main`.
 - Preparation branch `design-docs/017_af16490-inventory-view-backing` targets `main`. The intended implementation branch is `feature/017_af16490-inventory-view-backing`, based on the published preparation result.
 - The maintainer requested a feature campaign for migrating the companion `collations`, `compile_options`, `functions`, and `pragmas` views in the same fashion as `modules`.
-- Governing baseline: [PROJECT](PROJECT.md), [SPEC](SPEC.md), [architecture](ARCHITECTURE.md), and the [v0.13.0 module inventory feature](features/016_3d8d587-module-inventory-instance/README.md).
+- Governing baseline: [PROJECT](../../PROJECT.md), [SPEC](../../SPEC.md), [architecture](../../ARCHITECTURE.md), and the [v0.13.0 module inventory feature](../016_3d8d587-module-inventory-instance/README.md).
 
 ## Current control
 
