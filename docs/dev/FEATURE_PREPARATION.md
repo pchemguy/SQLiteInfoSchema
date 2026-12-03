@@ -19,7 +19,7 @@
 | FDOCS-003 | [#120](https://github.com/pchemguy/SQLiteInfoSchema/issues/120) | Reused ARCHITECTURE at the main baseline. Registration remains in infoschemaInit and both backing objects use one module registration. The layer boundary stays the same: activation creates schema objects and the virtual-table implementation reads connection metadata. |
 | FDOCS-004 | [#122](https://github.com/pchemguy/SQLiteInfoSchema/issues/122) | Reused the scan and cursor API in DECOMPOSITION at the main baseline. FEATURE_DECOMPOSITION selects the instance definition before the shared constructor, separates catalog and native inventory scans, and preserves cleanup and trust marking. |
 | FDOCS-005 | [#121](https://github.com/pchemguy/SQLiteInfoSchema/issues/121) | FEATURE-SPEC and adjacent QC cover independent declarations, inventory scope, defaults and rejections, trust settings, isolation, activation and compatibility. Accepted through the selected autodoc mode. |
-| FDOCS-006 | [#123](https://github.com/pchemguy/SQLiteInfoSchema/issues/123) | Pending. |
+| FDOCS-006 | [#123](https://github.com/pchemguy/SQLiteInfoSchema/issues/123) | FEATURE-PLAN identifies one phase with a delivery milestone and a single-task phase review milestone. Release preparation uses the established default-branch source-and-checksum flow. |
 | FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Pending. |
 | FDOCS-008 | [#125](https://github.com/pchemguy/SQLiteInfoSchema/issues/125) | Pending. |
 | FDOCS-009 | [#126](https://github.com/pchemguy/SQLiteInfoSchema/issues/126) | Pending. |
