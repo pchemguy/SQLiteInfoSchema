@@ -27,6 +27,7 @@ typedef struct {
     sqlite3_vtab base;
     sqlite3 *db;
     const InfoschemaDef *def;
+    char *catalogSql;
 } InfoschemaVtab;
 
 typedef struct {
@@ -115,6 +116,7 @@ static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
 }
 
 static int infoschemaDisconnect(sqlite3_vtab *tab) {
+    sqlite3_free(((InfoschemaVtab *)tab)->catalogSql);
     sqlite3_free(tab);
     return SQLITE_OK;
 }
@@ -172,7 +174,8 @@ static int infoschemaFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     (void)argc;
     (void)argv;
     infoschemaReset(cur);
-    rc = sqlite3_prepare_v2(tab->db, tab->def->zSql, -1, &cur->stmt, 0);
+    rc = sqlite3_prepare_v2(tab->db, tab->catalogSql ? tab->catalogSql : tab->def->zSql,
+                            -1, &cur->stmt, 0);
     if (rc != SQLITE_OK) {
         infoschemaReset(cur);
         return rc;
@@ -257,6 +260,97 @@ static int infoschemaIdentifier(const char *text) {
     return 1;
 }
 
+static int infoschemaCatalogArgument(int argc, const char *const *argv,
+                                     char **schema, char **error) {
+    static const char space[] = " \t\r\n\f\v";
+    const char *arg;
+    size_t len;
+    char *read, *write;
+    char quote, close;
+    *schema = 0;
+    if (argc == 3) return SQLITE_OK;
+    if (argc != 4) goto invalid;
+    arg = argv[3] + strspn(argv[3], space);
+    len = strlen(arg);
+    while (len && strchr(space, arg[len - 1])) --len;
+    if (!len) return SQLITE_OK;
+
+    *schema = sqlite3_mprintf("%.*s", (int)len, arg);
+    if (!*schema) return SQLITE_NOMEM;
+    quote = **schema;
+    if (quote == '\'' || quote == '"' || quote == '`' || quote == '[') {
+        close = quote == '[' ? ']' : quote;
+        if (len < 2 || (*schema)[len - 1] != close) goto invalid;
+        (*schema)[len - 1] = 0;
+        write = *schema;
+        for (read = *schema + 1; *read; ++read) {
+            if (*read == close) {
+                if (quote == '[' || read[1] != close) goto invalid;
+                ++read;
+            }
+            *write++ = *read;
+        }
+        *write = 0;
+        if ((*schema)[strspn(*schema, space)]) return SQLITE_OK;
+    } else {
+        if (!infoschemaIdentifier(*schema)) goto invalid;
+        if (sqlite3_stricmp(*schema, "NULL") != 0) return SQLITE_OK;
+    }
+    sqlite3_free(*schema);
+    *schema = 0;
+    return SQLITE_OK;
+
+invalid:
+    sqlite3_free(*schema);
+    *schema = 0;
+    *error = sqlite3_mprintf("pragma_schema: expected an optional schema name");
+    return *error ? SQLITE_ERROR : SQLITE_NOMEM;
+}
+
+static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
+                                    const char *const *argv, sqlite3_vtab **out,
+                                    char **error) {
+    char *schema, *sql;
+    int rc;
+    *out = 0;
+    rc = infoschemaCatalogArgument(argc, argv, &schema, error);
+    if (rc != SQLITE_OK) return rc;
+    sql = sqlite3_mprintf("SELECT rowid, type, name, tbl_name, sql "
+                          "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name",
+                          schema ? schema : "main");
+    sqlite3_free(schema);
+    if (!sql) return SQLITE_NOMEM;
+    rc = infoschemaConnect(db, aux, argc, argv, out, error);
+    if (rc == SQLITE_OK) {
+        ((InfoschemaVtab *)*out)->catalogSql = sql;
+    } else {
+        sqlite3_free(sql);
+    }
+    return rc;
+}
+
+static int infoschemaCatalogCreate(sqlite3 *db, void *aux, int argc,
+                                   const char *const *argv, sqlite3_vtab **out,
+                                   char **error) {
+    return infoschemaCatalogConnect(db, aux, argc, argv, out, error);
+}
+
+static const sqlite3_module infoschemaCatalogModule = {
+    .iVersion = 1,
+    .xCreate = infoschemaCatalogCreate,
+    .xConnect = infoschemaCatalogConnect,
+    .xBestIndex = infoschemaBestIndex,
+    .xDisconnect = infoschemaDisconnect,
+    .xDestroy = infoschemaDisconnect,
+    .xOpen = infoschemaOpen,
+    .xClose = infoschemaClose,
+    .xFilter = infoschemaFilter,
+    .xNext = infoschemaNext,
+    .xEof = infoschemaEof,
+    .xColumn = infoschemaColumn,
+    .xRowid = infoschemaRowid
+};
+
 static int infoschemaFindAttachments(void *data, int count, char **values, char **columns) {
     InfoschemaAttachments *found = data;
     (void)count;
@@ -286,7 +380,8 @@ static char *infoschemaNewViewSql(const char *prefix) {
     }
     token[sizeof(token) - 1] = '\0';
     return sqlite3_mprintf("CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
-                           "SELECT * FROM is__main_sqlite_schema", prefix, token);
+                           "SELECT rowid, type, name, tbl_name, sql FROM _catalog "
+                           "ORDER BY type, tbl_name, name", prefix, token);
 }
 
 static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
@@ -319,6 +414,17 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
     return sqlite3_str_finish(sql);
 }
 
+static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
+                                      const char *prefix, const char *mainViewSql) {
+    char *views = infoschemaCreateViewsSql(db, name, prefix, mainViewSql);
+    char *sql;
+    if (!views) return 0;
+    sql = sqlite3_mprintf("CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;%s",
+                          name, views);
+    sqlite3_free(views);
+    return sql;
+}
+
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
 # define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
 #else
@@ -340,7 +446,7 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
-/* Keep the initial views with the new attachment across caller rollbacks.
+/* Keep the initial schema with the new attachment across caller rollbacks.
 ** ATTACH itself is connection-local and survives a rollback. Finish only the
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
@@ -435,7 +541,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
         attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
         cleanup = sqlite3_mprintf("DETACH DATABASE \"%w\"", name);
         if (viewSql) {
-            create = infoschemaCreateViewsSql(db, name, prefix, viewSql);
+            create = infoschemaCreateSchemaSql(db, name, prefix, viewSql);
         }
         if (!nextName || !nextPrefix || !attach || !create || !cleanup) {
             rc = SQLITE_NOMEM;
@@ -549,21 +655,24 @@ static int infoschemaOmitAutoactivation(void) {
 /* Register each definition on this connection and preserve the first failure. */
 static int infoschemaInit(sqlite3 *db) {
     size_t i;
-    int argc;
+    int argc, rc;
     for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
         const InfoschemaDef *def = &infoschemaDefs[i];
-        int rc = sqlite3_create_module(db, def->zName, &infoschemaModule, (void *)def);
+        rc = sqlite3_create_module(db, def->zName, &infoschemaModule, (void *)def);
         if (rc != SQLITE_OK) return rc;
     }
+    rc = sqlite3_create_module(db, "pragma_schema", &infoschemaCatalogModule,
+                               (void *)&infoschemaDefs[0]);
+    if (rc != SQLITE_OK) return rc;
     for (argc = 0; argc <= 2; ++argc) {
-        int rc = sqlite3_create_function_v2(db, "isa", argc, SQLITE_UTF8 | SQLITE_DIRECTONLY,
+        rc = sqlite3_create_function_v2(db, "isa", argc, SQLITE_UTF8 | SQLITE_DIRECTONLY,
                                            0, infoschemaActivateSql, 0, 0, 0);
         if (rc != SQLITE_OK) return rc;
     }
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
     if (!infoschemaOmitAutoactivation()) {
         char *error = 0;
-        int rc = infoschemaInitActivate(db, "", "", &error);
+        rc = infoschemaInitActivate(db, "", "", &error);
         sqlite3_free(error);
         return rc;
     }

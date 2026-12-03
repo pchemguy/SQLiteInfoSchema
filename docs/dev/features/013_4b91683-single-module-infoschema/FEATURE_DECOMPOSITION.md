@@ -15,4 +15,4 @@ The immutable declaration describes the same five columns as the existing catalo
 
 The source is a single module argument. Decode a valid name token as data and escape the resulting name with SQLite's identifier quoting when building the catalog statement. Use the existing authorizer and SQLite result codes for backing reads. The install batch uses the existing checked companion alias and prefix. It creates `_catalog` at a fixed name and applies the configured prefix to `main_schema`.
 
-[Feature architecture](FEATURE_ARCHITECTURE.md) · [Baseline component decomposition](DECOMPOSITION.md)
+[Feature architecture](FEATURE_ARCHITECTURE.md) · [Baseline component decomposition](../../DECOMPOSITION.md)

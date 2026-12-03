@@ -206,3 +206,14 @@ Each delivery milestone assigns its exit to a named task below. That task review
             Depends on T-042 and verified closure of 9.1. Run the custom build and suite across the platform and activation coverage in [FEATURE-PLAN.md](features/007_898313b-inventory-views/FEATURE-PLAN.md). Reconcile live docs and campaign evidence, update `VERSION` and `RELEASE-NOTES.md`, and verify artifact filenames and checksum.
             Integrate the verified phase, tag the exact default-branch release commit, and publish and verify the release.
             Verification: The default and compile-omitted Linux GCC and native Windows MSVC builds each passed 107 tests from both pytest roots. Verified the no-README layout with one expected skip, all 24 activation checks with SQLite debug assertions, and the stable release asset names and checksum. [Phase review](features/007_898313b-inventory-views/PHASE-REPORT.md).
+
+## Phase 10. Catalog backing for the information schema
+
+### Milestone 10.1. Named catalog and companion activation
+
+- [x] T-044 — Register and verify named catalog instances. The read-only module reads the selected schema on the calling connection.
+- [x] T-045 — Back the main catalog view with the named instance. Activation installs `_catalog` before the dependent view and preserves ownership, caller transactions, and cleanup. [Milestone verification](features/013_4b91683-single-module-infoschema/10.1.md)
+
+### Milestone 10.2. Phase review and release
+
+- [x] T-046 — Verify the catalog phase and prepare the release. [Phase verification](features/013_4b91683-single-module-infoschema/PHASE-REPORT.md)

@@ -143,7 +143,12 @@ def test_activation_view_and_directonly(db, trusted):
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
     cursor = db.execute("SELECT * FROM metadata.app_main_schema")
     assert [column[0] for column in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
-    assert cursor.fetchall() == rows(db, "SELECT * FROM is__main_sqlite_schema")
+    expected_catalog = rows(db, "SELECT * FROM is__main_sqlite_schema")
+    assert cursor.fetchall() == expected_catalog
+    assert rows(db, "SELECT * FROM metadata._catalog") == expected_catalog
+    assert rows(db, "SELECT sql FROM metadata.sqlite_schema WHERE name='_catalog'") == [
+        ("CREATE VIRTUAL TABLE _catalog USING pragma_schema",)
+    ]
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):
         rows(db, "SELECT * FROM deferred_activation")
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):
@@ -373,14 +378,16 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
         db.execute(finish)
     assert rows(db, "SELECT * FROM main.example") == ([(42,)] if finish == "commit" else [])
     assert companion_views(db) == expected_views()
-    caller_table = rows(db, "SELECT name FROM information_schema.sqlite_schema WHERE type='table'")
-    assert caller_table == ([("caller_change",)] if finish == "commit" else [])
+    companion_tables = rows(db, "SELECT name FROM information_schema.sqlite_schema "
+                                "WHERE type='table' ORDER BY name")
+    assert companion_tables == [("_catalog",)] + ([("caller_change",)] if finish == "commit" else [])
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
     assert rows(db, "SELECT isa('NULL')") == [(0,)]
     assert schemas(db) == ["main"]
 
 
-def test_new_attachment_creation_failure_inside_savepoint(db):
+@pytest.mark.parametrize("denied", ["_catalog", "compile_options"])
+def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")
     db.execute("INSERT INTO example VALUES (42)")
@@ -388,8 +395,8 @@ def test_new_attachment_creation_failure_inside_savepoint(db):
     created = []
 
     def authorizer(op, arg1, arg2, database, source):
-        if op == sqlite3.SQLITE_CREATE_VIEW:
-            if arg1 == "compile_options":
+        if op in (sqlite3.SQLITE_CREATE_VTABLE, sqlite3.SQLITE_CREATE_VIEW):
+            if arg1 == denied:
                 return sqlite3.SQLITE_DENY
             created.append(arg1)
         return sqlite3.SQLITE_OK
@@ -401,7 +408,10 @@ def test_new_attachment_creation_failure_inside_savepoint(db):
     db.set_authorizer(None)
     assert schemas(db) == ["main"]
     assert db.in_transaction
-    assert len(set(created)) == 6 and "main_schema" in created
+    if denied == "_catalog":
+        assert created == []
+    else:
+        assert len(set(created)) == 7 and {"_catalog", "main_schema"} <= set(created)
     assert rows(db, "SELECT * FROM example") == [(42,)]
     db.execute("ROLLBACK TO browser")
     db.execute("RELEASE browser")

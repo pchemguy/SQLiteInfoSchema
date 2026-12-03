@@ -148,3 +148,73 @@ def test_denied_catalog_read_and_recovery(catalog, name):
         catalog.set_authorizer(None)
     assert compare(catalog, name) == expected
     assert rows(catalog, "SELECT * FROM snapshot") == expected
+
+
+def test_named_catalog_arguments(omit_autoactivation, catalog):
+    catalog.execute("""ATTACH ':memory:' AS "NULL" """)
+    catalog.execute("""ATTACH ':memory:' AS "a""b" """)
+    catalog.execute('CREATE TABLE "NULL".literal_name(id)')
+    catalog.execute('CREATE TABLE "a""b".quoted_name(id)')
+    modules = rows(catalog, "PRAGMA module_list")
+    assert modules.count(("pragma_schema",)) == 1
+    assert ("is__main_sqlite_schema",) in modules
+    reference = "SELECT rowid, type, name, tbl_name, sql FROM {}.sqlite_schema ORDER BY type, tbl_name, name"
+    for arguments, source in [
+        ("", "main"), ("()", "main"), ("(nUlL)", "main"), ("('')", "main"),
+        ("('   ')", "main"), ("(aux)", "aux"), ("(temp)", "temp"),
+        ("('NULL')", '"NULL"'), ('("a""b")', '"a""b"'),
+    ]:
+        catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
+        assert declarations(catalog, "named_catalog") == declarations(catalog, "is__main_sqlite_schema")
+        assert rows(catalog, "SELECT * FROM temp.named_catalog") == rows(catalog, reference.format(source))
+        catalog.execute("DROP TABLE temp.named_catalog")
+    assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
+
+    for arguments in ("(main, aux)", "(main + aux)", "('main' 'aux')"):
+        with pytest.raises(sqlite3.OperationalError, match="expected an optional schema name"):
+            catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING pragma_schema{arguments}")
+
+    catalog.execute("CREATE VIRTUAL TABLE temp.late_catalog USING pragma_schema(late)")
+    with pytest.raises(sqlite3.DatabaseError):
+        rows(catalog, "SELECT * FROM temp.late_catalog")
+    catalog.execute("ATTACH ':memory:' AS late")
+    catalog.execute("CREATE TABLE late.available(id)")
+    assert rows(catalog, "SELECT name FROM temp.late_catalog") == [("available",)]
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_named_catalog_live_scans_and_authorizer(catalog, trusted):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    catalog.executescript("""
+        CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(main);
+        CREATE VIEW temp.named_view AS SELECT * FROM named_catalog;
+    """)
+    assert rows(catalog, "SELECT * FROM temp.named_view") == compare(catalog, "is__main_sqlite_schema")
+    with pytest.raises(sqlite3.OperationalError, match="may not be modified"):
+        catalog.execute("DELETE FROM temp.named_catalog")
+
+    catalog.execute("SAVEPOINT catalog_change")
+    catalog.execute("CREATE TABLE main.pending(id)")
+    assert rows(catalog, "SELECT name FROM temp.named_view WHERE name='pending'") == [("pending",)]
+    catalog.execute("ROLLBACK TO catalog_change")
+    catalog.execute("RELEASE catalog_change")
+    assert rows(catalog, "SELECT name FROM temp.named_view WHERE name='pending'") == []
+
+    expected = rows(catalog, "SELECT * FROM temp.named_catalog")
+    first = catalog.execute("SELECT * FROM temp.named_catalog")
+    second = catalog.execute("SELECT * FROM temp.named_catalog")
+    assert first.fetchone() == second.fetchone() == expected[0]
+    first.close()
+    assert second.fetchall() == expected[1:]
+
+    def authorizer(action, table, column, schema, source):
+        if action == sqlite3.SQLITE_READ and schema == "main" and table in {"sqlite_schema", "sqlite_master"}:
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    catalog.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(catalog, "SELECT * FROM temp.named_view")
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    catalog.set_authorizer(None)
+    assert rows(catalog, "SELECT * FROM temp.named_view") == expected

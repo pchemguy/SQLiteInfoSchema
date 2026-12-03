@@ -4,7 +4,7 @@
 
 - Campaign `013_4b91683` starts from `4b9168378817658ad286d41f637daa87ccf7b9f5` (v0.11.0) on `design-docs/013_4b91683-single-module-infoschema`. The preparation target and intended implementation parent are `main`. The intended implementation branch is `feature/013_4b91683-single-module-infoschema`.
 - The original campaign opened for the single-module overhaul. The user split that work into stages and selected the catalog-only stage for this campaign.
-- The accepted main baseline is described by [PROJECT](PROJECT.md), [ARCHITECTURE](ARCHITECTURE.md), [SPEC](SPEC.md), and [the implementation](../../src/infoschema.c). This campaign owns the preparation sources on its preparation branch.
+- The accepted main baseline is described by [PROJECT](../../PROJECT.md), [ARCHITECTURE](../../ARCHITECTURE.md), [SPEC](../../SPEC.md), and [the implementation](../../../../src/infoschema.c). This campaign owns the preparation sources on its preparation branch.
 
 ## Current control
 

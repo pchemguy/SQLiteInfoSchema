@@ -13,6 +13,7 @@ The current function listing is `SELECT * FROM is__functions;` on a newly opened
 | 7. Main schema catalog | `main_sqlite_schema` | A single read returns the main catalog’s source rowids, object names and definitions. |
 | 8. Information schema activation | `isa` and `information_schema.main_schema` | A connection can activate, configure and reset its in-memory companion schema. |
 | 9. Information schema inventories | Six companion views and eleven `is__` names | Read live inventories in the attached schema with either trust setting. |
+| 10. Catalog backing for the information schema | Named `pragma_schema` catalog | Read any attached schema catalog through a named instance and use the same path for the companion's main view. |
 
 ## Phase 1. Function discovery
 
@@ -102,6 +103,13 @@ The [campaign record](features/004_3359bce-information-schema-activation/README.
 | 9.2 Phase review | Verify custom SQLite, both pytest roots, build opt-outs, and the v0.9.0 release source and checksum. |
 
 The [campaign record](features/007_898313b-inventory-views/README.md) contains the SQL contract, migration and verification.
+
+## Phase 10. Catalog backing for the information schema
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 10.1 Named catalog and companion activation | Verify named catalog instances, source selection, trust settings, cursor independence, and live catalog results. Install `_catalog` before the companion views while preserving the activation and cleanup contract. |
+| 10.2 Phase review and release | Verify the custom GCC and MSVC builds, both startup policies and pytest roots, and the release source and checksum. |
 
 ## Integration and review
 

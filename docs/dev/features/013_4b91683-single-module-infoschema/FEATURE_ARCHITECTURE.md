@@ -12,4 +12,4 @@ The project registers the named, read-only `pragma_schema` module in `infoschema
 
 The existing project architecture continues to govern registration order for current shortcuts, explicit and automatic activation, opt-outs, ownership, and release integration. The catalog query and the activation batch are the changed paths.
 
-[Baseline architecture](ARCHITECTURE.md)
+[Baseline architecture](../../ARCHITECTURE.md)

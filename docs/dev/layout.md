@@ -1,6 +1,6 @@
 # SQLite Info Schema repository layout
 
-All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of the `is__` virtual tables and the companion views created by `isa()`. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
+All paths are relative to the repository root. The extension is built into SQLite. Its public interface consists of the `is__` virtual tables, the `pragma_schema` module, and the companion views created by `isa()`. The C entry point serves the generated SQLite dispatcher. The [specification](SPEC.md) and its [reference queries](spec/shortcuts.md) define the SQL interface.
 
 ## Extension source
 
@@ -8,8 +8,8 @@ All paths are relative to the repository root. The extension is built into SQLit
 | --- | --- |
 | [src/infoschema.c](../../src/infoschema.c) | The existing source template owns both entry points. The built-in `sqlite3InfoschemaInit(db)` delegates to the private `infoschemaInit(db)`. Every SQL object registration call belongs inside `infoschemaInit`. |
 | Private definitions in the same file | The immutable `InfoschemaDef` entries hold names, column declarations, and backing SQL. The first entry defines the mixed main catalog and its visible native rowid. The type-specific catalog queries own their predicates. The statistics backing query reads the catalog and inventory virtual tables for its counts. The SQL ships with the compiled module. |
-| Private activation code in the same file | `infoschemaInitActivate` and its SQL callback own prefix normalization, saved values and creation of all seven views on the calling handle. [Activation tests](../../infoschema/tests/test_activation.py) exercise manual and startup paths. |
-| Private virtual table code in the same file | One `sqlite3_module` supplies the callbacks for every name. The connected table (`InfoschemaVtab`) and per-scan cursor (`InfoschemaCursor`) own the state identified in the [component decomposition](DECOMPOSITION.md). |
+| Private activation code in the same file | `infoschemaInitActivate` and its SQL callback own prefix normalization, saved values and creation of the backing table and its companion views on the calling handle. [Activation tests](../../infoschema/tests/test_activation.py) exercise manual and startup paths. |
+| Private virtual table code in the same file | The shortcut module and the named catalog module share the scan callbacks. The connected table (`InfoschemaVtab`) and per-scan cursor (`InfoschemaCursor`) own the state identified in the [component decomposition](DECOMPOSITION.md). |
 
 This single C source is the input to the amalgamation. Applications use SQLite's existing interface. The dispatcher generator supplies the internal entry point declaration, so the extension needs no public C header or separately distributed binary.
 

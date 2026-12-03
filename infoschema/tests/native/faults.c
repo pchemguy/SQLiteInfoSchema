@@ -5,7 +5,7 @@
 
 static const char *const registration_order[] = {
     "is__main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
-    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats"
+    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats", "pragma_schema"
 };
 static void *funcs_definition;
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
@@ -103,6 +103,7 @@ int main(void) {
     deny_alloc = 0;
     probe.xConnect = observe_connect;
     assert(sqlite3_create_module(db, "probe_funcs", &probe, funcs_definition) == SQLITE_OK);
+    configurations = 0;
     deny_config = 1;
     assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &healthy, 0) != SQLITE_OK);
     assert(healthy == 0 && configurations == 1);

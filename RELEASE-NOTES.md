@@ -1,18 +1,7 @@
-SQLite Info Schema v0.11.0 renames ten keys in the `name` column of `is__stats` and its companion `stats` view. Update queries that filter on the old keys and application lookups keyed by those names. The sixteen-row order, columns, and calculations stay the same.
+SQLite Info Schema v0.12.0 adds the read-only `pragma_schema` module for named catalog instances. `CREATE VIRTUAL TABLE temp.catalog_preview USING pragma_schema(main)` exposes the live main catalog. An omitted argument, bare `NULL`, or a blank string selects `main`.
 
-| Previous key | New key |
-| --- | --- |
-| `database_count` | `databases` |
-| `function_count` | `functions_distinct` |
-| `collation_count` | `collations` |
-| `module_count` | `modules` |
-| `pragma_count` | `pragmas` |
-| `compile_option_count` | `compile_options` |
-| `table_count` | `tables` |
-| `view_count` | `views` |
-| `index_count` | `indexes` |
-| `trigger_count` | `triggers` |
+Activation now creates `_catalog` in the companion database. The `main_schema` view reads that table under either `trusted_schema` setting and retains the original catalog rowids. The configured view prefix applies to `main_schema`. The module is always named `pragma_schema`, and the backing table is always named `_catalog`.
 
-`functions_distinct` still counts distinct function names.
+All existing `is__*` shortcuts remain available.
 
 The release includes `infoschema.c` and its SHA-256 checksum.

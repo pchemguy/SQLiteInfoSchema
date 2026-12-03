@@ -1,3 +1,5 @@
 # SQLite Info Schema handoff
 
-The catalog-only feature campaign `013_4b91683` passed [package review](FEATURE-QC-REPORT.md). The user authorized implementation and confirmed the fixed module name `pragma_schema`. Publish preparation on `main`, then activate Phase 10 and execute [T-044 through T-046](FEATURE-TASKS.md).
+The catalog stage of campaign `013_4b91683` is verified for v0.12.0. Manual and automatic activation create the fixed `_catalog` using `pragma_schema` before creating the main catalog view. Existing shortcuts remain available.
+
+[Campaign archive](features/013_4b91683-single-module-infoschema/README.md) · [Phase 10 verification](features/013_4b91683-single-module-infoschema/PHASE-REPORT.md)
