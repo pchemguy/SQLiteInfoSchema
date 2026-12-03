@@ -22,4 +22,4 @@
 | FDOCS-006 | [#133](https://github.com/pchemguy/SQLiteInfoSchema/issues/133) | One delivery milestone and one phase review milestone cover native instances, view activation and the release. |
 | FDOCS-007 | [#138](https://github.com/pchemguy/SQLiteInfoSchema/issues/138) | Reuse layout.md at the main baseline. src/infoschema.c owns declarations, native scans and activation. Existing pytest suites, README and the feature evidence directory cover verification and documentation. |
 | FDOCS-008 | [#137](https://github.com/pchemguy/SQLiteInfoSchema/issues/137) | FEATURE-TASKS assigns T-050 through T-052 once and records the ordering of delivery and review. |
-| FDOCS-009 | [#136](https://github.com/pchemguy/SQLiteInfoSchema/issues/136) | Pending. |
+| FDOCS-009 | [#136](https://github.com/pchemguy/SQLiteInfoSchema/issues/136) | The whole package passed review against the accepted brief and main baseline. Phase activation follows publication and preparation milestone closure. |
