@@ -20,6 +20,6 @@
 | FDOCS-004 | [#157](https://github.com/pchemguy/SQLiteInfoSchema/issues/157) | The feature decomposition allocates SQL declarations, the hidden schema input, planning and cursor work, and activation dependencies. |
 | FDOCS-005 | [#158](https://github.com/pchemguy/SQLiteInfoSchema/issues/158) | The SQL contract fixes selectors, helper defaults, column contracts and filters, trust, and error handling. |
 | FDOCS-006 | [#160](https://github.com/pchemguy/SQLiteInfoSchema/issues/160) | Phase 14 has a delivery milestone and a final review and release milestone. |
-| FDOCS-007 | [#161](https://github.com/pchemguy/SQLiteInfoSchema/issues/161) | Pending. |
+| FDOCS-007 | [#161](https://github.com/pchemguy/SQLiteInfoSchema/issues/161) | Reuse the main layout for the C module, catalog and activation pytest suites, and README. |
 | FDOCS-008 | [#159](https://github.com/pchemguy/SQLiteInfoSchema/issues/159) | Pending. |
 | FDOCS-009 | [#162](https://github.com/pchemguy/SQLiteInfoSchema/issues/162) | Pending. |
