@@ -21,5 +21,5 @@
 | FDOCS-005 | [#121](https://github.com/pchemguy/SQLiteInfoSchema/issues/121) | FEATURE-SPEC and adjacent QC cover independent declarations, inventory scope, defaults and rejections, trust settings, isolation, activation and compatibility. Accepted through the selected autodoc mode. |
 | FDOCS-006 | [#123](https://github.com/pchemguy/SQLiteInfoSchema/issues/123) | FEATURE-PLAN identifies one phase with a delivery milestone and a single-task phase review milestone. Release preparation uses the established default-branch source-and-checksum flow. |
 | FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Reused layout.md from the main baseline. src/infoschema.c owns declarations, scanning and activation; infoschema/tests owns SQL regression checks; README.md owns usage. FEATURE-PLAN review applies this allocation. |
-| FDOCS-008 | [#125](https://github.com/pchemguy/SQLiteInfoSchema/issues/125) | Pending. |
+| FDOCS-008 | [#125](https://github.com/pchemguy/SQLiteInfoSchema/issues/125) | FEATURE-TASKS and adjacent QC assign T-047 through T-049 once, preserve phase dependencies, and include a final phase review. The requested implementation covers the whole phase. |
 | FDOCS-009 | [#126](https://github.com/pchemguy/SQLiteInfoSchema/issues/126) | Pending. |
