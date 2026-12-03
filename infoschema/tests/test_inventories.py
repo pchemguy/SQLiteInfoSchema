@@ -23,6 +23,38 @@ def test_temp_and_attachment_are_connection_local(omit_autoactivation, db, open_
     assert compare(peer, "is__databases") == [(0, "main", "")]
 
 
+def test_named_native_database_inventory(omit_autoactivation, db, open_db, tmp_path):
+    peer = open_db()
+    for handle in (db, peer):
+        handle.execute("CREATE VIRTUAL TABLE main.db_inventory USING pragma_schema(NULL, 'database_list')")
+        assert declarations(handle, "db_inventory") == [
+            (column, "", 0) for column in ("seq", "name", "file")
+        ]
+
+    db.execute("CREATE TEMP TABLE scratch(value)")
+    db.execute("ATTACH ? AS aux", (str(tmp_path / "attached.sqlite"),))
+    for handle in (db, peer):
+        registry = rows(handle, "PRAGMA module_list")
+        expected = rows(handle, "PRAGMA database_list")
+        assert rows(handle, "SELECT seq, name, file FROM main.db_inventory") == expected
+        assert rows(handle, "PRAGMA module_list") == registry
+    assert rows(db, "SELECT name FROM main.db_inventory") == [("main",), ("temp",), ("aux",)]
+    assert rows(peer, "SELECT name FROM main.db_inventory") == [("main",)]
+
+    def authorizer(action, subject, argument, database, source):
+        if action == sqlite3.SQLITE_PRAGMA and subject == "database_list":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(db, "SELECT * FROM main.db_inventory")
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    db.set_authorizer(None)
+    db.execute("DETACH aux")
+    assert rows(db, "SELECT * FROM main.db_inventory") == rows(db, "PRAGMA database_list")
+
+
 def test_collations_and_pragmas(db, open_db):
     peer = open_db()
     db.create_collation("LOCAL_SORT", lambda a, b: (a > b) - (a < b))

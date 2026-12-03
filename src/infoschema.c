@@ -277,6 +277,7 @@ static const InfoschemaDef infoschemaInventoryDefs[] = {
     {"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
     {"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
     {"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
+    {"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
 };
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
@@ -350,7 +351,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         }
         sqlite3_free(source);
         if (def == &infoschemaCatalogDef) {
-            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list or pragma_list");
+            return infoschemaCatalogError(error, "expected module_list, collation_list, compile_options, function_list, pragma_list or database_list");
         }
     }
     if (argc >= 4) {
@@ -509,7 +510,7 @@ static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
         {"modules", "SELECT name FROM _modules ORDER BY name"},
         {"collations", "SELECT * FROM _collations ORDER BY seq"},
         {"pragmas", "SELECT * FROM _pragmas ORDER BY name"},
-        {"databases", "SELECT * FROM is__databases ORDER BY seq"},
+        {"databases", "SELECT * FROM _databases ORDER BY seq"},
         {"compile_options", "SELECT * FROM _compile_options ORDER BY name"},
         {"tables", "SELECT name, sql FROM is__tables ORDER BY name"},
         {"views", "SELECT name, sql FROM is__views ORDER BY name"},
@@ -539,6 +540,7 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
         {"_compile_options", "(NULL, 'compile_options')"},
         {"_functions", "(NULL, 'function_list')"},
         {"_pragmas", "(NULL, 'pragma_list')"},
+        {"_databases", "(NULL, 'database_list')"},
     };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;

@@ -28,7 +28,9 @@ INVENTORY_COLUMNS = {
 }
 
 
-COMPANION_TABLES = ("_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas")
+COMPANION_TABLES = (
+    "_catalog", "_modules", "_collations", "_compile_options", "_functions", "_pragmas", "_databases",
+)
 
 
 CATALOG_AND_STATS_COLUMNS = {
@@ -63,8 +65,6 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
         for name, columns in INVENTORY_COLUMNS.items():
             source = f"is__{name}"
             reference = REFERENCES[source]
-            if name == "databases":
-                reference = "SELECT seq, name, file FROM pragma_database_list ORDER BY seq"
             if name == "modules":
                 expected = sorted(rows(handle, "PRAGMA module_list"))
             elif name in NATIVE_INVENTORIES:
@@ -80,6 +80,40 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
         sql = f"SELECT name FROM metadata.app_{name} WHERE name='local_inventory'"
         assert rows(db, sql) == [("local_inventory",)]
         assert rows(peer, sql) == []
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_database_view_reads_native_inventory_and_recovers(db, open_db, tmp_path, trusted):
+    peer = open_db()
+    for handle in (db, peer):
+        handle.execute(f"PRAGMA trusted_schema={trusted}")
+        assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
+
+    db.execute("CREATE TEMP TABLE pragma_database_list(seq, name, file)")
+    db.execute("INSERT INTO temp.pragma_database_list VALUES (99, 'shadow', '')")
+    db.execute("ATTACH ? AS aux", (str(tmp_path / "attached.sqlite"),))
+    view = "SELECT * FROM metadata.app_databases"
+    registry = rows(db, "PRAGMA module_list")
+    assert ("pragma_database_list",) not in registry
+    assert rows(db, view) == native_inventory(db, "databases")
+    assert rows(peer, view) == native_inventory(peer, "databases")
+    assert [name for _, name, _ in rows(db, view)] == ["main", "temp", "metadata", "aux"]
+    assert [name for _, name, _ in rows(peer, view)] == ["main", "metadata"]
+    assert rows(db, "PRAGMA module_list") == registry
+
+    def authorizer(action, subject, argument, database, source):
+        if action == sqlite3.SQLITE_PRAGMA and subject == "database_list":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError) as error:
+        rows(db, view)
+    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    db.set_authorizer(None)
+    db.execute("DETACH aux")
+    assert rows(db, view) == native_inventory(db, "databases")
+    assert [name for _, name, _ in rows(db, view)] == ["main", "temp", "metadata"]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -432,7 +466,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     assert schemas(db) == ["main"]
 
 
-@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "compile_options"])
+@pytest.mark.parametrize("denied", ["_catalog", "_modules", "_pragmas", "_databases", "compile_options"])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
     db.execute("SAVEPOINT browser")

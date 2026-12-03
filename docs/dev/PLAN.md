@@ -131,6 +131,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 
 [Feature evidence](features/017_af16490-inventory-view-backing/README.md)
 
+## Phase 13. Database inventory backing
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 13.1 Database instance and view | Verify native database rows, connection scope, ordering, authorization and both trust settings. |
+| 13.2 Phase review and release | Verify both Linux startup configurations, the feature archive and the v0.15.0 source and checksum. |
+
+[Feature evidence](features/019_0d98ea3-database-inventory-backing/README.md)
+
 ## Integration and review
 
 - Before implementing an eligible phase, read back its GitHub phase label, milestones, and task issues. Every task issue must carry its phase label and belong to its own milestone. An unverified association blocks implementation of the affected phase.
