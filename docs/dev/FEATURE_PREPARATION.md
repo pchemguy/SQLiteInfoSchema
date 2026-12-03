@@ -20,6 +20,6 @@
 | FDOCS-004 | [#122](https://github.com/pchemguy/SQLiteInfoSchema/issues/122) | Reused the scan and cursor API in DECOMPOSITION at the main baseline. FEATURE_DECOMPOSITION selects the instance definition before the shared constructor, separates catalog and native inventory scans, and preserves cleanup and trust marking. |
 | FDOCS-005 | [#121](https://github.com/pchemguy/SQLiteInfoSchema/issues/121) | FEATURE-SPEC and adjacent QC cover independent declarations, inventory scope, defaults and rejections, trust settings, isolation, activation and compatibility. Accepted through the selected autodoc mode. |
 | FDOCS-006 | [#123](https://github.com/pchemguy/SQLiteInfoSchema/issues/123) | FEATURE-PLAN identifies one phase with a delivery milestone and a single-task phase review milestone. Release preparation uses the established default-branch source-and-checksum flow. |
-| FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Pending. |
+| FDOCS-007 | [#124](https://github.com/pchemguy/SQLiteInfoSchema/issues/124) | Reused layout.md from the main baseline. src/infoschema.c owns declarations, scanning and activation; infoschema/tests owns SQL regression checks; README.md owns usage. FEATURE-PLAN review applies this allocation. |
 | FDOCS-008 | [#125](https://github.com/pchemguy/SQLiteInfoSchema/issues/125) | Pending. |
 | FDOCS-009 | [#126](https://github.com/pchemguy/SQLiteInfoSchema/issues/126) | Pending. |
