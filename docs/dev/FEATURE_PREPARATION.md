@@ -14,7 +14,7 @@
 | Stage | Issue | Evidence |
 | --- | --- | --- |
 | FDOCS-001 | [#144](https://github.com/pchemguy/SQLiteInfoSchema/issues/144) | Baseline, scope, branch identities and tracking checked. Existing project provenance reused. |
-| FDOCS-002 | [#142](https://github.com/pchemguy/SQLiteInfoSchema/issues/142) | Pending. |
+| FDOCS-002 | [#142](https://github.com/pchemguy/SQLiteInfoSchema/issues/142) | Feature brief published for maintainer review. Acceptance pending. |
 | FDOCS-003 | [#148](https://github.com/pchemguy/SQLiteInfoSchema/issues/148) | Pending. |
 | FDOCS-004 | [#149](https://github.com/pchemguy/SQLiteInfoSchema/issues/149) | Pending. |
 | FDOCS-005 | [#145](https://github.com/pchemguy/SQLiteInfoSchema/issues/145) | Pending. |
