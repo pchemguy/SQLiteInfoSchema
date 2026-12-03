@@ -22,4 +22,4 @@
 | FDOCS-006 | [#160](https://github.com/pchemguy/SQLiteInfoSchema/issues/160) | Phase 14 has a delivery milestone and a final review and release milestone. |
 | FDOCS-007 | [#161](https://github.com/pchemguy/SQLiteInfoSchema/issues/161) | Reuse the main layout for the C module, catalog and activation pytest suites, and README. |
 | FDOCS-008 | [#159](https://github.com/pchemguy/SQLiteInfoSchema/issues/159) | T-056 through T-058 have distinct deliverables, ordered dependencies, and explicit verification. |
-| FDOCS-009 | [#162](https://github.com/pchemguy/SQLiteInfoSchema/issues/162) | Pending. |
+| FDOCS-009 | [#162](https://github.com/pchemguy/SQLiteInfoSchema/issues/162) | Whole-package QC passed for the accepted brief, implementation contract and delivery plan. |
