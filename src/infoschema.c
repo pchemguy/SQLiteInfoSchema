@@ -271,18 +271,18 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
+static const InfoschemaDef infoschemaModuleListDef = {
+    0, "CREATE TABLE x(name TEXT)", "PRAGMA module_list"
+};
+
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
 
-static int infoschemaCatalogArgument(int argc, const char *const *argv,
-                                     char **schema, char **error) {
-    const char *arg;
+static int infoschemaParseCatalogName(const char *arg, char **schema) {
     size_t len;
     char *read, *write;
     char quote, close;
     *schema = 0;
-    if (argc == 3) return SQLITE_OK;
-    if (argc != 4) goto invalid;
-    arg = argv[3] + strspn(argv[3], infoschemaWhitespace);
+    arg += strspn(arg, infoschemaWhitespace);
     len = strlen(arg);
     while (len && strchr(infoschemaWhitespace, arg[len - 1])) --len;
     if (!len) return SQLITE_OK;
@@ -315,20 +315,45 @@ static int infoschemaCatalogArgument(int argc, const char *const *argv,
 invalid:
     sqlite3_free(*schema);
     *schema = 0;
-    *error = sqlite3_mprintf("pragma_schema: expected an optional schema name");
+    return SQLITE_ERROR;
+}
+
+static int infoschemaCatalogError(char **error, const char *message) {
+    *error = sqlite3_mprintf("pragma_schema: %s", message);
     return *error ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
 static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
                                     const char *const *argv, sqlite3_vtab **out,
                                     char **error) {
-    char *schema;
+    const InfoschemaDef *def = aux;
+    char *schema = 0;
     int rc;
     *out = 0;
-    rc = infoschemaCatalogArgument(argc, argv, &schema, error);
-    if (rc != SQLITE_OK) return rc;
-    rc = infoschemaConnect(db, aux, argc, argv, out, error);
-    if (rc == SQLITE_OK) {
+    if (argc > 5) {
+        return infoschemaCatalogError(error, "expected a schema name and optional module_list source");
+    }
+    if (argc == 5) {
+        char *source;
+        rc = infoschemaParseCatalogName(argv[4], &source);
+        if (rc == SQLITE_NOMEM) return rc;
+        if (source && sqlite3_stricmp(source, "module_list") == 0) {
+            def = &infoschemaModuleListDef;
+        }
+        sqlite3_free(source);
+        if (def != &infoschemaModuleListDef) {
+            return infoschemaCatalogError(error, "expected module_list as the optional source");
+        }
+    }
+    if (argc >= 4) {
+        rc = infoschemaParseCatalogName(argv[3], &schema);
+        if (rc == SQLITE_ERROR) {
+            return infoschemaCatalogError(error, "expected an optional schema name");
+        }
+        if (rc != SQLITE_OK) return rc;
+    }
+    rc = infoschemaConnect(db, (void *)def, argc, argv, out, error);
+    if (rc == SQLITE_OK && def != &infoschemaModuleListDef) {
         ((InfoschemaVtab *)*out)->catalogSchema = schema;
     } else {
         sqlite3_free(schema);
@@ -361,6 +386,9 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     char *sql;
     int rc;
+    if (tab->def == &infoschemaModuleListDef) {
+        return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
+    }
     (void)idxNum;
     (void)idxStr;
     infoschemaReset(cur);
@@ -444,7 +472,7 @@ static char *infoschemaCreateViewsSql(sqlite3 *db, const char *name,
         const char *query;
     } views[] = {
         {"functions", "SELECT * FROM is__functions ORDER BY builtin, name, narg"},
-        {"modules", "SELECT * FROM is__modules ORDER BY name"},
+        {"modules", "SELECT name FROM _modules ORDER BY name"},
         {"collations", "SELECT * FROM is__collations ORDER BY seq"},
         {"pragmas", "SELECT * FROM is__pragmas ORDER BY name"},
         {"databases", "SELECT * FROM is__databases ORDER BY seq"},
@@ -472,8 +500,10 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     char *views = infoschemaCreateViewsSql(db, name, prefix, mainViewSql);
     char *sql;
     if (!views) return 0;
-    sql = sqlite3_mprintf("CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;%s",
-                          name, views);
+    sql = sqlite3_mprintf(
+        "CREATE VIRTUAL TABLE \"%w\"._catalog USING pragma_schema;"
+        "CREATE VIRTUAL TABLE \"%w\"._modules USING pragma_schema(NULL, 'module_list');%s",
+        name, name, views);
     sqlite3_free(views);
     return sql;
 }

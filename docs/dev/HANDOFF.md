@@ -1,7 +1,7 @@
 # SQLite Info Schema handoff
 
-Campaign `016_3d8d587` prepares a module inventory instance and companion view. The working branch `design-docs/016_3d8d587-module-inventory-instance` starts from `3d8d587c23bc22f7422055518fcc09ace98025f1` on `main`.
+Campaign `016_3d8d587` delivers a named module inventory instance and an unfiltered companion `modules` view under either trust setting. Both include the registered `is__*` names.
 
-- [Feature preparation](FEATURE_PREPARATION.md) records the opening context and verified [GitHub milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/32).
-- The [preparation package](FEATURE-QC-REPORT.md) passed QC. Publish its integration and verify Phase 11 tracking before starting T-047.
-- [Revision 015 report](reviews/015_7c3e7f0-pragma-schema-stored-views/REVISION-REPORT.md) records the verified baseline for stored catalog views under either trust setting.
+- [Campaign archive](features/016_3d8d587-module-inventory-instance/README.md)
+- [Phase verification](features/016_3d8d587-module-inventory-instance/PHASE-REPORT.md) records 131 passing tests per Linux build at both pytest roots.
+- [v0.13.0 notes](../../RELEASE-NOTES.md) describe the release source and checksum.

@@ -34,7 +34,7 @@ def test_module_registry(db):
     compare(db, "is__modules")
 
 
-def test_default_modules_view_inherits_the_shortcut_filter(db):
+def test_default_modules_view_exposes_the_full_registry(db):
     db.execute("SELECT isa()").fetchone()
     # Reading stats can register table-valued PRAGMAs used by other counts.
     db.execute("SELECT * FROM is__stats").fetchall()
@@ -42,9 +42,11 @@ def test_default_modules_view_inherits_the_shortcut_filter(db):
     expected = compare(db, "is__modules")
     assert ("is__main_sqlite_schema",) not in expected
     assert ("is__modules",) not in expected
-    assert db.execute("SELECT * FROM information_schema.modules").fetchall() == expected
-    native_count = db.execute("SELECT count(*) FROM pragma_module_list").fetchone()[0]
-    assert count == len(expected) < native_count
+    native = sorted(db.execute("PRAGMA module_list").fetchall())
+    assert ("is__main_sqlite_schema",) in native
+    assert ("is__modules",) in native
+    assert db.execute("SELECT * FROM information_schema.modules").fetchall() == native
+    assert count == len(expected) < len(native)
 
 
 def test_real_compile_options(db):
