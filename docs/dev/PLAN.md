@@ -158,6 +158,15 @@ The [campaign record](features/007_898313b-inventory-views/README.md) contains t
 
 [Feature evidence](features/021_29df7be-stats-backing/README.md)
 
+## Phase 16. Shortcut retirement
+
+| Milestone | Outcome | Verification |
+| --- | --- | --- |
+| 16.1. Companion-only implementation | Retire the twelve legacy registrations and migrate callers to the companion and named providers. | Verify the full module count, literal prefixes, and the surviving interfaces. |
+| 16.2. Phase review and release | Deliver v0.18.0 and archive the campaign evidence. | Run both Linux startup configurations and validate the source and checksum. |
+
+[Feature evidence](features/022_15a9d26-retire-is-shortcuts/README.md)
+
 ## Integration and review
 
 - Before implementing an eligible phase, read back its GitHub phase label, milestones, and task issues. Every task issue must carry its phase label and belong to its own milestone. An unverified association blocks implementation of the affected phase.

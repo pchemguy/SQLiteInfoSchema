@@ -1,7 +1,5 @@
-SQLite Info Schema v0.17.0 migrates the companion `stats` view to the local `_stats` helper. The view keeps its sixteen measurements, column names, order, and value types.
+SQLite Info Schema v0.18.0 removes all twelve built-in `is__*` reflection shortcuts. Run `SELECT isa();` and query the companion views, for example `SELECT * FROM information_schema.functions;`. The [migration guide](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.18.0/README.md#upgrade-from-legacy-shortcuts) maps every retired name and explains how to migrate persistent views and triggers to same-schema `pragma_schema` instances.
 
-Use `SELECT * FROM information_schema._stats('aux');` to read an attached database's headers, journal mode, and object counts. An omitted argument, SQL NULL, or empty text selects `main`. Inventory counts still describe the calling connection, and the existing `is__stats` shortcut remains available.
+The statistics module count includes every registered module on the calling connection. The `isa()` view prefix is used verbatim, including `is__` and case variants. The companion views and named helpers still work under either `trusted_schema` setting.
 
-The helper reads native PRAGMAs without registering table-valued PRAGMA wrappers. The companion view works with either trusted-schema setting.
-
-The release includes `infoschema.c` and `infoschema.c.sha256`.
+The release includes `infoschema.c` and its SHA-256 checksum. All 164 pytest tests passed on Linux with automatic activation enabled and with it compiled out. Native Windows tests were outside this run.

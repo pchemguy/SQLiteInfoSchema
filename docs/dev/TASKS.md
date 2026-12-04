@@ -272,3 +272,13 @@ Each delivery milestone assigns its exit to a named task below. That task review
 ### Milestone 15.2. Phase review and release
 
 - [x] T-061 — Verify Phase 15 and prepare v0.17.0. [Phase verification](features/021_29df7be-stats-backing/PHASE-REPORT.md)
+
+## Phase 16. Shortcut retirement
+
+### Milestone 16.1. Companion-only implementation
+
+- [x] T-062 — Retire shortcut code and migrate the callers. [Milestone verification](features/022_15a9d26-retire-is-shortcuts/16.1.md)
+
+### Milestone 16.2. Phase review and release
+
+- [x] T-063 — Verify Phase 16 and prepare v0.18.0. [Phase verification](features/022_15a9d26-retire-is-shortcuts/PHASE-REPORT.md)
