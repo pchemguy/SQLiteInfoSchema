@@ -365,16 +365,16 @@ static int infoschemaActivationError(char **error, const char *message) {
 }
 
 
-static int infoschemaIdentifierStart(unsigned char c) {
+static int isAlphaUnderscore(unsigned char c) {
     return c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
 }
 
 
 static int infoschemaIdentifier(const char *text) {
     const unsigned char *p = (const unsigned char *)text;
-    if (!infoschemaIdentifierStart(*p)) return 0;
+    if (!isAlphaUnderscore(*p)) return 0;
     for (++p; *p; ++p) {
-        if (!infoschemaIdentifierStart(*p) && (*p < '0' || *p > '9')) {
+        if (!isAlphaUnderscore(*p) && (*p < '0' || *p > '9')) {
             return 0;
         }
     }
