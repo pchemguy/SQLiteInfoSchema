@@ -7,3 +7,4 @@ The preparation branch is `design-docs/023_b4a2127-current-design-docs`; the int
 | Stage | Decision and evidence |
 | --- | --- |
 | [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/190) | Verified baseline, main target, campaign ownership, and all nine hosted associations. Reused the repository's existing provenance records. |
+| [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/189) | Accepted the requested documentation and patch-release boundary under the maintainer's explicit preapproval. |
