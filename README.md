@@ -48,6 +48,8 @@ SELECT name FROM information_schema.modules WHERE name = 'pragma_schema';
 
 The companion views work with either `trusted_schema` setting. The database list includes the companion and other attachments. It includes `temp` when the connection has opened it. The module list includes every registered module on the calling connection. Preparing SQL that uses a table-valued PRAGMA can add a module to that registry. Compile options split at the first equals sign. A bare option or an empty suffix has value `''`. See the [reference queries](docs/dev/spec/shortcuts.md) for row membership and ordering.
 
+SQLite accepts a view definition over a table-valued PRAGMA with either `trusted_schema` setting. Reading that view can fail with `unsafe use of virtual table` when `trusted_schema` is off, even though the same table-valued PRAGMA works in a top-level query. The [native PRAGMA trust tests](infoschema/tests/test_trusted_schema_pragmas.py) demonstrate this for 16 PRAGMAs using views in an attached in-memory database. The Info Schema views use local `pragma_schema` instances declared `SQLITE_VTAB_INNOCUOUS` so they can be queried with either setting.
+
 ```sql
 SELECT seq, name, file FROM information_schema.databases;
 SELECT name, value FROM information_schema.compile_options WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
