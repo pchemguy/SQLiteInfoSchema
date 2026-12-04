@@ -1,6 +1,6 @@
 # Companion view reference queries
 
-Each statement gives the result of a plain scan of the named companion view on the same connection. The select list defines the visible column names and order. The [specification](../SPEC.md) defines declared types, cursor behavior, and acceptance.
+These independent comparison queries describe plain scans of the named companion views on the same connection. Run them with the same attachments and module registrations as the view query. SQLite can register a table-valued PRAGMA adapter when first prepared, so stabilize those registrations before comparing module rows or statistics. Production providers use native PRAGMA statements. The [specification](../SPEC.md) defines the sources, declarations, and argument rules.
 
 ## main_schema
 
@@ -14,7 +14,8 @@ ORDER BY type, tbl_name, name;
 
 ```sql
 SELECT seq, name, file
-FROM pragma_database_list;
+FROM pragma_database_list
+ORDER BY seq;
 ```
 
 ## tables

@@ -1,31 +1,31 @@
 # Architecture
 
-The companion views in [PROJECT.md](PROJECT.md) read local instances of one read-only SQLite virtual table module. SQLite owns the schema, connection registries, and build information that the module exposes.
+SQLite Info Schema reads the engine's metadata on the calling connection. SQLite owns the catalog, PRAGMA inventories, transactions, and authorization policy. The extension adds a virtual table interface and an optional private schema with views over local instances of that interface.
 
-## Registration on a new connection
+## Build and connection initialization
 
-The custom build includes `infoschema.c` in the amalgamation and enables `SQLITE_ENABLE_INFOSCHEMA`. SQLite's `SQLITE_EXTRA_AUTOEXT` hook invokes the generated `sqlite3ExtraAutoExtInit(db)` dispatcher. Its entry calls `sqlite3InfoschemaInit(db)`, which delegates to `infoschemaInit(db)`. The integration points are in the [build harness](../../sqlite_msbuild.bat), [dispatcher generator](../../tool/patch_sqlite_misc_autoext.tcl), and [extension source](../../src/infoschema.c).
+Both build hooks stage [infoschema.c](../../src/infoschema.c) with `SQLITE_ENABLE_INFOSCHEMA` and use the generated `sqlite3ExtraAutoExtInit(db)` dispatcher. The `SQLITE_EXTRA_AUTOEXT` hook calls the dispatcher during connection initialization. Its Info Schema entry, `sqlite3InfoschemaInit(db)`, delegates to `infoschemaInit(db)`. See [repository layout](layout.md#build-inputs-and-outputs) for MSVC and GCC source selection and outputs.
 
-The initializer registers `pragma_schema` for eponymous catalog queries and named instances, then registers the three DIRECTONLY arities of `isa`. Registration errors propagate through the dispatcher. The guarded startup block calls `infoschemaInitActivate` after registration. The block checks the process environment on each open and is compiled out with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`.
+The initializer registers the `pragma_schema` module, then three `SQLITE_DIRECTONLY` arities of `isa`. Only after registration succeeds does it evaluate automatic activation. The build define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` removes the startup path. A nonempty process variable `OMIT_INFOSCHEMA_AUTOACTIVATE` skips startup activation on the connection being opened. Initialization returns the first failure to the dispatcher.
 
-The module supplies a shared creation and connection callback and leaves `xUpdate` unset. Its constructor declares the selected source's columns and calls `sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS)` before publishing the wrapper. Persistent views and triggers can read eponymous catalog queries or named instances in their own schema under either trust setting. Reads execute on the calling connection and follow its authorizer. See SQLite's [virtual table mechanism](https://sqlite.org/vtab.html).
+## Reflection paths
 
-## Activation ownership
+| Client entry point | Provider | Data source |
+| --- | --- | --- |
+| `pragma_schema([schema_name])` | Eponymous full catalog | The selected schema's `sqlite_schema` |
+| Named full or typed catalog | Schema-aware `pragma_schema` instance | The selected schema's `sqlite_schema` |
+| Named inventory | Fixed-source `pragma_schema` instance | One native connection or build PRAGMA |
+| Named statistics | Schema-aware `pragma_schema` instance | Selected schema's headers, journal mode and catalog, plus SQLite identity and native inventories |
+| Companion view | Local named instance with a fixed source selection | The same providers, with the view's projection and ordering |
 
-Manual SQL and automatic startup call the same activator. Connection client data holds the attachment alias and ownership-marked catalog view definition. The activator reads native `PRAGMA database_list` and checks the stored view SQL. A valid call returns immediately when the owned attachment exists. Otherwise, activation creates the companion at a free alias, builds the named virtual tables, and then builds the views with the supplied prefix. The ownership-marked catalog view selects from local `_catalog`. Detaching removes the companion and a subsequent call can create it at a different alias or with a different prefix.
+The shared constructor declares each provider and marks it `SQLITE_VTAB_INNOCUOUS`. Stored views and triggers can read these providers with `trusted_schema` on or off. Persistent SQL can use a named instance in its own schema. Each companion view resolves its source within the companion schema. Underlying catalog and PRAGMA statements execute with the calling connection's authorizer.
 
-## Query execution and ownership
+Each virtual table retains its SQLite handle, immutable definition and, where applicable, the creation default for its schema argument. Each cursor owns its result statement. Schema-aware cursors select and quote the schema per scan. Native inventories execute their PRAGMA directly. Statistics bind native measurements to a query that derives the selected schema's object counts. Independent cursors have independent statements and positions.
 
-| Lifetime | Data and responsibility |
-| --- | --- |
-| Custom SQLite library | Immutable definitions hold column declarations and backing SQL or native PRAGMA statements. |
-| Virtual table on a connection | The table retains its SQLite handle and definition. A catalog or statistics instance holds its creation default for the hidden schema argument. |
-| Open cursor | Each scan owns its statement and position. A self-join or interleaved statement creates independent scans. |
+## Companion lifecycle
 
-Catalog scans resolve the effective schema per cursor and quote its identifier before reading `sqlite_schema`. The full catalog exposes the source rowid as its first column. Inventory instances read native PRAGMAs on the active connection. The compile options column callback splits the raw option at its first equals sign. Statistics bind header values and live connection-wide inventory counts and use a schema-specific query for the object counts. The module count includes every native registry row.
+Manual activation and startup call the same activator. It validates the alias and prefix, reads native `PRAGMA database_list`, and compares the saved ownership-marked catalog view definition with the attached schema's stored SQL. A valid call returns success if it finds the owned companion. Explicit `DETACH DATABASE` allows a later valid call to create another companion.
 
-The planner binds a usable equality constraint on the hidden schema column where applicable. SQLite handles the remaining predicates and caller ordering. The companion views arrange rows using the order in the [SQL reference](spec/shortcuts.md). Rescans finalize the previous statement before preparing the next one. Prepare and step errors propagate to the caller, and closing a cursor releases its statement.
+For a new companion, activation attaches a private, writable in-memory database, creates its twelve named instances, then creates the twelve views. Connection client data records the alias and the ownership marker only after success. In the amalgamation, URI handling is temporarily enabled for the private memory attach, and only the new attachment's B-tree is finalized when a caller transaction is already open. This preserves the caller's transaction and savepoints. On failure after attach, activation attempts to detach the incomplete database and reports any cleanup failure with the original error.
 
-## Verification
-
-Fresh connections exercise registration and optional automatic activation. Comparisons with native PRAGMAs and catalog queries use the same connection and registration state. Stored views and triggers exercise named instances with both trust settings. Native C probes verify restart, multiple cursors, and error propagation.
+The [component decomposition](DECOMPOSITION.md) assigns statement and memory ownership. The [specification](SPEC.md) defines observable success, failure and ordering behavior.
