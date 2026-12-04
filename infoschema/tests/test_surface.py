@@ -88,9 +88,10 @@ def test_companion_view_and_backing_table_are_read_only(db, name):
     db.executescript("CREATE TABLE keep(v); INSERT INTO keep VALUES(5);")
     schema_sql = "SELECT * FROM information_schema.sqlite_schema"
     original = db.execute(schema_sql).fetchall()
-    helper = "zz__catalog" if name == "main_schema" else "zz__" + name
-    for target in (companion(name), f"information_schema.{helper}"):
-        column = declarations(db, target)[0][0]
+    helper = "~catalog" if name == "main_schema" else "~" + name
+    for table in (name, helper):
+        column = declarations(db, companion(table))[0][0]
+        target = f'information_schema."{table}"'
         for sql in (f"INSERT INTO {target} DEFAULT VALUES", f'UPDATE {target} SET "{column}"="{column}"',
                     f"DELETE FROM {target}"):
             with pytest.raises(sqlite3.DatabaseError):

@@ -12,7 +12,7 @@ def test_connection_functions_and_affinity(db, open_db):
     for handle in (db, peer):
         handle.execute("SELECT isa()")
         compare(handle, "information_schema.functions")
-        assert declarations(handle, "information_schema.zz__functions") == [
+        assert declarations(handle, "information_schema.~functions") == [
             (name, "", 0) for name in ("name", "builtin", "type", "enc", "narg", "flags")
         ]
     assert rows(db, "SELECT narg FROM information_schema.functions WHERE name='local_overload'") == [(1,), (2,)]
@@ -34,11 +34,11 @@ def test_relational_operations(db, sql):
 
 
 @pytest.mark.parametrize("statement", [
-    "SELECT * FROM information_schema.zz__functions(1)",
+    'SELECT * FROM information_schema."~functions"(1)',
     "INSERT INTO information_schema.functions(name) VALUES('changed')",
     "UPDATE information_schema.functions SET name='changed'",
     "DELETE FROM information_schema.functions",
-    "INSERT INTO information_schema.zz__functions DEFAULT VALUES",
+    'INSERT INTO information_schema."~functions" DEFAULT VALUES',
 ])
 def test_rejected_operation_preserves_data_and_schema(db, statement):
     db.execute("SELECT isa()")

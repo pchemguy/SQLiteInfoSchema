@@ -8,7 +8,7 @@ from contracts import NATIVE_INVENTORIES, compare, declarations, native_inventor
 
 def test_database_list(omit_autoactivation, db):
     db.execute("SELECT isa()")
-    assert declarations(db, "information_schema.zz__databases") == [(c, "", 0) for c in ("seq", "name", "file")]
+    assert declarations(db, "information_schema.~databases") == [(c, "", 0) for c in ("seq", "name", "file")]
     assert compare(db, "information_schema.databases") == [(0, "main", ""), (2, "information_schema", "")]
 
 
@@ -63,8 +63,8 @@ def test_collations_and_pragmas(db, open_db):
     peer = open_db()
     peer.execute("SELECT isa()")
     db.create_collation("LOCAL_SORT", lambda a, b: (a > b) - (a < b))
-    assert declarations(db, "information_schema.zz__collations") == [("seq", "", 0), ("name", "", 0)]
-    assert declarations(db, "information_schema.zz__pragmas") == [("name", "", 0)]
+    assert declarations(db, "information_schema.~collations") == [("seq", "", 0), ("name", "", 0)]
+    assert declarations(db, "information_schema.~pragmas") == [("name", "", 0)]
     assert "LOCAL_SORT" in dict(compare(db, "information_schema.collations")).values()
     assert "LOCAL_SORT" not in dict(compare(peer, "information_schema.collations")).values()
     for handle in (db, peer):
@@ -73,7 +73,7 @@ def test_collations_and_pragmas(db, open_db):
 
 def test_module_registry(db):
     db.execute("SELECT isa()")
-    assert declarations(db, "information_schema.zz__modules") == [("name", "TEXT", 0)]
+    assert declarations(db, "information_schema.~modules") == [("name", "TEXT", 0)]
     compare(db, "information_schema.modules")
 
 
@@ -117,7 +117,7 @@ def test_named_native_inventory(omit_autoactivation, db, name, columns):
 
 def test_real_compile_options(db):
     db.execute("SELECT isa()")
-    assert declarations(db, "information_schema.zz__compile_options") == [("name", "", 0), ("value", "", 0)]
+    assert declarations(db, "information_schema.~compile_options") == [("name", "", 0), ("value", "", 0)]
     raw = [r[0] for r in db.execute("PRAGMA compile_options")]
     expected = sorted((text.partition("=")[0], text.partition("=")[2]) for text in raw)
     assert compare(db, "information_schema.compile_options") == expected

@@ -16,8 +16,4 @@ Campaign 026 groups the declarative SQL definitions in the guarded candidate hea
 
 Campaign 027 renames all twelve companion helper tables to use the fixed `zz__` prefix. The corresponding view SQL, direct queries, tests, and documentation use the new names. The [revision result](reviews/027_cf13937-zz-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
 
-## Active revision 028
-
-The [revision plan](reviews/028_bde2cc4-tilde-helper-prefix/REVISION-PLAN.md) changes the fixed helper prefix to `~` and covers identifier quoting, existing callers, and regression tests. The working branch `revision/028_bde2cc4-tilde-helper-prefix` branches from `main` at `bde2cc4aeeced2ecab23cf7c3f4da655f85f3b84` and targets `main`.
-
-The opening checkpoint stops at the plan, pending implementation authorization.
+Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Generated SQL and direct callers quote the helper identifiers. The [revision result](reviews/028_bde2cc4-tilde-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
