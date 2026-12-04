@@ -28,7 +28,8 @@
 | FDOCS-004 | The maintainer approved [FEATURE_DECOMPOSITION.md](FEATURE_DECOMPOSITION.md) at `21370d1` (blob `5ccf25d7898ebed702cbb9f37d3da4b40ba00dc7`). It owns the inline configuration schema and the helper association and scan design. A SQL probe verified alias qualification, both trust settings, plain INSERT replacement, and rollback using a custom companion and a conflicting config table in the target schema. The probe exercised the proposed SQL pattern over the existing full catalog provider. |
 | FDOCS-005 | [Feature specification](FEATURE-SPEC.md) blob `0ec8b1618e6aad8df867c31d131d00ce601db358` passed [contract review](FEATURE-SPEC-REVIEW-REPORT.md) and is accepted under the maintainer’s authorization to proceed through implementation. |
 | FDOCS-006 | [Feature plan](FEATURE-PLAN.md) blob `667d50b36ac361e8bf4e4c8059887ede35c467d3` covers one delivered phase with the companion filter and its review. [Plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready. |
+| FDOCS-007 | Reused [layout.md](layout.md) at blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`. The placement review in [FEATURE-PLAN-REVIEW-REPORT.md](FEATURE-PLAN-REVIEW-REPORT.md) confirms the existing source, test, and documentation paths. |
 
 ## Pending transitions
 
-FDOCS-006 completes in this checkpoint. With its issue closed, continue at FDOCS-007.
+FDOCS-007 completes in this checkpoint. With its issue closed, continue at FDOCS-008.
