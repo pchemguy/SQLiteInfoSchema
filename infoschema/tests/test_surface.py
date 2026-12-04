@@ -88,7 +88,7 @@ def test_companion_view_and_backing_table_are_read_only(db, name):
     db.executescript("CREATE TABLE keep(v); INSERT INTO keep VALUES(5);")
     schema_sql = "SELECT * FROM information_schema.sqlite_schema"
     original = db.execute(schema_sql).fetchall()
-    helper = "_catalog" if name == "main_schema" else "_" + name
+    helper = "zz__catalog" if name == "main_schema" else "zz__" + name
     for target in (companion(name), f"information_schema.{helper}"):
         column = declarations(db, target)[0][0]
         for sql in (f"INSERT INTO {target} DEFAULT VALUES", f'UPDATE {target} SET "{column}"="{column}"',

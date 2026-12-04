@@ -94,11 +94,11 @@ def test_main_views_and_transaction(catalog):
 
 def test_table_scan_positions(catalog):
     catalog.execute("SELECT isa()")
-    sql = "SELECT rowid,name FROM information_schema._tables"
+    sql = "SELECT rowid,name FROM information_schema.zz__tables"
     expected = [(1, "sqliteXdemo"), (2, "widget")]
     assert rows(catalog, sql) == expected
     assert rows(catalog, sql + " WHERE name='widget'") == expected[1:]
-    assert rows(catalog, "SELECT a.name,b.name FROM information_schema._tables a JOIN information_schema._tables b "
+    assert rows(catalog, "SELECT a.name,b.name FROM information_schema.zz__tables a JOIN information_schema.zz__tables b "
                          "ON b.rowid=a.rowid ORDER BY a.rowid") == [(n, n) for _, n in expected]
     first, second = catalog.execute(sql), catalog.execute(sql)
     assert first.fetchone() == second.fetchone() == expected[0]
@@ -230,9 +230,9 @@ def test_named_module_inventory(omit_autoactivation, db, open_db):
     )
 
 
-@pytest.mark.parametrize("source", ["pragma_schema", "information_schema._catalog"])
+@pytest.mark.parametrize("source", ["pragma_schema", "information_schema.zz__catalog"])
 def test_catalog_query_arguments(omit_autoactivation, catalog, source):
-    if source == "information_schema._catalog":
+    if source == "information_schema.zz__catalog":
         assert rows(catalog, "SELECT isa()") == [(0,)]
     catalog.executescript("""
         ATTACH ':memory:' AS " spaced "" name ";

@@ -33,18 +33,18 @@ SELECT name FROM information_schema.modules WHERE name = 'pragma_schema';
 
 | View | Backing table | Columns |
 | --- | --- | --- |
-| `main_schema` | `_catalog` | `rowid, type, name, tbl_name, sql` |
-| `databases` | `_databases` | `seq, name, file` |
-| `tables` | `_tables` | `name, sql` |
-| `views` | `_views` | `name, sql` |
-| `indexes` | `_indexes` | `name, tbl_name, sql` |
-| `triggers` | `_triggers` | `name, sql` |
-| `functions` | `_functions` | `name, builtin, type, enc, narg, flags` |
-| `collations` | `_collations` | `seq, name` |
-| `modules` | `_modules` | `name` |
-| `pragmas` | `_pragmas` | `name` |
-| `compile_options` | `_compile_options` | `name, value` |
-| `stats` | `_stats` | `name, value` |
+| `main_schema` | `zz__catalog` | `rowid, type, name, tbl_name, sql` |
+| `databases` | `zz__databases` | `seq, name, file` |
+| `tables` | `zz__tables` | `name, sql` |
+| `views` | `zz__views` | `name, sql` |
+| `indexes` | `zz__indexes` | `name, tbl_name, sql` |
+| `triggers` | `zz__triggers` | `name, sql` |
+| `functions` | `zz__functions` | `name, builtin, type, enc, narg, flags` |
+| `collations` | `zz__collations` | `seq, name` |
+| `modules` | `zz__modules` | `name` |
+| `pragmas` | `zz__pragmas` | `name` |
+| `compile_options` | `zz__compile_options` | `name, value` |
+| `stats` | `zz__stats` | `name, value` |
 
 The companion views work with either `trusted_schema` setting. The database list includes the companion and other attachments. It includes `temp` when the connection has opened it. The module list includes every registered module on the calling connection. Preparing SQL that uses a table-valued PRAGMA can add a module to that registry. Compile options split at the first equals sign. A bare option or an empty suffix has value `''`. See the [reference queries](docs/dev/spec/shortcuts.md) for row membership and ordering.
 
@@ -60,14 +60,14 @@ SELECT rowid, name, sql FROM information_schema.main_schema;
 
 The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. The typed tables and indexes exclude names beginning with the reserved `sqlite_` prefix.
 
-Query `pragma_schema` directly for a catalog or use the companion's `_catalog`, `_tables`, `_views`, `_indexes`, `_triggers`, and `_stats` helpers for a selected schema. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `pragma_schema` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
+Query `pragma_schema` directly for a catalog or use the companion's `zz__catalog`, `zz__tables`, `zz__views`, `zz__indexes`, `zz__triggers`, and `zz__stats` helpers for a selected schema. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `pragma_schema` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
 
 ```sql
 ATTACH ':memory:' AS aux;
 CREATE TABLE aux.example(id);
 SELECT * FROM pragma_schema('aux');
-SELECT * FROM information_schema._tables('aux');
-SELECT name, value FROM information_schema._stats('aux') WHERE name IN ('journal_mode', 'tables');
+SELECT * FROM information_schema.zz__tables('aux');
+SELECT name, value FROM information_schema.zz__stats('aux') WHERE name IN ('journal_mode', 'tables');
 DETACH aux;
 ```
 
@@ -75,7 +75,7 @@ The statistics rows cover SQLite version and source ID, database header values a
 
 ## Activation and custom names
 
-Call `isa()`, `isa(name)`, or `isa(name, prefix)` from top-level SQL. Supplied arguments must be text. A nonempty alias or prefix must start with an ASCII letter or underscore and may also contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. Omitted or empty arguments use `information_schema` and an empty prefix. A valid call returns zero and leaves an existing companion as it is. To change the alias or prefix, detach the companion and activate it again. The helper names such as `_tables` keep their spelling under a custom alias.
+Call `isa()`, `isa(name)`, or `isa(name, prefix)` from top-level SQL. Supplied arguments must be text. A nonempty alias or prefix must start with an ASCII letter or underscore and may also contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. Omitted or empty arguments use `information_schema` and an empty prefix. A valid call returns zero and leaves an existing companion as it is. To change the alias or prefix, detach the companion and activate it again. The helper names such as `zz__tables` keep their spelling under a custom alias.
 
 ```sql
 DETACH DATABASE information_schema;
