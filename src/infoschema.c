@@ -185,6 +185,38 @@ static const struct {
     {"_stats", "(NULL, 'stats')"},
 };
 
+/* Catalog virtual table callbacks. */
+static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
+                                    const char *const *argv, sqlite3_vtab **out,
+                                    char **error);
+static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan);
+static int infoschemaDisconnect(sqlite3_vtab *tab);
+static int infoschemaOpen(sqlite3_vtab *tab, sqlite3_vtab_cursor **out);
+static int infoschemaClose(sqlite3_vtab_cursor *cursor);
+static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
+                                   const char *idxStr, int argc, sqlite3_value **argv);
+static int infoschemaNext(sqlite3_vtab_cursor *cursor);
+static int infoschemaEof(sqlite3_vtab_cursor *cursor);
+static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
+                                   int col);
+static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid);
+
+static const sqlite3_module infoschemaCatalogModule = {
+    .iVersion = 1,
+    .xCreate = infoschemaCatalogConnect,
+    .xConnect = infoschemaCatalogConnect,
+    .xBestIndex = infoschemaCatalogBestIndex,
+    .xDisconnect = infoschemaDisconnect,
+    .xDestroy = infoschemaDisconnect,
+    .xOpen = infoschemaOpen,
+    .xClose = infoschemaClose,
+    .xFilter = infoschemaCatalogFilter,
+    .xNext = infoschemaNext,
+    .xEof = infoschemaEof,
+    .xColumn = infoschemaCatalogColumn,
+    .xRowid = infoschemaRowid
+};
+
 #endif /* INFOSCHEMA_H */
 /************** End of candidate infoschema.h ******************************************/
 /* #include "infoschema.h" */
@@ -666,23 +698,6 @@ static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context 
     }
     return SQLITE_OK;
 }
-
-
-static const sqlite3_module infoschemaCatalogModule = {
-    .iVersion = 1,
-    .xCreate = infoschemaCatalogConnect,
-    .xConnect = infoschemaCatalogConnect,
-    .xBestIndex = infoschemaCatalogBestIndex,
-    .xDisconnect = infoschemaDisconnect,
-    .xDestroy = infoschemaDisconnect,
-    .xOpen = infoschemaOpen,
-    .xClose = infoschemaClose,
-    .xFilter = infoschemaCatalogFilter,
-    .xNext = infoschemaNext,
-    .xEof = infoschemaEof,
-    .xColumn = infoschemaCatalogColumn,
-    .xRowid = infoschemaRowid
-};
 
 
 static int infoschemaFindAttachments(void *data, int count, char **values, char **columns) {
