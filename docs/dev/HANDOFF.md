@@ -25,3 +25,5 @@ Campaign 030 removes the visibility option and restores fixed filtering for SQLi
 ## Active feature 031
 
 Campaign `031_7f9b494` adds a SQL-controlled system-object filter through the companion's `"~config"` table. Preparation starts from `main` at `7f9b49455d7f2bde0fec7f8f96c2d3988d646ea0` on `design-docs/031_7f9b494-companion-config` and targets `main`. The [preparation record](FEATURE_PREPARATION.md) records the current boundary and verified [GitHub tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/54).
+
+The [feature brief](FEATURE.md) is at its first review checkpoint.
