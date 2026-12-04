@@ -29,7 +29,7 @@ INVENTORY_COLUMNS = {
 
 
 COMPANION_TABLES = (
-    "~catalog", "~modules", "~collations", "~compile_options", "~functions", "~pragmas",
+    "~config", "~catalog", "~modules", "~collations", "~compile_options", "~functions", "~pragmas",
     "~tables", "~views", "~indexes", "~triggers", "~databases", "~stats",
 )
 
@@ -155,7 +155,7 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     assert rows(catalog, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert companion_views(catalog, schema) == expected_views(prefix)
     for name, columns in CATALOG_AND_STATS_COLUMNS.items():
-        reference = REFERENCES[name]
+        reference = REFERENCES[name].replace("information_schema.", f"{schema}.")
         rows(catalog, reference)
         expected = rows(catalog, reference)
         cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
@@ -207,7 +207,7 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
         ddl = rows(catalog, "SELECT sql FROM metadata.sqlite_schema WHERE name=?", (f"app_{name}",))[0][0]
         assert f'FROM "~{name}" ORDER BY' in ddl
 
-        main = rows(catalog, REFERENCES[name])
+        main = rows(catalog, REFERENCES[name].replace("information_schema.", "metadata."))
         assert rows(catalog, f"SELECT * FROM {view}") == main
         assert rows(catalog, f"SELECT * FROM {helper}()") == main
         for argument in (None, "", "main"):
@@ -261,20 +261,58 @@ def test_activation_flags_and_arguments(db):
     assert companion_views(db, "_meta2") == expected_views("_app1_")
 
 
-def test_system_object_filter_survives_reactivation(db):
+def test_system_object_filter_follows_companion_config(db, open_db):
     db.executescript("""
         CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE);
         CREATE TABLE sqliteXdemo(id);
         CREATE INDEX sqliteXcode ON sqliteXdemo(id);
     """)
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
-    for schema, prefix in (("metadata", "app_"), ("information_schema", "")):
-        assert rows(db, "SELECT isa()") == [(0,)]
-        assert rows(db, f"SELECT name FROM {schema}.{prefix}tables") == [("sqliteXdemo",), ("widget",)]
-        assert rows(db, f"SELECT name FROM {schema}.{prefix}indexes") == [("sqliteXcode",)]
-        assert rows(db, f'SELECT name FROM {schema}."~tables"') == [("sqliteXdemo",), ("widget",)]
-        assert rows(db, f'SELECT name FROM {schema}."~indexes"') == [("sqliteXcode",)]
-        db.execute(f"DETACH DATABASE {schema}")
+    db.execute("CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'tables')")
+    peer = open_db()
+    peer.execute("SELECT isa('metadata', 'app_')")
+    config = 'SELECT value, typeof(value) FROM metadata."~config"'
+    set_filter = 'INSERT INTO metadata."~config" VALUES (\'hide_system\', ?)'
+    tables = "SELECT name FROM metadata.app_tables"
+    indexes = "SELECT name FROM metadata.app_indexes"
+    assert rows(db, config) == []
+    assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
+    assert rows(db, indexes) == [("sqliteXcode",)]
+
+    db.execute(set_filter, (0,))
+    assert rows(db, config) == [(0, "integer")]
+    assert rows(db, tables) == [("sqliteXdemo",), ("sqlite_sequence",), ("widget",)]
+    assert rows(db, indexes) == [("sqliteXcode",), ("sqlite_autoindex_widget_1",)]
+    assert rows(db, "SELECT name FROM temp.independent") == [("sqliteXdemo",), ("widget",)]
+    assert rows(peer, config) == []
+    assert rows(db, "SELECT isa()") == [(0,)]
+    assert rows(db, config) == [(0, "integer")]
+
+    for invalid in (None, 2, 0.0, "0", b"0"):
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute(set_filter, (invalid,))
+        assert rows(db, config) == [(0, "integer")]
+
+    db.commit()
+    db.execute("SAVEPOINT visibility")
+    db.execute(set_filter, (1,))
+    assert rows(db, config) == [(1, "integer")]
+    assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
+    assert rows(db, indexes) == [("sqliteXcode",)]
+    db.execute("ROLLBACK TO visibility")
+    db.execute("RELEASE visibility")
+    assert rows(db, config) == [(0, "integer")]
+    assert ("sqlite_sequence",) in rows(db, tables)
+    db.execute('DELETE FROM metadata."~config" WHERE property=\'hide_system\'')
+    assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
+
+    db.execute(set_filter, (0,))
+    db.commit()
+    db.execute("DETACH DATABASE metadata")
+    assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
+    assert rows(db, config) == []
+    assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
+    assert rows(db, indexes) == [("sqliteXcode",)]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -558,7 +596,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
 
 
 @pytest.mark.parametrize("denied", [
-    "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats", "compile_options",
+    "~config", "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats", "compile_options",
 ])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")
@@ -568,7 +606,9 @@ def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     created = []
 
     def authorizer(op, arg1, arg2, database, source):
-        if op in (sqlite3.SQLITE_CREATE_VTABLE, sqlite3.SQLITE_CREATE_VIEW):
+        if op in (sqlite3.SQLITE_CREATE_VTABLE, sqlite3.SQLITE_CREATE_VIEW) or (
+            op == sqlite3.SQLITE_CREATE_TABLE and arg1 == "~config"
+        ):
             if arg1 == denied:
                 return sqlite3.SQLITE_DENY
             created.append(arg1)

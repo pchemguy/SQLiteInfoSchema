@@ -2,6 +2,8 @@
 
 These independent comparison queries describe plain scans of the named companion views on the same connection. Run them with the same attachments and module registrations as the view query. SQLite can register a table-valued PRAGMA adapter when first prepared, so stabilize those registrations before comparing module rows or statistics. Production providers use native PRAGMA statements. The [specification](../SPEC.md) defines the sources, declarations, and argument rules.
 
+For a custom companion alias, substitute that alias for `information_schema` in config-table references. The reference queries use the current setting.
+
 ## main_schema
 
 ```sql
@@ -23,7 +25,9 @@ ORDER BY seq;
 ```sql
 SELECT name, sql
 FROM main.sqlite_schema
-WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
+WHERE type = 'table'
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+       OR name NOT GLOB 'sqlite_*')
 ORDER BY name;
 ```
 
@@ -41,7 +45,9 @@ ORDER BY name;
 ```sql
 SELECT name, tbl_name, sql
 FROM main.sqlite_schema
-WHERE type = 'index' AND name NOT GLOB 'sqlite_*'
+WHERE type = 'index'
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+       OR name NOT GLOB 'sqlite_*')
 ORDER BY tbl_name, name;
 ```
 
@@ -118,9 +124,13 @@ WITH measurements(position, name, value) AS (
         (10, 'modules',             (SELECT count(*) FROM pragma_module_list)),
         (11, 'pragmas',             (SELECT count(*) FROM pragma_pragma_list)),
         (12, 'compile_options',     (SELECT count(*) FROM pragma_compile_options)),
-        (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*')),
+        (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table'
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+                  OR name NOT GLOB 'sqlite_*'))),
         (14, 'views',               (SELECT count(*) FROM main.sqlite_schema WHERE type='view')),
-        (15, 'indexes',             (SELECT count(*) FROM main.sqlite_schema WHERE type='index' AND name NOT GLOB 'sqlite_*')),
+        (15, 'indexes',             (SELECT count(*) FROM main.sqlite_schema WHERE type='index'
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+                  OR name NOT GLOB 'sqlite_*'))),
         (16, 'triggers',            (SELECT count(*) FROM main.sqlite_schema WHERE type='trigger'))
 )
 SELECT name, +value AS value

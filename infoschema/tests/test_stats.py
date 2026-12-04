@@ -94,7 +94,8 @@ def test_measurements_ignore_application_tables_with_matching_names(catalog):
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_companion_stats_count_live_helpers(omit_autoactivation, catalog, trusted):
+@pytest.mark.parametrize("denied", ["~indexes", "~config"])
+def test_companion_stats_count_live_helpers(omit_autoactivation, catalog, trusted, denied):
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
     assert rows(catalog, "SELECT isa('metadata', 'app_')") == [(0,)]
     catalog.executescript("""
@@ -103,26 +104,31 @@ def test_companion_stats_count_live_helpers(omit_autoactivation, catalog, truste
         CREATE TABLE aux.owned(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE);
         CREATE TABLE aux.extra(value);
         CREATE INDEX aux.extra_index ON extra(value);
+        CREATE TABLE aux."~config"(property, value);
+        INSERT INTO aux."~config" VALUES ('hide_system', 0);
         CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'stats');
     """)
     public = "SELECT * FROM metadata.app_stats"
     helper = 'SELECT * FROM metadata."~stats"(?)'
     independent = rows(catalog, "SELECT * FROM temp.independent")
-    for schema, version, table_count, index_count in (("main", 11, 2, 1), ("aux", 22, 3, 2)):
-        measured = rows(catalog, helper, (schema,))
-        assert tuple(key for key, _ in measured) == KEYS
-        actual = dict(measured)
-        assert actual["user_version"] == version
-        for kind in OBJECTS:
-            count, = rows(catalog, f'SELECT count(*) FROM metadata."~{kind}"(?)', (schema,))[0]
-            assert actual[kind] == count
-        assert (actual["tables"], actual["indexes"]) == (table_count, index_count)
-        if schema == "main":
-            assert rows(catalog, public) == measured
+    for hide_system in (1, 0, 1):
+        catalog.execute('INSERT INTO metadata."~config" VALUES (\'hide_system\', ?)', (hide_system,))
+        extra = 1 - hide_system
+        for schema, version, table_count, index_count in (("main", 11, 2, 1), ("aux", 22, 4, 2)):
+            measured = rows(catalog, helper, (schema,))
+            assert tuple(key for key, _ in measured) == KEYS
+            actual = dict(measured)
+            assert actual["user_version"] == version
+            for kind in OBJECTS:
+                count, = rows(catalog, f'SELECT count(*) FROM metadata."~{kind}"(?)', (schema,))[0]
+                assert actual[kind] == count
+            assert (actual["tables"], actual["indexes"]) == (table_count + extra, index_count + extra)
+            if schema == "main":
+                assert rows(catalog, public) == measured
     assert rows(catalog, "SELECT * FROM temp.independent") == independent
 
     def authorizer(action, name, column, database, source):
-        if action == sqlite3.SQLITE_READ and database == "metadata" and name == "~indexes":
+        if action == sqlite3.SQLITE_READ and database == "metadata" and name == denied:
             return sqlite3.SQLITE_DENY
         return sqlite3.SQLITE_OK
 
