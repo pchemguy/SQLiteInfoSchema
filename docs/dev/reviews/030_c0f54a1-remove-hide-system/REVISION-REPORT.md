@@ -12,3 +12,11 @@ Ran `/usr/bin/python3 -m pytest -q -p no:cacheprovider --tb=short` from the repo
 | GCC with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` | 198 passed |
 
 The suite exercises startup with and without the environment opt-out, manual and repeated activation, detachment, and stats reads for `main` and `aux` under both trust settings. These checks did not reproduce the crash. The reported failure remains unconfirmed and the Windows build was unavailable.
+
+## V-002 — Remove the visibility setting
+
+The activation function registers only arities zero, one, and two. Valid calls on a verified owned companion return zero without changing it. The C table and index definitions apply the same literal-underscore `sqlite_*` filter for companion and independent instances. Only the stats helper uses the attachment token. Its schema-aware catalog counts still come from the corresponding helpers through `UNION ALL`.
+
+Updated the README, specification, architecture, decomposition, delivery plan, tasks, reference SQL, and affected tests. The suite checks rejection of a third argument, fixed filtering after repeated activation and detachment, and preservation of names such as `sqliteXdemo` and `sqliteXcode`. Under both trust settings, the stats test checks each helper count for `main` and `aux`, with distinct table and index totals, and verifies authorizer denial and recovery through the index helper.
+
+Verification after the source and test changes returned 198 passed for each GCC startup policy from the repository root.

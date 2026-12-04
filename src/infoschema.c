@@ -52,7 +52,6 @@ typedef struct {
     char *name;
     char *viewSql;
     char token[33];
-    int hideSystem;
     const char *creatingName;
     const char *creatingToken;
 } InfoschemaActivation;
@@ -101,12 +100,12 @@ static const struct {
      PRAGMA_COLUMNS},
     {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='table'%s ORDER BY name"}, 2},
+      "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"}, 2},
     {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='view' ORDER BY name"}, 2},
     {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,tbl_name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='index'%s ORDER BY tbl_name,name"}, 3},
+      "WHERE type='index' AND name NOT GLOB 'sqlite_*' ORDER BY tbl_name,name"}, 3},
     {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
 };
@@ -180,20 +179,19 @@ static const struct {
 static const struct {
     const char *name;
     const char *source;
-    int usesCompanionState;
 } infoschemaInstances[] = {
-    {"~catalog", 0, 0},
-    {"~modules", "module_list", 0},
-    {"~collations", "collation_list", 0},
-    {"~compile_options", "compile_options", 0},
-    {"~functions", "function_list", 0},
-    {"~pragmas", "pragma_list", 0},
-    {"~tables", "tables", 1},
-    {"~views", "views", 0},
-    {"~indexes", "indexes", 1},
-    {"~triggers", "triggers", 0},
-    {"~databases", "database_list", 0},
-    {"~stats", "stats", 1},
+    {"~catalog", 0},
+    {"~modules", "module_list"},
+    {"~collations", "collation_list"},
+    {"~compile_options", "compile_options"},
+    {"~functions", "function_list"},
+    {"~pragmas", "pragma_list"},
+    {"~tables", "tables"},
+    {"~views", "views"},
+    {"~indexes", "indexes"},
+    {"~triggers", "triggers"},
+    {"~databases", "database_list"},
+    {"~stats", "stats"},
 };
 
 /* Catalog virtual table callbacks. */
@@ -474,6 +472,9 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
             }
         }
         sqlite3_free(source);
+        if (token && def != &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
+            return infoschemaCatalogError(error, "unexpected companion token");
+        }
         if (def == &infoschemaCatalogDef) {
             return infoschemaCatalogError(error, "expected tables, views, indexes, triggers, stats, "
                 "module_list, collation_list, compile_options, function_list, pragma_list or database_list");
@@ -612,15 +613,10 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
     InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
-    const InfoschemaActivation *companion = 0;
     char *sql;
     int rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
-    }
-    if (*tab->companionToken) {
-        const InfoschemaActivation *state = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
-        if (state && strcmp(tab->companionToken, state->token) == 0) companion = state;
     }
     (void)idxNum;
     (void)idxStr;
@@ -638,10 +634,13 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     }
 
     if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
+        const InfoschemaActivation *companion = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
+        if (companion && (!*tab->companionToken || strcmp(tab->companionToken, companion->token) != 0)) {
+            companion = 0;
+        }
         return infoschemaStatsFilter(cur, tab, schema, companion);
     }
-    sql = sqlite3_mprintf(tab->def->zSql, schema, schema,
-                          !companion || companion->hideSystem ? " AND name NOT GLOB 'sqlite_*'" : "");
+    sql = sqlite3_mprintf(tab->def->zSql, schema, schema);
     if (!sql) return SQLITE_NOMEM;
     rc = infoschemaScan(cur, tab->db, sql);
     sqlite3_free(sql);
@@ -733,7 +732,9 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                             name, infoschemaInstances[i].name);
         if (infoschemaInstances[i].source) {
             sqlite3_str_appendf(sql, "(NULL, %Q", infoschemaInstances[i].source);
-            if (infoschemaInstances[i].usesCompanionState) sqlite3_str_appendf(sql, ", %Q", token);
+            if (strcmp(infoschemaInstances[i].source, "stats") == 0) {
+                sqlite3_str_appendf(sql, ", %Q", token);
+            }
             sqlite3_str_appendchar(sql, 1, ')');
         }
         sqlite3_str_appendchar(sql, 1, ';');
@@ -778,7 +779,7 @@ static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) 
 
 /* Execute on the calling handle. The caller owns any returned SQLite error string. */
 static int infoschemaInitActivate(sqlite3 *db, const char *name,
-                                  const char *prefix, int hideSystem, char **error) {
+                                  const char *prefix, char **error) {
     InfoschemaActivation *state = sqlite3_get_clientdata(db, infoschemaActivationKey);
     InfoschemaAttachments found;
     int owned = 0, rc;
@@ -811,11 +812,7 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
             goto done;
         }
         rc = sqlite3_exec(db, query, infoschemaFoundView, &owned, error);
-        if (rc != SQLITE_OK) goto done;
-        if (owned) {
-            state->hideSystem = hideSystem;
-            goto done;
-        }
+        if (rc != SQLITE_OK || owned) goto done;
     }
 
     if (found.hasDesired) {
@@ -884,7 +881,6 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     state->name = nextName;
     state->viewSql = viewSql;
     memcpy(state->token, token, sizeof(token));
-    state->hideSystem = hideSystem;
     nextName = viewSql = 0;
 
 done:
@@ -901,8 +897,8 @@ done:
 static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     const char *args[2] = {"", ""};
     char *error = 0;
-    int i, rc, hideSystem = 0;
-    for (i = 0; i < argc && i < 2; ++i) {
+    int i, rc;
+    for (i = 0; i < argc; ++i) {
         if (sqlite3_value_type(argv[i]) != SQLITE_TEXT) {
             sqlite3_result_error(ctx, "isa: arguments must be TEXT", -1);
             return;
@@ -917,20 +913,7 @@ static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value 
             return;
         }
     }
-    if (argc == 3) {
-        sqlite3_int64 value;
-        if (sqlite3_value_type(argv[2]) != SQLITE_INTEGER) {
-            sqlite3_result_error(ctx, "isa: hide_system must be integer 0 or 1", -1);
-            return;
-        }
-        value = sqlite3_value_int64(argv[2]);
-        if (value != 0 && value != 1) {
-            sqlite3_result_error(ctx, "isa: hide_system must be integer 0 or 1", -1);
-            return;
-        }
-        hideSystem = (int)value;
-    }
-    rc = infoschemaInitActivate(sqlite3_context_db_handle(ctx), args[0], args[1], hideSystem, &error);
+    rc = infoschemaInitActivate(sqlite3_context_db_handle(ctx), args[0], args[1], &error);
     if (rc == SQLITE_OK) {
         sqlite3_result_int(ctx, SQLITE_OK);
     } else if (rc == SQLITE_NOMEM) {
@@ -962,7 +945,7 @@ static int infoschemaInit(sqlite3 *db) {
     rc = sqlite3_create_module(db, infoschemaCatalogDef.zName, &infoschemaCatalogModule,
                                (void *)&infoschemaCatalogDef);
     if (rc != SQLITE_OK) return rc;
-    for (argc = 0; argc <= 3; ++argc) {
+    for (argc = 0; argc <= 2; ++argc) {
         rc = sqlite3_create_function_v2(db, "isa", argc, SQLITE_UTF8 | SQLITE_DIRECTONLY,
                                            0, infoschemaActivateSql, 0, 0, 0);
         if (rc != SQLITE_OK) return rc;
@@ -970,7 +953,7 @@ static int infoschemaInit(sqlite3 *db) {
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
     if (!infoschemaOmitAutoactivation()) {
         char *error = 0;
-        rc = infoschemaInitActivate(db, "", "", 0, &error);
+        rc = infoschemaInitActivate(db, "", "", &error);
         sqlite3_free(error);
         return rc;
     }

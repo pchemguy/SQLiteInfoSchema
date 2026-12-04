@@ -58,7 +58,7 @@ SELECT name, sql FROM information_schema.tables WHERE name = 'widget';
 SELECT rowid, name, sql FROM information_schema.main_schema;
 ```
 
-The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. The companion's table and index listings include SQLite system objects by default.
+The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. Table and index listings exclude names matching `GLOB 'sqlite_*'`.
 
 Query `pragma_schema` directly for a catalog or use the companion's `~catalog`, `~tables`, `~views`, `~indexes`, `~triggers`, and `~stats` helpers for a selected schema. Double-quote helper identifiers in SQL. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `pragma_schema` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
 
@@ -71,19 +71,11 @@ SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journ
 DETACH aux;
 ```
 
-The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. The counts come from the corresponding helpers under the same visibility mode. `functions_distinct` counts unique function names. The module count includes all registered modules. Preparing a statistics scan can register SQLite's `pragma_function_list` module before that count is taken. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
+The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count includes all registered modules. Preparing a statistics scan can register SQLite's `pragma_function_list` module before that count is taken. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 
 ## Activation and custom names
 
-Call `isa([name [, prefix [, hide_system]]])` from top-level SQL. The first two arguments are text and default to `information_schema` and an empty prefix. A nonempty alias or prefix must start with an ASCII letter or underscore and may contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. A valid call returns zero. To change the alias or prefix, detach the companion and activate it again. Helper names start with `~` independently of the alias and prefix.
-
-The optional integer `hide_system` defaults to `0`, which includes system tables and indexes. Use `1` to exclude names matching `GLOB 'sqlite_*'`. On an active companion, these calls update visibility without detaching.
-
-```sql
-SELECT isa('', '', 1);
-SELECT * FROM information_schema.tables;
-SELECT isa('', '', 0);
-```
+Call `isa([name [, prefix]])` from top-level SQL. Both arguments are text and default to `information_schema` and an empty prefix. A nonempty alias or prefix must start with an ASCII letter or underscore and may contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. A valid call returns zero. If the companion is already active, the call is a no-op. To change the alias or prefix, detach the companion and activate it again. Helper names start with `~` independently of the alias and prefix.
 
 ```sql
 DETACH DATABASE information_schema;

@@ -70,8 +70,8 @@ def test_main_tables(catalog):
     catalog.execute("SELECT isa()")
     assert declarations(catalog, "information_schema.tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
     listed = compare(catalog, "information_schema.tables")
-    assert [r[0] for r in listed] == ["sqliteXdemo", "sqlite_sequence", "widget"]
-    assert listed[2][1] == "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)"
+    assert [r[0] for r in listed] == ["sqliteXdemo", "widget"]
+    assert listed[1][1] == "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)"
     assert rows(catalog, "SELECT name FROM main.sqlite_schema WHERE name='sqlite_sequence'")
 
 
@@ -95,9 +95,9 @@ def test_main_views_and_transaction(catalog):
 def test_table_scan_positions(catalog):
     catalog.execute("SELECT isa()")
     sql = 'SELECT rowid,name FROM information_schema."~tables"'
-    expected = [(1, "sqliteXdemo"), (2, "sqlite_sequence"), (3, "widget")]
+    expected = [(1, "sqliteXdemo"), (2, "widget")]
     assert rows(catalog, sql) == expected
-    assert rows(catalog, sql + " WHERE name='widget'") == expected[-1:]
+    assert rows(catalog, sql + " WHERE name='widget'") == expected[1:]
     assert rows(catalog, 'SELECT a.name,b.name FROM information_schema."~tables" a '
                          'JOIN information_schema."~tables" b ON b.rowid=a.rowid ORDER BY a.rowid') == [
         (n, n) for _, n in expected
@@ -117,7 +117,6 @@ def test_explicit_and_automatic_indexes(catalog):
     assert compare(catalog, "information_schema.indexes") == [
         ("sqliteXcode", "sqliteXdemo", "CREATE INDEX sqliteXcode ON sqliteXdemo(id)"),
         ("idx_widget_code", "widget", "CREATE INDEX idx_widget_code ON widget(code)"),
-        ("sqlite_autoindex_widget_1", "widget", None),
     ]
     assert rows(catalog, "SELECT name, sql FROM information_schema.main_schema "
                          "WHERE type='index' AND sql IS NULL") == [("sqlite_autoindex_widget_1", None)]
