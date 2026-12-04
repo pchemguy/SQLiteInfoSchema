@@ -24,4 +24,4 @@ Campaign 029 delivers live `hide_system` updates and helper-backed catalog stati
 
 The [revision plan](reviews/030_c0f54a1-remove-hide-system/REVISION-PLAN.md) covers the reported crash, removal of `hide_system`, and restoration of the fixed system-object filter. Branch `revision/030_c0f54a1-remove-hide-system` starts from `main` at `c0f54a1c1e5cfe07f3d6707bb360ee4296cfc129` and targets `main`.
 
-The plan is at its review checkpoint.
+The maintainer approved implementation. V-001 is complete. See the [baseline results](reviews/030_c0f54a1-remove-hide-system/REVISION-REPORT.md).
