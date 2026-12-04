@@ -59,6 +59,11 @@ typedef struct {
     int hasDesired;
 } InfoschemaAttachments;
 
+static const char infoschemaActivationKey[] = "SQLiteInfoSchema.activation";
+static const char infoschemaDefaultName[] = "information_schema";
+static const char infoschemaWhitespace[] = " \t\r\n\f\v";
+static const char infoschemaHexDigits[] = "0123456789abcdef";
+
 static const InfoschemaDef infoschemaCatalogDef = {
     "pragma_schema",
     "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
@@ -315,10 +320,6 @@ static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
 }
 
 
-static const char infoschemaActivationKey[] = "SQLiteInfoSchema.activation";
-static const char infoschemaDefaultName[] = "information_schema";
-
-
 static void infoschemaFreeActivation(void *data) {
     InfoschemaActivation *state = data;
     sqlite3_free(state->name);
@@ -351,9 +352,6 @@ static int infoschemaIdentifier(const char *text) {
     }
     return 1;
 }
-
-
-static const char infoschemaWhitespace[] = " \t\r\n\f\v";
 
 
 static int infoschemaParseCatalogName(const char *arg, char **schema) {
@@ -707,14 +705,13 @@ static int infoschemaFoundView(void *data, int count, char **values, char **colu
 
 
 static char *infoschemaNewViewSql(const char *prefix) {
-    static const char digits[] = "0123456789abcdef";
     unsigned char random[16];
     char token[sizeof(random) * 2 + 1];
     size_t i;
     sqlite3_randomness(sizeof(random), random);
     for (i = 0; i < sizeof(random); ++i) {
-        token[2 * i] = digits[random[i] >> 4];
-        token[2 * i + 1] = digits[random[i] & 15];
+        token[2 * i] = infoschemaHexDigits[random[i] >> 4];
+        token[2 * i + 1] = infoschemaHexDigits[random[i] & 15];
     }
     token[sizeof(token) - 1] = '\0';
     return sqlite3_mprintf(infoschemaMainViewSql, prefix, token);
