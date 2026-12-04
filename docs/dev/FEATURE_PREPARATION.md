@@ -12,3 +12,4 @@ The preparation branch is `design-docs/023_b4a2127-current-design-docs`; the int
 | [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/193) | Checked the real definition and state types, virtual table callbacks, three scan branches, and activation helpers. Reuse the shipped implementation and clarify its ownership and failure paths. |
 | [FDOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/192) | Defined how the current SQL contract and from-scratch plan will be verified without changing product behavior. |
 | [FDOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/194) | Recorded the complete baseline findings, three-phase construction plan, and second review and release checks. |
+| [FDOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/195) | Reuse current main document locations and retain the reference SQL path consumed by pytest. Archive evidence and use revision-pinned links for the old plan and checklist. |
