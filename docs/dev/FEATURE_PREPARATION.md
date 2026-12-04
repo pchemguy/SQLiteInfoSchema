@@ -18,8 +18,8 @@
 
 - Request scope is connection-local visibility changes without detaching the companion, including `0` or omission to show system objects and `1` to hide them, and actual SQL counts from the helpers.
 - The accepted brief preserves independent named provider behavior and the existing companion stats result contract.
-- The maintainer specified that `isa()` has three arguments at most and that the schema is the first argument. The revised proposal uses that argument to select the stats target on an active companion and retains its role as the new attachment alias during creation. `hide_system` is the third argument.
-- The maintainer confirmed that `isa('', '', 0)` and `isa('', '', 1)` change the active filter mode without detaching. The empty first argument leaves the selected stats target in place.
+- The maintainer specified that `isa()` has three arguments at most. The first argument names the companion during creation. On an active companion, the schema and prefix have no effect, and `isa()` applies only `hide_system`. Examples for an active companion use empty schema and prefix strings.
+- The design proposes a separate `isa_stats_schema(schema)` function for the accepted public stats selection requirement, so a filter update never changes the selected target.
 - The design retains both settings in the activation state and composes companion stats over the four local catalog helpers. An omitted companion stats helper argument uses the selected target. An explicit argument retains the existing override rules.
 
 ## Stage evidence
@@ -29,7 +29,7 @@
 | FDOCS-001 | Confirmed the published baseline and preparation ownership, and verified the tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md) and its existing `design-docs/ai-logs` branch. The maintainer removed the copied transcript template in `3c6f7c2`. |
 | FDOCS-002 | [Revised feature brief](FEATURE.md), blob `7e6aa3ee339850387ca678f81ab44ac2ae949a12`, checked against the live toggle, actual helper counts, and public stats schema selection. The maintainer accepted this revision with “ok” in response to its publication. It supersedes the original unapproved proposal at `3be1b5dbd0b4db9a5f04dffc0b76c49498b43df1`. |
 | FDOCS-003 | Reuse the [main architecture](ARCHITECTURE.md), baseline blob `d3f0918ee3fc7fb4a506d05ead64abb78325ba57`. Registration remains in the existing initializer and companion views still use innocuous local providers. SQLite remains the metadata and authorization authority. The additional activation inputs, connection-local settings, and stats-to-helper SQL are changes within the existing activation and provider components. FDOCS-004 owns their decomposition. |
-| FDOCS-004 | [Revised component design](FEATURE_DECOMPOSITION.md), blob `ce5efeb5000708ea12bd6d7d20ba7245ef79dbf8`. Checked the three-argument API, first-argument target selection, visibility-only calls, helper overrides, and SQL count composition against the accepted brief and the maintainer's clarifications. Approval pending. |
+| FDOCS-004 | [Revised component design](FEATURE_DECOMPOSITION.md), blob `e24ef54bd2116add6c725d0ab7da13f598283121`. Checked the three-argument API, visibility-only active calls with blank schema examples, separate stats selection, helper overrides, and SQL count composition against the accepted brief and the maintainer's clarification. Approval pending. |
 
 ## Pending transitions
 
