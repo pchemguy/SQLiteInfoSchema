@@ -4,7 +4,7 @@ Campaign `025_d405553` starts at `d405553ca677effc9f1a40939093f8eea8bb1cef`. The
 
 ## A-001. Add the complete native baseline matrix
 
-Pending acceptance of the corrected expectations in [R-001](REVIEW-REPORT.md#r-001-the-trust-setting-applies-when-reading-these-views).
+Use the observed expectations accepted by the maintainer in [R-001](REVIEW-REPORT.md#r-001-the-trust-setting-applies-when-reading-these-views).
 
 Add `infoschema/tests/test_trusted_schema_pragmas.py`. Use the fixture that disables automatic activation and verifies the custom SQLite library. Open a blank in-memory main for each case and attach a distinct in-memory database named `"information-schema"`. Check both `PRAGMA trusted_schema` assignments and their readback. Retain the requested no-argument queries for the complete list.
 
@@ -21,4 +21,4 @@ For every name, run the native PRAGMA and its top-level table-valued query with 
 
 After A-001, link the module from the project documentation. Explain why creating a view over a table-valued PRAGMA cannot establish that the view is usable with trusted schema disabled. Relate the demonstration to the extension's innocuous providers without changing product behavior.
 
-Run the dedicated module and the regression suite against the project's custom SQLite runtime. Record the runtime source ID and the checks that ran. Keep the campaign open until the test expectations are resolved.
+Run the dedicated module and the regression suite against the project's custom SQLite runtime. Record the runtime source ID and the checks that ran. Verify both the new module and retained product coverage before integration.
