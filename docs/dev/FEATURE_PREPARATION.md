@@ -31,7 +31,8 @@
 | FDOCS-004 | The maintainer accepted the [component design](FEATURE_DECOMPOSITION.md) presented at `bad86fa0a7acb2cfbebb81934a05388afaf42cd1`, with the explicit rule that all schema-aware public views use `main`. Blob `d85e3f3f27bd6ff9658c85287f9c8bd44559efcd` incorporates and checks that clarification alongside live visibility, helper overrides, and SQL count composition. |
 | FDOCS-005 | [Feature specification](FEATURE-SPEC.md), blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d`, presented at `dcead6f80302190aaf833ceab0309643cf74f121`. The [review report](FEATURE-SPEC-REVIEW-REPORT.md) records Ready. The maintainer explicitly accepted this proposal. |
 | FDOCS-006 | [Feature delivery strategy](FEATURE-PLAN.md), blob `b5ae1918cd74e93020e83f19df4c7dbdf8c6b6d7`, and its [review report](FEATURE-PLAN-REVIEW-REPORT.md), approved after publication at `5d1aabf5ff5b70b2ad34db5030ec3e1a7476a9f5`. |
+| FDOCS-007 | Reused [layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`. Existing source, tests, and reference SQL locations cover the change. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready. |
 
 ## Pending transitions
 
-The [FDOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/202) approval checkpoint `ed91c5a3ebef4e70b80cd23c225445b300780913` is published and its closure is verified. Publish the strategy approval and close [FDOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/203) before assessing layout.
+The [FDOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/203) approval checkpoint `467597ce965c525389a787caf3ad78b75846d539` is published and its closure is verified. Publish and close the layout assessment before deriving implementation tasks.

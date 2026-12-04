@@ -12,4 +12,8 @@ Ready for strategy review. The [feature plan](FEATURE-PLAN.md), blob `b5ae1918cd
 | Capability and protection | The delivery milestone covers live visibility, all schema-aware public views on `main`, explicit helper schema overrides, count parity, and retention of independent named providers. It includes error recovery, connection isolation, and both trust settings. |
 | Release and verification | The phase review follows the completed delivery milestone and covers custom-build integration, native checks, and existing shell and Python consumers. The main release path owns source and checksum publication. Platform checks use available toolchains and preserve documented evidence limits. |
 
-Checked the phase structure, dependency, executable exit criteria, and referenced artifact links. No strategy blockers were found. Runtime verification and the dependent layout assessment are outside this review checkpoint.
+Checked the phase structure, dependency, observable exits, and referenced artifact links. No strategy blockers were found.
+
+## Revision 1 — Layout assessment
+
+The existing [layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`, places initialization, activation state, and provider callbacks in the existing extension source. Activation, catalog, statistics, and surface tests already have separate owners, and the README and reference queries own user and verification SQL. Neither phase milestone requires a new file category or build input. The combined plan and layout are Ready for task derivation.
