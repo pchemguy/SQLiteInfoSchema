@@ -11,7 +11,7 @@
 
 - Interactive single-pass preparation covers live `hide_system` and companion catalog stats.
 - Tracking is enabled under [repository guidance](../../AGENTS.md). Verified [milestone 51](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) and the nine qualified issues [#198–#206](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) against their task markers and milestone associations before repository writes.
-- FDOCS-001 publishes context and checkoff before closing its issue. FDOCS-002 presents the first feature brief and pauses for approval.
+- FDOCS-001 is published and its issue closure is verified. FDOCS-002 presents the [first feature brief](FEATURE.md) and pauses for approval.
 
 ## Decisions and applicability
 
@@ -23,8 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Confirmed the published baseline and preparation ownership, and verified the tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md) and its existing `design-docs/ai-logs` branch. The maintainer removed the copied transcript template in `3c6f7c2`. |
-| FDOCS-002 | First brief pending. |
+| FDOCS-002 | [First feature brief](FEATURE.md), blob `58486a7a66d61ee307545dea6ab7256446fd0650`, checked against the requested live toggle, default visibility, actual helper counts, and retained provider behavior. First approval pending. |
 
 ## Pending transitions
 
-Publish this context checkpoint, then close and verify [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/198). Publish the brief for review before any dependent design work.
+Context commit `828553891b4e7cdc54369b9dfd051d8a479ac7f7` is published and [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/198) is closed as completed. [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/199) remains open pending first brief approval. Dependent design starts after that checkpoint.

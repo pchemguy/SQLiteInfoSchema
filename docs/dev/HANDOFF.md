@@ -22,4 +22,4 @@ Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Gener
 
 Feature `029_68a8f23` covers live `hide_system` updates and helper-backed catalog statistics. The preparation branch `design-docs/029_68a8f23-live-hide-system` starts from `main` at `68a8f23fa88447d11a53b732eed3cf94dabc340b` and targets `main`.
 
-The [preparation record](FEATURE_PREPARATION.md) and [documentation tasks](FEATURE_DOCS_TASKS.md) own the current checkpoint. The interactive pass stops for the first feature brief approval.
+The [first feature brief](FEATURE.md) is ready for approval. The [preparation record](FEATURE_PREPARATION.md) and [documentation tasks](FEATURE_DOCS_TASKS.md) own the current checkpoint and evidence.
