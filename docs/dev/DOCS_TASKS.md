@@ -1,5 +1,7 @@
 # Main documentation tasks
 
+This closed checklist records the original main documentation preparation. See the [current package review](DOCS-QC-REPORT.md).
+
 Preparation tasks and completion checkboxes only. Control, decisions and evidence belong in `DOCS_PREPARATION.md`; product implementation tasks belong in `TASKS.md`.
 
 - [x] DOCS-001 — Initialize the repository for SDD Manager.
