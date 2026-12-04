@@ -18,7 +18,8 @@
 
 - Request scope is connection-local visibility changes without detaching the companion, including `0` or omission to show system objects and `1` to hide them, and actual SQL counts from the helpers.
 - The accepted brief preserves independent named provider behavior and the existing companion stats result contract.
-- The component proposal uses a fourth `isa()` argument for the target schema. It keeps both settings in the existing activation state and composes the companion stats query over the four local catalog helpers. An omitted stats schema in the companion helper uses the selected target, while an explicit argument retains the existing override rules.
+- The maintainer specified that `isa()` has three arguments at most and that the schema is the first argument. The revised proposal uses that argument to select the stats target on an active companion and retains its role as the new attachment alias during creation. `hide_system` is the third argument.
+- The design retains both settings in the activation state and composes companion stats over the four local catalog helpers. An omitted companion stats helper argument uses the selected target. An explicit argument retains the existing override rules.
 
 ## Stage evidence
 
@@ -27,7 +28,7 @@
 | FDOCS-001 | Confirmed the published baseline and preparation ownership, and verified the tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md) and its existing `design-docs/ai-logs` branch. The maintainer removed the copied transcript template in `3c6f7c2`. |
 | FDOCS-002 | [Revised feature brief](FEATURE.md), blob `7e6aa3ee339850387ca678f81ab44ac2ae949a12`, checked against the live toggle, actual helper counts, and public stats schema selection. The maintainer accepted this revision with “ok” in response to its publication. It supersedes the original unapproved proposal at `3be1b5dbd0b4db9a5f04dffc0b76c49498b43df1`. |
 | FDOCS-003 | Reuse the [main architecture](ARCHITECTURE.md), baseline blob `d3f0918ee3fc7fb4a506d05ead64abb78325ba57`. Registration remains in the existing initializer and companion views still use innocuous local providers. SQLite remains the metadata and authorization authority. The additional activation inputs, connection-local settings, and stats-to-helper SQL are changes within the existing activation and provider components. FDOCS-004 owns their decomposition. |
-| FDOCS-004 | [Component design proposal](FEATURE_DECOMPOSITION.md), blob `8926d23312b05261aad6445b484d6411ce7fbaf4`. Checked the fourth argument, attachment affiliation, omitted versus explicit helper arguments, SQL count composition, independent providers, and verification seams against the accepted brief. Approval pending. |
+| FDOCS-004 | [Revised component design](FEATURE_DECOMPOSITION.md), blob `c06c39eb3811a91e2fe3fbc6379ea5240e048770`. Checked the three-argument API, first-argument selection on an active companion, helper overrides, and SQL count composition against the accepted brief and the maintainer's clarification. Approval pending. |
 
 ## Pending transitions
 

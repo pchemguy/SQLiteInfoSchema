@@ -4,15 +4,20 @@ The [feature brief](FEATURE.md) adds two connection-local settings to the existi
 
 ## SQL entry point
 
-Extend the direct-only activation function to `isa([name [, prefix [, hide_system [, stats_schema]]]])`. The two existing text arguments keep their validation and meaning. The optional third argument accepts integer `0` or `1`. Omission means `0`. The optional fourth argument is the text name of a schema available on the connection. An empty fourth argument selects `main`.
+Extend the direct-only activation function to `isa([schema [, prefix [, hide_system]]])`. The third argument accepts integer `0` or `1`. Omission means `0`.
+
+When creating a companion, the first argument names the new attachment and follows the existing alias validation. The second argument sets the public view prefix. The new companion starts with `main` as its stats target.
+
+On an active companion, a nonempty first argument selects the attached schema used by public `stats`. Resolve the target from SQLite's attached schema list, including `main` and an open `temp` schema. An empty or omitted first argument keeps the current target. The companion alias and view prefix stay as created. If the schema is unavailable, the call reports an error and preserves the previous settings.
 
 ```sql
-SELECT isa('', '', 1, 'aux');
+-- With information_schema active and aux already attached.
+SELECT isa('aux', '', 1);
 SELECT * FROM information_schema.stats;
-SELECT isa('', '', 0, 'main');
+SELECT isa('main', '', 0);
 ```
 
-On an active companion, a successful call updates the visibility flag and any supplied stats target. The attachment alias and public view prefix remain as created. An omitted stats target preserves the current target on an active companion and selects `main` when creating a companion. Startup creates the companion with system objects visible and `main` selected. Validate the complete request before applying either setting. An unavailable explicit target causes an error and preserves the previous settings.
+Startup creates the companion with system objects visible and `main` selected. On an active companion, a successful call updates visibility and applies any supplied target. Validate the complete request before changing either setting.
 
 ## State and scan ownership
 
