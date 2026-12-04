@@ -1,11 +1,8 @@
 # SQLite Info Schema handoff
 
-The active design package describes the built-in module, metadata providers, and companion lifecycle. PLAN and TASKS give the corresponding construction order. Campaign 023 carries the documentation through the v0.18.1 release.
+Campaign 025 is open on `revision/025_d405553-trusted-schema-pragma-tests` from `d405553ca677effc9f1a40939093f8eea8bb1cef` with `main` as its integration target.
 
-- [Architecture](ARCHITECTURE.md)
-- [Specification](SPEC.md)
-- [Delivery plan](PLAN.md) and [implementation tasks](TASKS.md)
-- [Current package review](DOCS-QC-REPORT.md)
-- [Campaign archive](features/023_b4a2127-current-design-docs/README.md)
+The isolated probe found that SQLite accepts the view definitions under both trust settings and rejects their use when trusted schema is disabled. The dedicated test module and user-facing documentation are pending a decision on the expected outcome.
 
-The plan and checklist were subsequently corrected to use the SDD Manager delivery and review structure. See the [conformance record](reviews/024_cbb415e-plan-task-conformance/REVISION-REPORT.md).
+- [Review report](reviews/025_d405553-trusted-schema-pragma-tests/REVIEW-REPORT.md)
+- [Revision plan](reviews/025_d405553-trusted-schema-pragma-tests/REVISION-PLAN.md)
