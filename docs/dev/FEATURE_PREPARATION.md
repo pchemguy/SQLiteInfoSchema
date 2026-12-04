@@ -30,7 +30,7 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | FDOCS-004 | The decomposition locates obsolete registrations and surviving callbacks. |
 | FDOCS-005 | The contract covers migration, full registry counts, and literal prefixes. |
 | FDOCS-006 | Phase 16 defines a delivery milestone and final review and release milestone. |
-| FDOCS-007 | Pending. |
+| FDOCS-007 | Reuse the C, test, tool and documentation locations from the main layout. |
 | FDOCS-008 | Pending. |
 | FDOCS-009 | Pending. |
 
