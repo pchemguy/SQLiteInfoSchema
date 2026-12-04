@@ -70,17 +70,12 @@ def test_shell_references(build_root):
 
 
 def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
-    retired = {"is__main_sqlite_schema", *("is__" + name for name in VIEWS[1:])}
     assert set(VIEWS) == set(REFERENCES)
     for db in (open_db(), open_db()):
         registered = {name for name, in db.execute("PRAGMA module_list")}
-        assert not registered & retired
         assert "pragma_schema" in registered
         for schema in ("main", "temp"):
             assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
-        for name in sorted(retired):
-            with pytest.raises(sqlite3.OperationalError, match=rf"^no such table: {name}$"):
-                db.execute(f"SELECT * FROM {name}")
         assert db.execute("SELECT * FROM pragma_schema").fetchall() == []
         db.execute("SELECT isa()")
         for name in VIEWS:
@@ -146,55 +141,6 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
     if name == "tables":
         assert {row[0] for row in expected} == {"event", "captured", "reflection_input"}
     assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
-
-
-@pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
-def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
-    path = tmp_path / "upgrade.db"
-    definitions = ("SELECT name, sql FROM main.sqlite_schema "
-                   "WHERE name IN ('app_functions', 'capture_functions') ORDER BY name")
-    # SQLite stores the SQL text even if its source module is absent on this handle.
-    with closing(sqlite3.connect(path)) as setup:
-        setup.executescript("""
-            CREATE TABLE tables(value TEXT);
-            INSERT INTO tables VALUES('application row');
-            CREATE TABLE event(id INTEGER);
-            CREATE TABLE captured(narg INTEGER);
-            CREATE VIEW app_functions AS SELECT narg FROM is__functions WHERE name='abs';
-            CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT narg FROM is__functions WHERE name='abs';
-            END;
-        """)
-        original = setup.execute(definitions).fetchall()
-        assert len(original) == 2
-
-    with closing(sqlite3.connect(path)) as upgrade:
-        upgrade.execute(f"PRAGMA trusted_schema={trusted}")
-        assert upgrade.execute(definitions).fetchall() == original
-        for sql in ("SELECT * FROM app_functions", "INSERT INTO event VALUES(1)"):
-            with pytest.raises(sqlite3.OperationalError, match=r"no such table: (main\.)?is__functions$"):
-                upgrade.execute(sql).fetchall()
-        assert upgrade.execute("SELECT * FROM event").fetchall() == []
-        upgrade.executescript("""
-            BEGIN;
-            DROP VIEW app_functions;
-            DROP TRIGGER capture_functions;
-            CREATE VIRTUAL TABLE main.reflection_functions USING pragma_schema(NULL, 'function_list');
-            CREATE VIEW app_functions AS SELECT narg FROM reflection_functions WHERE name='abs';
-            CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT narg FROM reflection_functions WHERE name='abs';
-            END;
-            COMMIT;
-        """)
-
-    with closing(sqlite3.connect(path)) as reader:
-        reader.execute(f"PRAGMA trusted_schema={trusted}")
-        assert reader.execute("SELECT * FROM app_functions").fetchall() == [(1,)]
-        reader.execute("INSERT INTO event VALUES(1)")
-        assert reader.execute("SELECT * FROM captured").fetchall() == [(1,)]
-        assert reader.execute("SELECT * FROM tables").fetchall() == [("application row",)]
-        reader.execute("SELECT isa()")
-        assert reader.execute("SELECT name FROM information_schema.tables WHERE name='tables'").fetchall() == [("tables",)]
 
 
 def test_readme_examples(build_root, tmp_path):

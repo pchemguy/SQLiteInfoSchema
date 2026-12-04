@@ -91,15 +91,15 @@ int main(void) {
     assert(infoschemaOpen(0, &cur) == SQLITE_NOMEM && cur == 0);
     deny_alloc = 0;
     probe.xCreate = probe.xConnect = observe_connect;
-    assert(sqlite3_create_module(db, "is__application_probe", &probe, (void *)&infoschemaCatalogDef) == SQLITE_OK);
+    assert(sqlite3_create_module(db, "application_probe", &probe, (void *)&infoschemaCatalogDef) == SQLITE_OK);
     configurations = 0;
     deny_config = 1;
     assert(sqlite3_exec(db, "CREATE VIRTUAL TABLE temp.probe_funcs "
-                        "USING is__application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_AUTH);
+                        "USING application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_AUTH);
     assert(configurations == 1);
     deny_config = 0;
     assert(sqlite3_exec(db, "CREATE VIRTUAL TABLE temp.probe_funcs "
-                        "USING is__application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_OK);
+                        "USING application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_OK);
     deny_prepare = 1;
     caller_error(db, SQLITE_AUTH);
     deny_prepare = 0;
@@ -127,7 +127,7 @@ int main(void) {
         while ((rc = sqlite3_step(modules)) == SQLITE_ROW) {
             ++count;
             saw_application_module |= strcmp((const char *)sqlite3_column_text(modules, 0),
-                                             "is__application_probe") == 0;
+                                             "application_probe") == 0;
         }
         assert(rc == SQLITE_DONE && saw_application_module);
         assert(sqlite3_column_int(healthy, 0) == count);

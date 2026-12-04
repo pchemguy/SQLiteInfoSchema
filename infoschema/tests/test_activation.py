@@ -224,15 +224,13 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
     assert rows(catalog, "SELECT name FROM metadata.aux_tables WHERE name='staged'") == []
 
 
-@pytest.mark.parametrize(("requested", "effective"),
-                         [("is__", "is__"), ("IS__", "IS__"), ("is__audit_", "is__audit_")])
-def test_view_prefix_preserves_readable_sources(db, requested, effective):
+@pytest.mark.parametrize("prefix", ["app__", "APP__", "app__audit_"])
+def test_view_prefix_preserves_readable_sources(db, prefix):
     db.execute("PRAGMA trusted_schema=OFF")
-    assert rows(db, "SELECT isa('metadata', ?)", (requested,)) == [(0,)]
-    assert companion_views(db, "metadata") == expected_views(effective)
+    assert rows(db, "SELECT isa('metadata', ?)", (prefix,)) == [(0,)]
+    assert companion_views(db, "metadata") == expected_views(prefix)
     db.execute("CREATE TABLE metadata.keep(value)")
-    assert rows(db, "SELECT isa('', ?)", (effective,)) == [(0,)]
-    assert rows(db, "SELECT isa('', ?)", (requested,)) == [(0,)]
+    assert rows(db, "SELECT isa('', ?)", (prefix,)) == [(0,)]
     assert rows(db, "SELECT name FROM metadata.sqlite_schema WHERE name='keep'") == [("keep",)]
     db.execute("DETACH metadata")
     assert rows(db, "SELECT isa()") == [(0,)]
