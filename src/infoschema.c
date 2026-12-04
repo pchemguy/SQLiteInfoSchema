@@ -84,10 +84,10 @@ static const struct {
     [INFOSCHEMA_STATS] = {
         {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
          "WITH catalog(tables,views,indexes,triggers) AS ("
-         " SELECT count(CASE WHEN type='table' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
-         "        count(CASE WHEN type='view' THEN 1 END),"
-         "        count(CASE WHEN type='index' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
-         "        count(CASE WHEN type='trigger' THEN 1 END)"
+         " SELECT count(iif(type='table' AND name NOT GLOB 'sqlite_*', 1)),"
+         "        count(iif(type='view', 1)),"
+         "        count(iif(type='index' AND name NOT GLOB 'sqlite_*', 1)),"
+         "        count(iif(type='trigger', 1))"
          " FROM \"%w\".sqlite_schema"
          "), measurements(position,name,value) AS (VALUES"
          " (1,'sqlite_version',sqlite_version()),"
