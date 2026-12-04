@@ -6,7 +6,7 @@ The extension source is compiled into SQLite. The repository holds its source, b
 
 | Path | Responsibility |
 | --- | --- |
-| [src/infoschema.c](../../src/infoschema.c) | Dispatcher entry, SQL registration, module definitions and cursors, and the companion activation lifecycle. The [decomposition](DECOMPOSITION.md) assigns responsibility within the file. |
+| [src/infoschema.c](../../src/infoschema.c) | Dispatcher entry, SQL registration, module definitions and cursors, and the companion activation lifecycle. A guarded candidate header contains the SQLite dependency and the declarative SQL definitions. All routines remain in the implementation section of the same source file. The [decomposition](DECOMPOSITION.md) assigns responsibility within the file. |
 
 ## Build inputs and outputs
 
