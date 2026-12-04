@@ -12,7 +12,7 @@
 
 - Interactive single-pass preparation covers live `hide_system` and helper-backed stats counts.
 - Tracking is enabled under [repository guidance](../../AGENTS.md). Verified [milestone 51](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) and the nine qualified issues [#198–#206](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) against their task markers and milestone associations before repository writes.
-- FDOCS-001 through FDOCS-003 are published and their issue closures are verified. The maintainer accepted the [component design](FEATURE_DECOMPOSITION.md) with the clarification that every schema-aware public companion view uses `main`.
+- FDOCS-001 through FDOCS-004 are published and their issue closures are verified. The maintainer accepted the [component design](FEATURE_DECOMPOSITION.md) with the clarification that every schema-aware public companion view uses `main`. FDOCS-005 presents the [feature specification](FEATURE-SPEC.md) for approval.
 
 ## Decisions and applicability
 
@@ -29,7 +29,8 @@
 | FDOCS-002 | The maintainer accepted brief blob `7e6aa3ee339850387ca678f81ab44ac2ae949a12`. The current [feature brief](FEATURE.md), blob `2ab76b0af75c9009f4e08395e84bbdc515cb4697`, incorporates the later confirmation that schema-aware public views use `main`. |
 | FDOCS-003 | Reuse the [main architecture](ARCHITECTURE.md), baseline blob `d3f0918ee3fc7fb4a506d05ead64abb78325ba57`. Registration remains in the existing initializer and companion views still use innocuous local providers. SQLite remains the metadata and authorization authority. The additional activation inputs, connection-local settings, and stats-to-helper SQL are changes within the existing activation and provider components. FDOCS-004 owns their decomposition. |
 | FDOCS-004 | The maintainer accepted the [component design](FEATURE_DECOMPOSITION.md) presented at `bad86fa0a7acb2cfbebb81934a05388afaf42cd1`, with the explicit rule that all schema-aware public views use `main`. Blob `d85e3f3f27bd6ff9658c85287f9c8bd44559efcd` incorporates and checks that clarification alongside live visibility, helper overrides, and SQL count composition. |
+| FDOCS-005 | [Feature specification](FEATURE-SPEC.md), blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d`, and its [review report](FEATURE-SPEC-REVIEW-REPORT.md). Document QC is Ready. First specification approval is pending. |
 
 ## Pending transitions
 
-The [FDOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/200) assessment checkpoint `89306f0986695e2a6263c9810209e7d97d3bb56b` is published and its closure is verified. Publish the FDOCS-004 approval and close [its design issue](https://github.com/pchemguy/SQLiteInfoSchema/issues/201) before FDOCS-005 specification work.
+The [FDOCS-004](https://github.com/pchemguy/SQLiteInfoSchema/issues/201) approval checkpoint `c40f604f9c1991db4795158dca7187026f09454c` is published and its closure is verified. [FDOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/202) remains open pending specification approval before delivery planning.
