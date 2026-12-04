@@ -1,5 +1,6 @@
 # SQLite Info Schema handoff
 
-Campaign 023 is open for a preapproved documentation-only revision.
+The detailed revision plan is approved. Apply it, check the revised package, and publish the patch release.
 
-[Preparation record](FEATURE_PREPARATION.md)
+- [Campaign brief](FEATURE.md)
+- [Preparation record](FEATURE_PREPARATION.md)

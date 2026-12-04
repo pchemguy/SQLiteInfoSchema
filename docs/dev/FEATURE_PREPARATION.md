@@ -13,3 +13,4 @@ The preparation branch is `design-docs/023_b4a2127-current-design-docs`; the int
 | [FDOCS-005](https://github.com/pchemguy/SQLiteInfoSchema/issues/192) | Defined how the current SQL contract and from-scratch plan will be verified without changing product behavior. |
 | [FDOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/194) | Recorded the complete baseline findings, three-phase construction plan, and second review and release checks. |
 | [FDOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/195) | Reuse current main document locations and retain the reference SQL path consumed by pytest. Archive evidence and use revision-pinned links for the old plan and checklist. |
+| [FDOCS-008](https://github.com/pchemguy/SQLiteInfoSchema/issues/197) | The revision plan owns the documentation work. No new executable product tasks or product phase are created. The requested second review, integration and patch release remain in scope. |
