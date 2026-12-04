@@ -221,7 +221,8 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1, INFOSCHEMA_NO_SCHEMA_COLUMN = -1 };
+enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1 };
+#define PRAGMA_COLUMNS -1
 
 static const struct {
     InfoschemaDef def;
@@ -229,7 +230,7 @@ static const struct {
 } infoschemaNamedDefs[] = {
     [INFOSCHEMA_COMPILE_OPTIONS] = {
         {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
-        INFOSCHEMA_NO_SCHEMA_COLUMN},
+        PRAGMA_COLUMNS},
     [INFOSCHEMA_STATS] = {
         {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
          "WITH catalog(tables,views,indexes,triggers) AS ("
@@ -258,15 +259,15 @@ static const struct {
          ") SELECT name,+value AS value,?1 FROM measurements ORDER BY position"},
         2},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
-     INFOSCHEMA_NO_SCHEMA_COLUMN},
+     PRAGMA_COLUMNS},
     {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
-     INFOSCHEMA_NO_SCHEMA_COLUMN},
+     PRAGMA_COLUMNS},
     {{"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
-     INFOSCHEMA_NO_SCHEMA_COLUMN},
+     PRAGMA_COLUMNS},
     {{"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
-     INFOSCHEMA_NO_SCHEMA_COLUMN},
+     PRAGMA_COLUMNS},
     {{"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
-     INFOSCHEMA_NO_SCHEMA_COLUMN},
+     PRAGMA_COLUMNS},
     {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
       "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"}, 2},
@@ -370,7 +371,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
     if (rc == SQLITE_OK) {
         InfoschemaVtab *tab = (InfoschemaVtab *)*out;
         tab->schemaColumn = schemaColumn;
-        if (schemaColumn != INFOSCHEMA_NO_SCHEMA_COLUMN) {
+        if (schemaColumn != PRAGMA_COLUMNS) {
             tab->catalogSchema = schema;
             schema = 0;
         }
@@ -383,7 +384,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
 static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
     int schemaColumn = ((InfoschemaVtab *)tab)->schemaColumn;
     int i, hasSchemaArgument = 0;
-    if (schemaColumn == INFOSCHEMA_NO_SCHEMA_COLUMN) {
+    if (schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaBestIndex(tab, plan);
     }
     for (i = 0; i < plan->nConstraint; ++i) {
@@ -545,7 +546,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     char *sql;
     int rc;
-    if (tab->schemaColumn == INFOSCHEMA_NO_SCHEMA_COLUMN) {
+    if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
     (void)idxNum;
