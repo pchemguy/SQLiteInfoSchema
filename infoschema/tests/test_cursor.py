@@ -8,7 +8,8 @@ import pytest
 
 
 def test_interleaved_sql_scans(db):
-    query = "SELECT rowid,name,narg FROM is__functions"
+    db.execute("SELECT isa()")
+    query = "SELECT rowid,name,narg FROM information_schema._functions"
     expected = db.execute(query).fetchall()
     first = db.execute(query)
     second = db.execute(query)

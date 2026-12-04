@@ -6,11 +6,12 @@ from contracts import compare, declarations, rows
 
 
 def test_main_catalog_projection_and_rowids(catalog):
+    catalog.execute("SELECT isa()")
     names = ("rowid", "type", "name", "tbl_name", "sql")
-    assert declarations(catalog, "is__main_sqlite_schema") == [
+    assert declarations(catalog, "information_schema.main_schema") == [
         (name, "INTEGER" if name == "rowid" else "TEXT", 0) for name in names
     ]
-    listed = compare(catalog, "is__main_sqlite_schema")
+    listed = compare(catalog, "information_schema.main_schema")
     assert [(kind, name) for _, kind, name, _, _ in listed] == [
         ("index", "idx_widget_code"),
         ("index", "sqlite_autoindex_widget_1"),
@@ -24,63 +25,67 @@ def test_main_catalog_projection_and_rowids(catalog):
     assert rows(catalog, "SELECT isa()") == [(0,)]
     assert rows(catalog, "SELECT * FROM information_schema.main_schema") == listed
     assert rows(catalog, "SELECT DISTINCT typeof(rowid), typeof(type), typeof(name), "
-                         "typeof(tbl_name), typeof(sql) FROM is__main_sqlite_schema ORDER BY 5") == [
+                         "typeof(tbl_name), typeof(sql) FROM information_schema.main_schema ORDER BY 5") == [
         ("integer", "text", "text", "text", "null"),
         ("integer", "text", "text", "text", "text"),
     ]
 
     index_id, = rows(catalog, "SELECT rowid FROM main.sqlite_schema WHERE name='idx_widget_code'")[0]
     assert index_id != 1
-    assert rows(catalog, "SELECT s.* FROM is__main_sqlite_schema AS s WHERE s.rowid=?", (index_id,)) == listed[:1]
-    assert rows(catalog, "SELECT * FROM is__main_sqlite_schema ORDER BY rowid DESC") == sorted(
+    assert rows(catalog, "SELECT s.* FROM information_schema.main_schema AS s WHERE s.rowid=?", (index_id,)) == listed[:1]
+    assert rows(catalog, "SELECT * FROM information_schema.main_schema ORDER BY rowid DESC") == sorted(
         listed, key=lambda row: row[0], reverse=True
     )
-    assert rows(catalog, "SELECT s.name, m.name FROM is__main_sqlite_schema AS s "
+    assert rows(catalog, "SELECT s.name, m.name FROM information_schema.main_schema AS s "
                          "JOIN main.sqlite_schema AS m ON m.rowid=s.rowid "
                          "ORDER BY s.type, s.tbl_name, s.name") == [(row[2], row[2]) for row in listed]
 
 
 def test_main_catalog_transaction(db):
-    assert compare(db, "is__main_sqlite_schema") == []
+    db.execute("SELECT isa()")
+    assert compare(db, "information_schema.main_schema") == []
     db.execute("SAVEPOINT ddl")
     db.execute("CREATE TABLE main.pending(id)")
-    assert [row[2] for row in compare(db, "is__main_sqlite_schema")] == ["pending"]
+    assert [row[2] for row in compare(db, "information_schema.main_schema")] == ["pending"]
     db.execute("ROLLBACK TO ddl")
     db.execute("RELEASE ddl")
-    assert compare(db, "is__main_sqlite_schema") == []
+    assert compare(db, "information_schema.main_schema") == []
 
 
 def test_main_catalog_name_precedence(catalog):
-    expected = compare(catalog, "is__main_sqlite_schema")
-    catalog.execute("CREATE TEMP TABLE is__main_sqlite_schema(value)")
-    catalog.execute("INSERT INTO temp.is__main_sqlite_schema VALUES ('application row')")
-    assert rows(catalog, "SELECT * FROM is__main_sqlite_schema") == [("application row",)]
-    catalog.execute("DROP TABLE temp.is__main_sqlite_schema")
-    assert compare(catalog, "is__main_sqlite_schema") == expected
+    catalog.execute("SELECT isa()")
+    expected = compare(catalog, "information_schema.main_schema")
+    catalog.execute("CREATE TEMP TABLE main_schema(value)")
+    catalog.execute("INSERT INTO temp.main_schema VALUES ('application row')")
+    assert rows(catalog, "SELECT * FROM main_schema") == [("application row",)]
+    assert compare(catalog, "information_schema.main_schema") == expected
 
 
 def test_empty_tables(db):
-    assert compare(db, "is__tables") == []
+    db.execute("SELECT isa()")
+    assert compare(db, "information_schema.tables") == []
 
 
 def test_main_tables(catalog):
-    assert declarations(catalog, "is__tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    listed = compare(catalog, "is__tables")
+    catalog.execute("SELECT isa()")
+    assert declarations(catalog, "information_schema.tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    listed = compare(catalog, "information_schema.tables")
     assert [r[0] for r in listed] == ["sqliteXdemo", "widget"]
     assert listed[1][1] == "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)"
     assert rows(catalog, "SELECT name FROM main.sqlite_schema WHERE name='sqlite_sequence'")
 
 
 def test_main_views_and_transaction(catalog):
-    assert declarations(catalog, "is__views") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    expected = {name: compare(catalog, name) for name in ("is__tables", "is__views")}
-    assert expected["is__views"] == [("widget_view", "CREATE VIEW widget_view AS SELECT code FROM widget")]
+    catalog.execute("SELECT isa()")
+    assert declarations(catalog, "information_schema.views") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    expected = {name: compare(catalog, name) for name in ("information_schema.tables", "information_schema.views")}
+    assert expected["information_schema.views"] == [("widget_view", "CREATE VIEW widget_view AS SELECT code FROM widget")]
     assert "temp_code" not in repr(expected) and "aux_code" not in repr(expected)
     catalog.execute("SAVEPOINT ddl")
     catalog.execute("CREATE TABLE main.pending(id)")
     catalog.execute("CREATE VIEW main.pending_view AS SELECT id FROM pending")
-    assert "pending" in dict(compare(catalog, "is__tables"))
-    assert "pending_view" in dict(compare(catalog, "is__views"))
+    assert "pending" in dict(compare(catalog, "information_schema.tables"))
+    assert "pending_view" in dict(compare(catalog, "information_schema.views"))
     catalog.execute("ROLLBACK TO ddl")
     catalog.execute("RELEASE ddl")
     for name in expected:
@@ -88,11 +93,12 @@ def test_main_views_and_transaction(catalog):
 
 
 def test_table_scan_positions(catalog):
-    sql = "SELECT rowid,name FROM is__tables"
+    catalog.execute("SELECT isa()")
+    sql = "SELECT rowid,name FROM information_schema._tables"
     expected = [(1, "sqliteXdemo"), (2, "widget")]
     assert rows(catalog, sql) == expected
     assert rows(catalog, sql + " WHERE name='widget'") == expected[1:]
-    assert rows(catalog, "SELECT a.name,b.name FROM is__tables a JOIN is__tables b "
+    assert rows(catalog, "SELECT a.name,b.name FROM information_schema._tables a JOIN information_schema._tables b "
                          "ON b.rowid=a.rowid ORDER BY a.rowid") == [(n, n) for _, n in expected]
     first, second = catalog.execute(sql), catalog.execute(sql)
     assert first.fetchone() == second.fetchone() == expected[0]
@@ -103,30 +109,33 @@ def test_table_scan_positions(catalog):
 
 
 def test_explicit_and_automatic_indexes(catalog):
-    assert declarations(catalog, "is__indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
+    catalog.execute("SELECT isa()")
+    assert declarations(catalog, "information_schema.indexes") == [(n, "TEXT", 0) for n in ("name", "tbl_name", "sql")]
     catalog.execute("CREATE INDEX sqliteXcode ON sqliteXdemo(id)")
-    assert compare(catalog, "is__indexes") == [
+    assert compare(catalog, "information_schema.indexes") == [
         ("sqliteXcode", "sqliteXdemo", "CREATE INDEX sqliteXcode ON sqliteXdemo(id)"),
         ("idx_widget_code", "widget", "CREATE INDEX idx_widget_code ON widget(code)"),
     ]
-    assert rows(catalog, "SELECT name, sql FROM is__main_sqlite_schema "
+    assert rows(catalog, "SELECT name, sql FROM information_schema.main_schema "
                          "WHERE type='index' AND sql IS NULL") == [("sqlite_autoindex_widget_1", None)]
 
 
 def test_main_trigger_and_index_scope(catalog):
-    assert declarations(catalog, "is__triggers") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
-    assert compare(catalog, "is__triggers") == [
+    catalog.execute("SELECT isa()")
+    assert declarations(catalog, "information_schema.triggers") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    assert compare(catalog, "information_schema.triggers") == [
         ("widget_change", "CREATE TRIGGER widget_change AFTER UPDATE OF code ON widget BEGIN SELECT NEW.code; END"),
     ]
-    for name in ("is__indexes", "is__triggers"):
+    for name in ("information_schema.indexes", "information_schema.triggers"):
         listed = compare(catalog, name)
         assert "temp_code" not in repr(listed) and "aux_code" not in repr(listed)
 
 
-@pytest.mark.parametrize("name", ["is__main_sqlite_schema", "is__tables", "is__views", "is__indexes", "is__triggers"])
+@pytest.mark.parametrize("name", ["information_schema.main_schema", "information_schema.tables", "information_schema.views", "information_schema.indexes", "information_schema.triggers"])
 def test_denied_catalog_read_and_recovery(catalog, name):
+    catalog.execute("SELECT isa()")
     catalog.execute("PRAGMA trusted_schema=OFF")
-    catalog.execute(f"CREATE VIEW snapshot AS SELECT * FROM {name}")
+    catalog.execute(f"CREATE TEMP VIEW snapshot AS SELECT * FROM {name}")
     expected = compare(catalog, name)
     denied = []
 
@@ -157,7 +166,6 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     catalog.execute('CREATE TABLE "a""b".quoted_name(id)')
     modules = rows(catalog, "PRAGMA module_list")
     assert modules.count(("pragma_schema",)) == 1
-    assert ("is__main_sqlite_schema",) in modules
     reference = "SELECT rowid, type, name, tbl_name, sql FROM {}.sqlite_schema ORDER BY type, tbl_name, name"
     for arguments, source in [
         ("", "main"), ("()", "main"), ("(nUlL)", "main"), ("('')", "main"),
@@ -166,7 +174,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     ]:
         catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
         assert declarations(catalog, "named_catalog") == [
-            *declarations(catalog, "is__main_sqlite_schema"), ("schema_name", "TEXT", 1)
+            *declarations(catalog, "pragma_schema"),
         ]
         assert rows(catalog, "SELECT * FROM temp.named_catalog") == rows(catalog, reference.format(source))
         catalog.execute("DROP TABLE temp.named_catalog")
@@ -189,7 +197,6 @@ def test_named_module_inventory(omit_autoactivation, db, open_db):
     db.execute("CREATE VIRTUAL TABLE temp.module_inventory USING pragma_schema(NULL, 'module_list')")
     assert rows(db, "PRAGMA module_list") == expected
     assert rows(db, "SELECT name FROM temp.module_inventory ORDER BY name") == sorted(expected)
-    assert ("is__modules",) in expected
     assert rows(db, "PRAGMA module_list") == expected
     assert declarations(db, "module_inventory") == [("name", "TEXT", 0)]
 
@@ -361,12 +368,13 @@ def test_direct_catalog_source_in_stored_views(omit_autoactivation, catalog, tru
 
 @pytest.mark.parametrize("trusted", [0, 1])
 def test_named_catalog_live_scans_and_authorizer(catalog, trusted):
+    catalog.execute("SELECT isa()")
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
     catalog.executescript("""
         CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(main);
         CREATE VIEW temp.named_view AS SELECT * FROM named_catalog;
     """)
-    assert rows(catalog, "SELECT * FROM temp.named_view") == compare(catalog, "is__main_sqlite_schema")
+    assert rows(catalog, "SELECT * FROM temp.named_view") == compare(catalog, "information_schema.main_schema")
     with pytest.raises(sqlite3.OperationalError, match="may not be modified"):
         catalog.execute("DELETE FROM temp.named_catalog")
 

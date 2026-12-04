@@ -9,14 +9,14 @@ Campaign `022_15a9d26` starts from `main` at `15a9d26527bd8e1d54c4cc9704e1eba4d0
 | Preparation | `design-docs/022_15a9d26-retire-is-shortcuts` |
 | Preparation merge target and intended implementation parent | `main` |
 | Intended implementation branch | `feature/022_15a9d26-retire-is-shortcuts` |
-| Active records | [Documentation tasks](FEATURE_DOCS_TASKS.md) and [handoff](HANDOFF.md) |
-| Main sources | [Project brief](PROJECT.md), [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), [SQL reference queries](spec/shortcuts.md), [plan](PLAN.md) and [layout](layout.md) |
+| Campaign records | [Documentation tasks](FEATURE_DOCS_TASKS.md) and [handoff](../../HANDOFF.md) |
+| Main sources | [Project brief](../../PROJECT.md), [architecture](../../ARCHITECTURE.md), [decomposition](../../DECOMPOSITION.md), [specification](../../SPEC.md), [SQL reference queries](../../spec/shortcuts.md), [plan](../../PLAN.md) and [layout](../../layout.md) |
 
 ## Scope and decisions
 
 - The requested retirement applies to every built-in `is__*` shortcut and its supporting code. The baseline already exposes the corresponding metadata through companion views and `pragma_schema` instances.
-- The [C implementation](../../src/infoschema.c) still registers the shortcut table, excludes matching module names from the stats count and rewrites the exact activation prefix. The surviving provider shares cursor callbacks with the shortcut module. This distinction determines which code can be deleted.
-- Affected consumers include the [project README](../../README.md), [contributor instructions](../../AGENTS.md), active SQL contracts, [Python tests](../../infoschema/tests) and [native C probes](../../infoschema/tests/native). Published releases and closed campaign records supply historical context.
+- The baseline C implementation registers the shortcut table, excludes matching module names from the stats count and rewrites the exact activation prefix. The surviving provider shares cursor callbacks with the shortcut module. This distinction determines which code can be deleted.
+- Affected consumers include the [project README](../../../../README.md), [contributor instructions](../../../../AGENTS.md), active SQL contracts, [Python tests](../../../../infoschema/tests) and [native C probes](../../../../infoschema/tests/native). Published releases and closed campaign records supply historical context.
 
 ## Preparation and tracking
 
@@ -24,7 +24,7 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 
 | Stage | Evidence |
 | --- | --- |
-| FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../AI_DISCLOSURE.md) and [manual provenance guidance](../ai-logs/AGENTS.md) are already in place. |
+| FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../../../AI_DISCLOSURE.md) and [manual provenance guidance](../../../ai-logs/AGENTS.md) are already in place. |
 | FDOCS-002 | The maintainer approved the published feature brief and selected autodoc and implementation. |
 | FDOCS-003 | Reuse the main architecture for activation and named catalog providers. |
 | FDOCS-004 | The decomposition locates obsolete registrations and surviving callbacks. |
@@ -34,4 +34,4 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | FDOCS-008 | T-062 and T-063 have separate verified exits and ordered dependencies. |
 | FDOCS-009 | Whole-package QC passed against the approved brief and current baseline. |
 
-The approved scope proceeds through package review and Phase 16 tracking before implementation.
+The approved package was integrated before Phase 16 tracking was verified and implementation began.

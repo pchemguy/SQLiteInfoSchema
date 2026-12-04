@@ -1,5 +1,5 @@
 /*
-** Read-only, eponymous virtual tables for SQLite's reflection queries.
+** Read-only catalog, inventory and statistics queries for SQLite.
 */
 #ifndef SQLITE_CORE
 # include "sqlite3ext.h"
@@ -37,57 +37,6 @@ typedef struct {
     sqlite3_int64 rowid;
     int eof;
 } InfoschemaCursor;
-
-static const InfoschemaDef infoschemaDefs[] = {
-    {"is__main_sqlite_schema", "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT)",
-     "SELECT rowid, type, name, tbl_name, sql FROM main.sqlite_schema "
-     "ORDER BY type, tbl_name, name"},
-    {"is__functions", "CREATE TABLE x(name,builtin,type,enc,narg,flags)",
-     "SELECT name,builtin,type,enc,narg,flags FROM pragma_function_list "
-     "ORDER BY builtin,name,narg"},
-    {"is__databases", "CREATE TABLE x(seq,name,file)",
-     "SELECT seq,name,file FROM pragma_database_list"},
-    {"is__collations", "CREATE TABLE x(seq,name)",
-     "SELECT seq,name FROM pragma_collation_list ORDER BY seq"},
-    {"is__pragmas", "CREATE TABLE x(name)",
-     "SELECT name FROM pragma_pragma_list ORDER BY name"},
-    {"is__modules", "CREATE TABLE x(name)",
-     "SELECT name FROM pragma_module_list WHERE name NOT GLOB 'is__*' ORDER BY name"},
-    {"is__compile_options", "CREATE TABLE x(name,value)",
-     "SELECT iif(sep = 0, raw, substr(raw, 1, sep - 1)) AS name, "
-     "iif(sep = 0, '', substr(raw, sep + 1)) AS value "
-     "FROM (SELECT compile_options AS raw, instr(compile_options, '=') AS sep "
-     "FROM pragma_compile_options) ORDER BY name"},
-    {"is__tables", "CREATE TABLE x(name TEXT,sql TEXT)",
-     "SELECT name,sql FROM main.sqlite_schema "
-     "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"},
-    {"is__views", "CREATE TABLE x(name TEXT,sql TEXT)",
-     "SELECT name,sql FROM main.sqlite_schema WHERE type='view' ORDER BY name"},
-    {"is__indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT)",
-     "SELECT name,tbl_name,sql FROM main.sqlite_schema "
-     "WHERE type='index' AND name NOT GLOB 'sqlite_*' ORDER BY tbl_name,name"},
-    {"is__triggers", "CREATE TABLE x(name TEXT,sql TEXT)",
-     "SELECT name,sql FROM main.sqlite_schema WHERE type='trigger' ORDER BY name"},
-    {"is__stats", "CREATE TABLE x(name,value)",
-     "WITH measurements(position,name,value) AS (VALUES"
-     " (1,'sqlite_version',sqlite_version()),"
-     " (2,'source_id',sqlite_source_id()),"
-     " (3,'schema_version',(SELECT schema_version FROM pragma_schema_version)),"
-     " (4,'application_id',(SELECT application_id FROM pragma_application_id)),"
-     " (5,'user_version',(SELECT user_version FROM pragma_user_version)),"
-     " (6,'journal_mode',(SELECT journal_mode FROM pragma_journal_mode)),"
-     " (7,'databases',(SELECT count(*) FROM is__databases)),"
-     " (8,'functions_distinct',(SELECT count(DISTINCT name) FROM is__functions)),"
-     " (9,'collations',(SELECT count(*) FROM is__collations)),"
-     " (10,'modules',(SELECT count(*) FROM is__modules)),"
-     " (11,'pragmas',(SELECT count(*) FROM is__pragmas)),"
-     " (12,'compile_options',(SELECT count(*) FROM is__compile_options)),"
-     " (13,'tables',(SELECT count(*) FROM is__tables)),"
-     " (14,'views',(SELECT count(*) FROM is__views)),"
-     " (15,'indexes',(SELECT count(*) FROM is__indexes)),"
-     " (16,'triggers',(SELECT count(*) FROM is__triggers))"
-     ") SELECT name,+value AS value FROM measurements ORDER BY position"},
-};
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
                              const char *const *argv, sqlite3_vtab **out,
@@ -201,20 +150,6 @@ static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
     *rowid = ((InfoschemaCursor *)cursor)->rowid;
     return SQLITE_OK;
 }
-
-static const sqlite3_module infoschemaModule = {
-    .iVersion = 1,
-    .xConnect = infoschemaConnect,
-    .xBestIndex = infoschemaBestIndex,
-    .xDisconnect = infoschemaDisconnect,
-    .xOpen = infoschemaOpen,
-    .xClose = infoschemaClose,
-    .xFilter = infoschemaFilter,
-    .xNext = infoschemaNext,
-    .xEof = infoschemaEof,
-    .xColumn = infoschemaColumn,
-    .xRowid = infoschemaRowid
-};
 
 typedef struct {
     char *name;
@@ -501,20 +436,12 @@ static int infoschemaStatsFunctionCount(sqlite3 *db, sqlite3_int64 *count) {
 }
 
 static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
-                                        int excludeShortcuts, sqlite3_int64 *count) {
+                                        sqlite3_int64 *count) {
     sqlite3_stmt *stmt = 0;
     int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     if (rc != SQLITE_OK) return rc;
     *count = 0;
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-        if (excludeShortcuts) {
-            const unsigned char *name = sqlite3_column_text(stmt, 0);
-            if (!name) {
-                rc = SQLITE_NOMEM;
-                break;
-            }
-            if (sqlite3_strglob("is__*", (const char *)name) == 0) continue;
-        }
         ++*count;
     }
     sqlite3_finalize(stmt);
@@ -549,13 +476,12 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
     static const struct {
         const char *sql;
         int parameter;
-        int excludeShortcuts;
     } inventories[] = {
-        {"PRAGMA database_list", 6, 0},
-        {"PRAGMA collation_list", 8, 0},
-        {"PRAGMA module_list", 9, 1},
-        {"PRAGMA pragma_list", 10, 0},
-        {"PRAGMA compile_options", 11, 0}
+        {"PRAGMA database_list", 6},
+        {"PRAGMA collation_list", 8},
+        {"PRAGMA module_list", 9},
+        {"PRAGMA pragma_list", 10},
+        {"PRAGMA compile_options", 11}
     };
     sqlite3_int64 count;
     char *sql = sqlite3_mprintf(tab->def->zSql, schema);
@@ -576,7 +502,7 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
     }
     for (i = 0; rc == SQLITE_OK && i < sizeof(inventories) / sizeof(*inventories); ++i) {
         rc = infoschemaStatsInventoryCount(tab->db, inventories[i].sql,
-                                          inventories[i].excludeShortcuts, &count);
+                                          &count);
         if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, inventories[i].parameter, count);
     }
     if (rc != SQLITE_OK) {
@@ -801,7 +727,6 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     int owned = 0, rc;
     char *query = 0, *attach = 0, *create = 0, *cleanup = 0;
     char *nextName = 0, *viewSql = 0;
-    char normalizedPrefix[sizeof("is_")];
 
     *error = 0;
     if (*name &&
@@ -842,11 +767,6 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
     }
 #endif
 
-    if (sqlite3_stricmp(prefix, "is__") == 0) {
-        memcpy(normalizedPrefix, prefix, sizeof(normalizedPrefix) - 1);
-        normalizedPrefix[sizeof(normalizedPrefix) - 1] = '\0';
-        prefix = normalizedPrefix;
-    }
     nextName = sqlite3_mprintf("%s", name);
     viewSql = infoschemaNewViewSql(prefix);
     attach = sqlite3_mprintf("ATTACH DATABASE '" INFOSCHEMA_MEMORY_NAME "' AS \"%w\"", name);
@@ -951,15 +871,9 @@ static int infoschemaOmitAutoactivation(void) {
 }
 #endif
 
-/* Register each definition on this connection and preserve the first failure. */
+/* Register the module and activation function on this connection. */
 static int infoschemaInit(sqlite3 *db) {
-    size_t i;
     int argc, rc;
-    for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
-        const InfoschemaDef *def = &infoschemaDefs[i];
-        rc = sqlite3_create_module(db, def->zName, &infoschemaModule, (void *)def);
-        if (rc != SQLITE_OK) return rc;
-    }
     rc = sqlite3_create_module(db, infoschemaCatalogDef.zName, &infoschemaCatalogModule,
                                (void *)&infoschemaCatalogDef);
     if (rc != SQLITE_OK) return rc;

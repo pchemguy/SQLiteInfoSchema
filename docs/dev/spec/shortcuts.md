@@ -1,8 +1,8 @@
-# Shortcut reference queries
+# Companion view reference queries
 
-Each statement gives the result of a plain scan of the named shortcut on the same connection. The select list defines the visible column names and order. The [specification](../SPEC.md) defines declared types, cursor behavior, and acceptance.
+Each statement gives the result of a plain scan of the named companion view on the same connection. The select list defines the visible column names and order. The [specification](../SPEC.md) defines declared types, cursor behavior, and acceptance.
 
-## is__main_sqlite_schema
+## main_schema
 
 ```sql
 SELECT rowid, type, name, tbl_name, sql
@@ -10,14 +10,14 @@ FROM main.sqlite_schema
 ORDER BY type, tbl_name, name;
 ```
 
-## is__databases
+## databases
 
 ```sql
 SELECT seq, name, file
 FROM pragma_database_list;
 ```
 
-## is__tables
+## tables
 
 ```sql
 SELECT name, sql
@@ -26,7 +26,7 @@ WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
 ORDER BY name;
 ```
 
-## is__views
+## views
 
 ```sql
 SELECT name, sql
@@ -35,7 +35,7 @@ WHERE type = 'view'
 ORDER BY name;
 ```
 
-## is__indexes
+## indexes
 
 ```sql
 SELECT name, tbl_name, sql
@@ -44,7 +44,7 @@ WHERE type = 'index' AND name NOT GLOB 'sqlite_*'
 ORDER BY tbl_name, name;
 ```
 
-## is__triggers
+## triggers
 
 ```sql
 SELECT name, sql
@@ -53,7 +53,7 @@ WHERE type = 'trigger'
 ORDER BY name;
 ```
 
-## is__functions
+## functions
 
 ```sql
 SELECT name, builtin, type, enc, narg, flags
@@ -61,7 +61,7 @@ FROM pragma_function_list
 ORDER BY builtin, name, narg;
 ```
 
-## is__collations
+## collations
 
 ```sql
 SELECT seq, name
@@ -69,16 +69,15 @@ FROM pragma_collation_list
 ORDER BY seq;
 ```
 
-## is__modules
+## modules
 
 ```sql
 SELECT name
 FROM pragma_module_list
-WHERE name NOT GLOB 'is__*'
 ORDER BY name;
 ```
 
-## is__pragmas
+## pragmas
 
 ```sql
 SELECT name
@@ -86,7 +85,7 @@ FROM pragma_pragma_list
 ORDER BY name;
 ```
 
-## is__compile_options
+## compile_options
 
 ```sql
 SELECT
@@ -99,7 +98,7 @@ FROM (
 ORDER BY name;
 ```
 
-## is__stats
+## stats
 
 The ordinal is internal. Only `name` and `value` are visible. The unary plus on `value` keeps its storage class and gives the result expression no type affinity. See [SQLite expression affinity](https://sqlite.org/datatype3.html#affinity_of_expressions).
 
@@ -112,16 +111,16 @@ WITH measurements(position, name, value) AS (
         (4,  'application_id',       (SELECT application_id FROM pragma_application_id)),
         (5,  'user_version',         (SELECT user_version FROM pragma_user_version)),
         (6,  'journal_mode',         (SELECT journal_mode FROM pragma_journal_mode)),
-        (7,  'databases',           (SELECT count(*) FROM is__databases)),
-        (8,  'functions_distinct',  (SELECT count(DISTINCT name) FROM is__functions)),
-        (9,  'collations',          (SELECT count(*) FROM is__collations)),
-        (10, 'modules',             (SELECT count(*) FROM is__modules)),
-        (11, 'pragmas',             (SELECT count(*) FROM is__pragmas)),
-        (12, 'compile_options',     (SELECT count(*) FROM is__compile_options)),
-        (13, 'tables',              (SELECT count(*) FROM is__tables)),
-        (14, 'views',               (SELECT count(*) FROM is__views)),
-        (15, 'indexes',             (SELECT count(*) FROM is__indexes)),
-        (16, 'triggers',            (SELECT count(*) FROM is__triggers))
+        (7,  'databases',           (SELECT count(*) FROM pragma_database_list)),
+        (8,  'functions_distinct',  (SELECT count(DISTINCT name) FROM pragma_function_list)),
+        (9,  'collations',          (SELECT count(*) FROM pragma_collation_list)),
+        (10, 'modules',             (SELECT count(*) FROM pragma_module_list)),
+        (11, 'pragmas',             (SELECT count(*) FROM pragma_pragma_list)),
+        (12, 'compile_options',     (SELECT count(*) FROM pragma_compile_options)),
+        (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*')),
+        (14, 'views',               (SELECT count(*) FROM main.sqlite_schema WHERE type='view')),
+        (15, 'indexes',             (SELECT count(*) FROM main.sqlite_schema WHERE type='index' AND name NOT GLOB 'sqlite_*')),
+        (16, 'triggers',            (SELECT count(*) FROM main.sqlite_schema WHERE type='trigger'))
 )
 SELECT name, +value AS value
 FROM measurements

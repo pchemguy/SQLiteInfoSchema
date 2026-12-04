@@ -29,7 +29,7 @@ For a different output directory, use its `conda/bin/python`. On Windows, instal
 
 With that Python environment active, you can also run `pytest` from `infoschema/`. The Windows fixture uses `tool/sqlite3_dll_path.py` from the project. A build workspace that omits the root `README.md` skips only the README example test.
 
-The native pytest cases compile small C programs in pytest's temporary directory. Keep the build headers, import or shared library, and generated `build/tsrc/misc_ext_init.c` under the selected output root. Run Windows tests from a Developer Command Prompt with `cl` available. Linux uses `CC` or `cc`.
+The native pytest cases compile small C programs in pytest's temporary directory. Keep the build headers, import or shared library, along with staged `build/tsrc/infoschema.c` and generated `build/tsrc/misc_ext_init.c` under the selected output root. Run Windows tests from a Developer Command Prompt with `cl` available. Linux uses `CC` or `cc`.
 
 To test alongside the other upstream project extensions, use the same local hook with `"$GCC_HARNESS/sqlite_build_conda.sh" --preset full` and run the same pytest command. The full preset also needs the ICU and zlib development files described in the upstream GCC instructions.
 

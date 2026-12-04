@@ -7,20 +7,23 @@ from contracts import NATIVE_INVENTORIES, compare, declarations, native_inventor
 
 
 def test_database_list(omit_autoactivation, db):
-    assert declarations(db, "is__databases") == [(c, "", 0) for c in ("seq", "name", "file")]
-    assert compare(db, "is__databases") == [(0, "main", "")]
+    db.execute("SELECT isa()")
+    assert declarations(db, "information_schema._databases") == [(c, "", 0) for c in ("seq", "name", "file")]
+    assert compare(db, "information_schema.databases") == [(0, "main", ""), (2, "information_schema", "")]
 
 
 def test_temp_and_attachment_are_connection_local(omit_autoactivation, db, open_db, tmp_path):
+    db.execute("SELECT isa()")
     peer = open_db()
+    peer.execute("SELECT isa()")
     path = tmp_path / "attached.sqlite"
     db.execute("CREATE TEMP TABLE scratch(value)")
     db.execute("ATTACH ? AS aux", (str(path),))
-    assert compare(db, "is__databases") == [(0, "main", ""), (1, "temp", ""), (2, "aux", str(path))]
-    assert compare(peer, "is__databases") == [(0, "main", "")]
+    assert compare(db, "information_schema.databases") == [(0, "main", ""), (1, "temp", ""), (2, "information_schema", ""), (3, "aux", str(path))]
+    assert compare(peer, "information_schema.databases") == [(0, "main", ""), (2, "information_schema", "")]
     db.execute("DETACH aux")
-    assert compare(db, "is__databases") == [(0, "main", ""), (1, "temp", "")]
-    assert compare(peer, "is__databases") == [(0, "main", "")]
+    assert compare(db, "information_schema.databases") == [(0, "main", ""), (1, "temp", ""), (2, "information_schema", "")]
+    assert compare(peer, "information_schema.databases") == [(0, "main", ""), (2, "information_schema", "")]
 
 
 def test_named_native_database_inventory(omit_autoactivation, db, open_db, tmp_path):
@@ -56,34 +59,30 @@ def test_named_native_database_inventory(omit_autoactivation, db, open_db, tmp_p
 
 
 def test_collations_and_pragmas(db, open_db):
+    db.execute("SELECT isa()")
     peer = open_db()
+    peer.execute("SELECT isa()")
     db.create_collation("LOCAL_SORT", lambda a, b: (a > b) - (a < b))
-    assert declarations(db, "is__collations") == [("seq", "", 0), ("name", "", 0)]
-    assert declarations(db, "is__pragmas") == [("name", "", 0)]
-    assert "LOCAL_SORT" in dict(compare(db, "is__collations")).values()
-    assert "LOCAL_SORT" not in dict(compare(peer, "is__collations")).values()
+    assert declarations(db, "information_schema._collations") == [("seq", "", 0), ("name", "", 0)]
+    assert declarations(db, "information_schema._pragmas") == [("name", "", 0)]
+    assert "LOCAL_SORT" in dict(compare(db, "information_schema.collations")).values()
+    assert "LOCAL_SORT" not in dict(compare(peer, "information_schema.collations")).values()
     for handle in (db, peer):
-        assert ("database_list",) in compare(handle, "is__pragmas")
+        assert ("database_list",) in compare(handle, "information_schema.pragmas")
 
 
 def test_module_registry(db):
-    assert declarations(db, "is__modules") == [("name", "", 0)]
-    compare(db, "is__modules")
+    db.execute("SELECT isa()")
+    assert declarations(db, "information_schema._modules") == [("name", "TEXT", 0)]
+    compare(db, "information_schema.modules")
 
 
 def test_default_modules_view_exposes_the_full_registry(db):
     db.execute("SELECT isa()").fetchone()
-    # Reading stats can register table-valued PRAGMAs used by other counts.
-    db.execute("SELECT * FROM is__stats").fetchall()
-    count = db.execute("SELECT value FROM is__stats WHERE name='modules'").fetchone()[0]
-    expected = compare(db, "is__modules")
-    assert ("is__main_sqlite_schema",) not in expected
-    assert ("is__modules",) not in expected
-    native = sorted(db.execute("PRAGMA module_list").fetchall())
-    assert ("is__main_sqlite_schema",) in native
-    assert ("is__modules",) in native
-    assert db.execute("SELECT * FROM information_schema.modules").fetchall() == native
-    assert count == len(expected) < len(native)
+    native = sorted(rows(db, "PRAGMA module_list"))
+    count = rows(db, "SELECT value FROM information_schema.stats WHERE name='modules'")
+    assert rows(db, "SELECT * FROM information_schema.modules") == native
+    assert count == [(len(native),)]
 
 
 @pytest.mark.parametrize("name,columns", [
@@ -117,22 +116,19 @@ def test_named_native_inventory(omit_autoactivation, db, name, columns):
 
 
 def test_real_compile_options(db):
-    assert declarations(db, "is__compile_options") == [("name", "", 0), ("value", "", 0)]
+    db.execute("SELECT isa()")
+    assert declarations(db, "information_schema._compile_options") == [("name", "", 0), ("value", "", 0)]
     raw = [r[0] for r in db.execute("PRAGMA compile_options")]
     expected = sorted((text.partition("=")[0], text.partition("=")[2]) for text in raw)
-    assert compare(db, "is__compile_options") == expected
-    assert db.execute("SELECT DISTINCT typeof(name),typeof(value) FROM is__compile_options").fetchall() == [("text", "text")]
+    assert compare(db, "information_schema.compile_options") == expected
+    assert db.execute("SELECT DISTINCT typeof(name),typeof(value) FROM information_schema.compile_options").fetchall() == [("text", "text")]
 
 
-def test_compile_option_suffixes(db):
-    # Supply controlled raw input to the actual backing statement on this handle.
+def test_compile_options_ignore_same_named_temp_table(db):
+    db.execute("SELECT isa()")
+    # Native PRAGMA scans are independent of SQL objects with the wrapper's name.
     db.execute("CREATE TEMP TABLE pragma_compile_options(compile_options TEXT)")
     db.executemany("INSERT INTO pragma_compile_options VALUES(?)", [
         ("FLAG",), ("EMPTY=",), ("OPT=a=b",), ('QUOTED="a=b"',), ("MULTI===x",),
     ])
-    expected = [
-        ("EMPTY", ""), ("FLAG", ""), ("MULTI", "==x"), ("OPT", "a=b"), ("QUOTED", '"a=b"'),
-    ]
-    assert db.execute("SELECT * FROM is__compile_options").fetchall() == expected
-    db.execute("SELECT isa()").fetchone()
     assert rows(db, "SELECT * FROM information_schema.compile_options") == native_inventory(db, "compile_options")

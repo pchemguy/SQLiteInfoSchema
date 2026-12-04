@@ -3,11 +3,6 @@
 #include <string.h>
 #include "sqlite3.h"
 
-static const char *const registration_order[] = {
-    "is__main_sqlite_schema", "is__functions", "is__databases", "is__collations", "is__pragmas", "is__modules",
-    "is__compile_options", "is__tables", "is__views", "is__indexes", "is__triggers", "is__stats", "pragma_schema"
-};
-static void *funcs_definition;
 static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
 
 static int deny_config, configurations;
@@ -20,10 +15,8 @@ static int configure_table(sqlite3 *db, int option) {
 
 static int register_module(sqlite3 *db, const char *name, const sqlite3_module *mod,
                            void *data) {
-    assert((size_t)registrations < sizeof(registration_order) / sizeof(registration_order[0]));
-    assert(strcmp(name, registration_order[registrations]) == 0);
+    assert(registrations == 0 && strcmp(name, "pragma_schema") == 0);
     if (++registrations == refuse_call) return SQLITE_BUSY;
-    if (strcmp(name, "is__functions") == 0) funcs_definition = data;
     return sqlite3_create_module(db, name, mod, data);
 }
 
@@ -53,7 +46,7 @@ static int step(sqlite3_stmt *stmt) {
 #define sqlite3_vtab_config configure_table
 #define sqlite3_prepare_v2 prepare
 #define sqlite3_step step
-#include "../../../src/infoschema.c"
+#include "infoschema.c"
 #include "misc_ext_init.c"
 #undef sqlite3_create_module
 #undef sqlite3_malloc64
@@ -63,7 +56,7 @@ static int step(sqlite3_stmt *stmt) {
 
 static int observe_connect(sqlite3 *db, void *aux, int argc, const char *const *argv,
                            sqlite3_vtab **out, char **error) {
-    int rc = infoschemaConnect(db, aux, argc, argv, out, error);
+    int rc = infoschemaCatalogConnect(db, aux, argc, argv, out, error);
     if (deny_config) {
         assert(rc == SQLITE_AUTH);
         assert(*out == 0);
@@ -84,30 +77,29 @@ int main(void) {
     sqlite3_vtab *out = 0;
     sqlite3_vtab_cursor *cur = 0;
     sqlite3_stmt *healthy = 0;
-    sqlite3_module probe = infoschemaModule;
+    sqlite3_module probe = infoschemaCatalogModule;
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     refuse_call = 1;
     assert(testDispatcher(db) == SQLITE_BUSY && registrations == 1);
     registrations = 0;
-    refuse_call = 2;
-    assert(testDispatcher(db) == SQLITE_BUSY && registrations == 2);
-    registrations = 0;
     refuse_call = 0;
     assert(testDispatcher(db) == SQLITE_OK);
-    assert((size_t)registrations == sizeof(registration_order) / sizeof(registration_order[0]));
-    assert(funcs_definition != 0);
+    assert(registrations == 1);
     deny_alloc = 1;
-    assert(infoschemaConnect(db, funcs_definition, 0, 0, &out, 0) == SQLITE_NOMEM);
+    assert(infoschemaConnect(db, (void *)&infoschemaCatalogDef, 0, 0, &out, 0) == SQLITE_NOMEM);
     assert(out == 0);
     assert(infoschemaOpen(0, &cur) == SQLITE_NOMEM && cur == 0);
     deny_alloc = 0;
-    probe.xConnect = observe_connect;
-    assert(sqlite3_create_module(db, "probe_funcs", &probe, funcs_definition) == SQLITE_OK);
+    probe.xCreate = probe.xConnect = observe_connect;
+    assert(sqlite3_create_module(db, "is__application_probe", &probe, (void *)&infoschemaCatalogDef) == SQLITE_OK);
     configurations = 0;
     deny_config = 1;
-    assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &healthy, 0) != SQLITE_OK);
-    assert(healthy == 0 && configurations == 1);
+    assert(sqlite3_exec(db, "CREATE VIRTUAL TABLE temp.probe_funcs "
+                        "USING is__application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_AUTH);
+    assert(configurations == 1);
     deny_config = 0;
+    assert(sqlite3_exec(db, "CREATE VIRTUAL TABLE temp.probe_funcs "
+                        "USING is__application_probe(NULL, 'function_list')", 0, 0, 0) == SQLITE_OK);
     deny_prepare = 1;
     caller_error(db, SQLITE_AUTH);
     deny_prepare = 0;
@@ -123,6 +115,25 @@ int main(void) {
     assert(sqlite3_exec(db, "SELECT * FROM probe_funcs", 0, 0, 0) == SQLITE_OK);
     assert(sqlite3_next_stmt(db, 0) == 0);
     assert(configurations == 2);
+    assert(sqlite3_exec(db, "SELECT isa()", 0, 0, 0) == SQLITE_OK);
+    assert(sqlite3_prepare_v2(db, "SELECT value FROM information_schema.stats WHERE name='modules'",
+                             -1, &healthy, 0) == SQLITE_OK);
+    assert(sqlite3_step(healthy) == SQLITE_ROW);
+    {
+        sqlite3_stmt *modules = 0;
+        int rc;
+        int count = 0, saw_application_module = 0;
+        assert(sqlite3_prepare_v2(db, "PRAGMA module_list", -1, &modules, 0) == SQLITE_OK);
+        while ((rc = sqlite3_step(modules)) == SQLITE_ROW) {
+            ++count;
+            saw_application_module |= strcmp((const char *)sqlite3_column_text(modules, 0),
+                                             "is__application_probe") == 0;
+        }
+        assert(rc == SQLITE_DONE && saw_application_module);
+        assert(sqlite3_column_int(healthy, 0) == count);
+        assert(sqlite3_finalize(modules) == SQLITE_OK);
+    }
+    assert(sqlite3_finalize(healthy) == SQLITE_OK);
     assert(sqlite3_close(db) == SQLITE_OK);
     return 0;
 }
