@@ -68,6 +68,16 @@ static const char infoschemaDefaultName[] = "information_schema";
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
 static const char infoschemaHexDigits[] = "0123456789abcdef";
 
+static const char infoschemaConfigSql[] =
+    "CREATE TABLE \"%w\".\"~config\"("
+    "property TEXT PRIMARY KEY ON CONFLICT REPLACE,"
+    "value ANY NOT NULL,"
+    "CHECK (property<>'hide_system' OR (typeof(value)='integer' AND value IN (0,1)))"
+    ") STRICT;";
+
+static const char infoschemaShowSystemSql[] =
+    "(SELECT value FROM \"%w\".\"~config\" WHERE property='hide_system') IS 0 OR ";
+
 static const InfoschemaDef infoschemaCatalogDef = {
     "pragma_schema",
     "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
@@ -100,12 +110,12 @@ static const struct {
      PRAGMA_COLUMNS},
     {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"}, 2},
+      "WHERE type='table' AND (%sname NOT GLOB 'sqlite_*') ORDER BY name"}, 2},
     {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='view' ORDER BY name"}, 2},
     {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,tbl_name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='index' AND name NOT GLOB 'sqlite_*' ORDER BY tbl_name,name"}, 3},
+      "WHERE type='index' AND (%sname NOT GLOB 'sqlite_*') ORDER BY tbl_name,name"}, 3},
     {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
 };
@@ -426,7 +436,13 @@ static int infoschemaCatalogError(char **error, const char *message) {
 }
 
 
-/* Only activation can give generated helpers the current attachment token. */
+static int infoschemaUsesCompanion(const char *source) {
+    return strcmp(source, "tables") == 0 || strcmp(source, "indexes") == 0 ||
+           strcmp(source, "stats") == 0;
+}
+
+
+/* The helpers that read other companion tables carry its attachment token. */
 static const char *infoschemaConnectToken(sqlite3 *db, const char *schema, const char *arg) {
     const InfoschemaActivation *state = sqlite3_get_clientdata(db, infoschemaActivationKey);
     const char *name, *token;
@@ -472,7 +488,8 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
             }
         }
         sqlite3_free(source);
-        if (token && def != &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
+        if (token && (!infoschemaUsesCompanion(def->zName) ||
+                      argv[2][0] != '~' || strcmp(argv[2] + 1, def->zName) != 0)) {
             return infoschemaCatalogError(error, "unexpected companion token");
         }
         if (def == &infoschemaCatalogDef) {
@@ -613,7 +630,8 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
     InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
-    char *sql;
+    const InfoschemaActivation *companion = 0;
+    char *sql, *showSystem = 0;
     int rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
@@ -633,14 +651,19 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
         }
     }
 
+    if (*tab->companionToken) {
+        const InfoschemaActivation *state = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
+        if (state && strcmp(tab->companionToken, state->token) == 0) companion = state;
+    }
     if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
-        const InfoschemaActivation *companion = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
-        if (companion && (!*tab->companionToken || strcmp(tab->companionToken, companion->token) != 0)) {
-            companion = 0;
-        }
         return infoschemaStatsFilter(cur, tab, schema, companion);
     }
-    sql = sqlite3_mprintf(tab->def->zSql, schema, schema);
+    if (companion) {
+        showSystem = sqlite3_mprintf(infoschemaShowSystemSql, companion->name);
+        if (!showSystem) return SQLITE_NOMEM;
+    }
+    sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
+    sqlite3_free(showSystem);
     if (!sql) return SQLITE_NOMEM;
     rc = infoschemaScan(cur, tab->db, sql);
     sqlite3_free(sql);
@@ -727,12 +750,13 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                                       const char *token) {
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
+    sqlite3_str_appendf(sql, infoschemaConfigSql, name);
     for (i = 0; i < sizeof(infoschemaInstances) / sizeof(*infoschemaInstances); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".\"%w\" USING pragma_schema",
                             name, infoschemaInstances[i].name);
         if (infoschemaInstances[i].source) {
             sqlite3_str_appendf(sql, "(NULL, %Q", infoschemaInstances[i].source);
-            if (strcmp(infoschemaInstances[i].source, "stats") == 0) {
+            if (infoschemaUsesCompanion(infoschemaInstances[i].source)) {
                 sqlite3_str_appendf(sql, ", %Q", token);
             }
             sqlite3_str_appendchar(sql, 1, ')');

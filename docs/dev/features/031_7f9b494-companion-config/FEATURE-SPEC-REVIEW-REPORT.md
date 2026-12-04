@@ -2,7 +2,7 @@
 
 ## Current gate
 
-Ready. [FEATURE-SPEC.md](FEATURE-SPEC.md) at blob `0ec8b1618e6aad8df867c31d131d00ce601db358` conforms to the [accepted feature brief](FEATURE.md), [component design](FEATURE_DECOMPOSITION.md) accepted at `fec7143`, and the retained portions of the [main specification](SPEC.md).
+Ready. [FEATURE-SPEC.md](FEATURE-SPEC.md) at blob `0ec8b1618e6aad8df867c31d131d00ce601db358` conforms to the [accepted feature brief](FEATURE.md), [component design](FEATURE_DECOMPOSITION.md) accepted at `fec7143`, and the retained portions of the [main specification](../../SPEC.md).
 
 | Area | Assessment |
 | --- | --- |

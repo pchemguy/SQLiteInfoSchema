@@ -58,7 +58,7 @@ SELECT name, sql FROM information_schema.tables WHERE name = 'widget';
 SELECT rowid, name, sql FROM information_schema.main_schema;
 ```
 
-The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. Table and index listings exclude names matching `GLOB 'sqlite_*'`.
+The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. Table and index listings exclude names matching `GLOB 'sqlite_*'` by default.
 
 Query `pragma_schema` directly for a catalog or use the companion's `~catalog`, `~tables`, `~views`, `~indexes`, `~triggers`, and `~stats` helpers for a selected schema. Double-quote helper identifiers in SQL. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `pragma_schema` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
 
@@ -73,9 +73,21 @@ DETACH aux;
 
 The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count includes all registered modules. Preparing a statistics scan can register SQLite's `pragma_function_list` module before that count is taken. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 
+## Show SQLite system objects
+
+Set the companion's `hide_system` property to integer `0` to include SQLite system tables and indexes in the listings and stats counts. Use integer `1` or delete the property to restore the default. Each plain insert replaces the previous value for this property.
+
+```sql
+INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 0);
+SELECT name FROM information_schema.indexes;
+INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 1);
+```
+
+The setting applies to the current companion, including direct helper queries for an attached target schema. It follows SQLite transactions and resets when a fresh companion is activated after detachment. Commit or roll back pending configuration writes before detaching.
+
 ## Activation and custom names
 
-Call `isa([name [, prefix]])` from top-level SQL. Both arguments are text and default to `information_schema` and an empty prefix. A nonempty alias or prefix must start with an ASCII letter or underscore and may contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. A valid call returns zero. If the companion is already active, the call is a no-op. To change the alias or prefix, detach the companion and activate it again. Helper names start with `~` independently of the alias and prefix.
+Call `isa([name [, prefix]])` from top-level SQL. Both arguments are text and default to `information_schema` and an empty prefix. A nonempty alias or prefix must start with an ASCII letter or underscore and may contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. A valid call returns zero. If the companion is already active, the call is a no-op. To change the alias or prefix, detach the companion and activate it again. The prefix applies only to views. Helpers and the `"~config"` table retain their fixed names, such as `metadata."~config"` with alias `metadata`.
 
 ```sql
 DETACH DATABASE information_schema;

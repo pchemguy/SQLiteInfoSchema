@@ -1,6 +1,6 @@
 # Companion configuration component design
 
-The [main decomposition](DECOMPOSITION.md) supplies the connection, provider, and cursor model. The [feature brief](FEATURE.md) adds a writable installation-local setting for the catalog scans.
+The [main decomposition](../../DECOMPOSITION.md) supplies the connection, provider, and cursor model. The [feature brief](FEATURE.md) adds a writable installation-local setting for the catalog scans.
 
 ## Configuration storage and setup
 

@@ -17,3 +17,7 @@ The [revised plan review](PLAN-REVIEW-REPORT.md#revision-1) and [task review](TA
 ## Live system-object visibility and helper-backed stats
 
 The [feature 029 archive](features/029_68a8f23-live-hide-system/README.md) retains the accepted delta. The current specification, design, plan, task requirements, and SQL reference describe the live filter, matching stats counts, and main-schema public views. Adjacent reviews recheck the affected owners. The [phase report](features/029_68a8f23-live-hide-system/PHASE-REPORT.md) records code, runtime, and packaging verification.
+
+## Companion SQL configuration
+
+The [feature 031 phase review](features/031_7f9b494-companion-config/PHASE-REPORT.md) records configuration, catalogue and stats verification. The current design, specification, plan, tasks and reference SQL agree on the default, live SQL updates, schema routing and transaction behavior. The adjacent root reviews record the reconciled inputs.
