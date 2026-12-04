@@ -32,6 +32,6 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | FDOCS-006 | Phase 16 defines a delivery milestone and final review and release milestone. |
 | FDOCS-007 | Reuse the C, test, tool and documentation locations from the main layout. |
 | FDOCS-008 | T-062 and T-063 have separate verified exits and ordered dependencies. |
-| FDOCS-009 | Pending. |
+| FDOCS-009 | Whole-package QC passed against the approved brief and current baseline. |
 
 The approved scope proceeds through package review and Phase 16 tracking before implementation.
