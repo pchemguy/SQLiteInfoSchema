@@ -11,7 +11,7 @@
 
 - Interactive single-pass preparation covers the companion configuration and system-object filter. Delivery uses the existing strict scope policy.
 - Tracking is enabled. Verified [milestone 54 and nine stage issues](https://github.com/pchemguy/SQLiteInfoSchema/milestone/54) against campaign and task markers, exact membership and milestone associations before branch setup.
-- The maintainer approved the first [feature brief](FEATURE.md). The main architecture assessment is complete.
+- The maintainer approved the [feature brief](FEATURE.md). The [component design](FEATURE_DECOMPOSITION.md) is at its review checkpoint.
 
 ## Decisions and applicability
 
@@ -25,7 +25,8 @@
 | FDOCS-001 | Verified the published `main` baseline, preparation ownership, and tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md). |
 | FDOCS-002 | The maintainer approved [FEATURE.md](FEATURE.md) at proposal commit `19fea07` (blob `1ce0ded03bfdf626e10ac40763966f66b9816894`). |
 | FDOCS-003 | Reuse [ARCHITECTURE.md](ARCHITECTURE.md) at blob `30bb8816f64f4145a0eb9c661d5697c719a273dc` for component boundaries and connection lifecycle. The companion already provides writable storage and local helpers. The change is confined to companion setup and the existing catalog scans, with the current stats composition. |
+| FDOCS-004 | Proposed [FEATURE_DECOMPOSITION.md](FEATURE_DECOMPOSITION.md) for approval. It owns the inline configuration schema and the helper association and scan design. A SQL probe verified alias qualification, both trust settings, plain INSERT replacement, and rollback using a custom companion and a conflicting config table in the target schema. The probe exercised the proposed SQL pattern over the existing full catalog provider. |
 
 ## Pending transitions
 
-[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/210) was published in `10162dc` and its issue closure was verified. The approval checkpoint was published in `119255e` and [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/211) closure was verified. Publish the architecture assessment and verify [FDOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/212) closure before presenting the component design.
+[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/210) was published in `10162dc` and its issue closure was verified. The approval checkpoint was published in `119255e` and [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/211) closure was verified. The architecture assessment was published in `a64a823` and [FDOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/212) closure was verified. Component design approval is pending before specification work.
