@@ -288,11 +288,17 @@ def test_system_object_filter_follows_companion_config(db, open_db):
     assert rows(db, "SELECT isa()") == [(0,)]
     assert rows(db, config) == [(0, "integer")]
 
-    for invalid in (None, 2, 0.0, "0", b"0"):
-        with pytest.raises(sqlite3.IntegrityError):
-            db.execute(set_filter, (invalid,))
-        assert rows(db, config) == [(0, "integer")]
+    for value, storage, show_system in (
+        (2, "integer", False), (0.0, "real", True), ("0", "text", False), (b"0", "blob", False)
+    ):
+        db.execute(set_filter, (value,))
+        assert rows(db, config) == [(value, storage)]
+        assert (("sqlite_sequence",) in rows(db, tables)) == show_system
 
+    db.execute(set_filter, (0,))
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(set_filter, (None,))
+    assert rows(db, config) == [(0, "integer")]
     db.commit()
     db.execute("SAVEPOINT visibility")
     db.execute(set_filter, (1,))

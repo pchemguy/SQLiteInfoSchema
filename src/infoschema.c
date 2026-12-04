@@ -71,8 +71,7 @@ static const char infoschemaHexDigits[] = "0123456789abcdef";
 static const char infoschemaConfigSql[] =
     "CREATE TABLE \"%w\".\"~config\"("
     "property TEXT PRIMARY KEY ON CONFLICT REPLACE,"
-    "value ANY NOT NULL,"
-    "CHECK (property<>'hide_system' OR (typeof(value)='integer' AND value IN (0,1)))"
+    "value ANY NOT NULL"
     ") STRICT;"
     "INSERT INTO \"%w\".\"~config\"(property,value) VALUES ('hide_system',1);";
 

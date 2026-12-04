@@ -46,12 +46,12 @@ A default build activates the companion during connection open. For future conne
 
 ## Companion configuration
 
-The companion creates an ordinary table named `"~config"` and inserts `hide_system` with integer `1`. Its schema has a TEXT primary key `property` with `ON CONFLICT REPLACE` and a strict `ANY NOT NULL` column `value`. A plain `INSERT` sets or replaces the property. The `hide_system` property accepts only integer `0` or `1`. A plain insert with any other value raises a SQLite constraint error and preserves the previous row.
+The companion creates an ordinary table named `"~config"` and inserts `hide_system` with integer `1`. Its schema has a TEXT primary key `property` with `ON CONFLICT REPLACE` and a strict `ANY NOT NULL` column `value`. A plain `INSERT` sets or replaces the property and preserves the value's storage class.
 
 | `hide_system` | Companion table and index scans |
 | --- | --- |
-| Missing or integer `1` | Exclude names matching `GLOB 'sqlite_*'`. |
-| Integer `0` | Include all rows of the matching object type from the selected catalog. |
+| Numeric zero (`IS 0`) | Include all rows of the matching object type from the selected catalog. |
+| Missing or any other value | Exclude names matching `GLOB 'sqlite_*'`. |
 
 The companion `"~tables"` and `"~indexes"` helpers read the property from their own companion alias for each new scan. The target schema argument selects the catalog to scan. The public views target `main`. Companion stats count the same helper rows for their effective schema. Both trust settings are supported and config reads are subject to the caller's authorizer.
 
@@ -85,7 +85,7 @@ Order keys are ascending. Ties may appear in either order. The functions view ke
 | Initialization and scan ownership | Verify the actual built library and dispatcher. Exercise empty, restarted and independent scans, early close, and allocation, configuration, prepare and step failures. |
 | Catalogs | Compare full and typed rows, declared columns, source rowids, schema defaults and overrides with SQLite. Include internal objects, quoted identifiers, transaction changes, and denied reads. |
 | Inventories and statistics | Compare every provider against native results under the same registration state. Check connection-local metadata, full module counts, value types, partial or failed reads, and schema-specific measurements. |
-| Lifecycle and views | Exercise manual and startup activation, custom aliases and literal prefixes, read-only main, detachment, open caller transactions, blocked creation, and cleanup. Check twelve local mappings and their results under both trust settings. Verify repeated activation, rejection of a third argument, numeric config replacement, value rejection, filtering under both trust settings, rollback and reset, and parity between object counts and helper rows. |
+| Lifecycle and views | Exercise manual and startup activation, custom aliases and literal prefixes, read-only main, detachment, open caller transactions, blocked creation, and cleanup. Check twelve local mappings and their results under both trust settings. Verify repeated activation, rejection of a third argument, config replacement and storage classes, NULL rejection, filtering under both trust settings, rollback and reset, and parity between object counts and helper rows. |
 | Consumers | Read persistent views and fire persistent triggers over local named providers after reopen under both trust settings. Reject row writes and run the cross-interface shell and Python comparisons. |
 
 See the [delivery plan](PLAN.md) and [implementation tasks](TASKS.md) for executable verification boundaries.
