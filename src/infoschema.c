@@ -20,6 +20,12 @@
 # endif
 #endif
 
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+# define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
+#else
+# define INFOSCHEMA_MEMORY_NAME ":memory:"
+#endif
+
 typedef struct {
     const char *zName;
     const char *zDecl;
@@ -739,13 +745,6 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     infoschemaAppendViewsSql(sql, name, prefix, mainViewSql);
     return sqlite3_str_finish(sql);
 }
-
-
-#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-# define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
-#else
-# define INFOSCHEMA_MEMORY_NAME ":memory:"
-#endif
 
 
 static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
