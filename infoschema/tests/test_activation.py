@@ -184,14 +184,17 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
         INSERT INTO temp.pragma_user_version VALUES (99);
         CREATE VIEW metadata.aux_stats AS SELECT * FROM _stats('aux');
     """)
-    registry = rows(catalog, "PRAGMA module_list")
+    registry = set(rows(catalog, "PRAGMA module_list"))
+    assert ("pragma_function_list",) not in registry
     default = rows(catalog, "SELECT * FROM metadata.app_stats")
+    registry.add(("pragma_function_list",))
+    assert dict(default)["modules"] == len(registry)
     assert default == rows(catalog, "SELECT * FROM metadata._stats()")
     assert len(default) == 16 and dict(default)["user_version"] == 11
     for arg in (None, "", "main"):
         assert rows(catalog, "SELECT * FROM metadata._stats(?)", (arg,)) == default
     assert dict(rows(catalog, "SELECT * FROM metadata.aux_stats"))["user_version"] == 22
-    assert rows(catalog, "PRAGMA module_list") == registry
+    assert set(rows(catalog, "PRAGMA module_list")) == registry
 
 
 @pytest.mark.parametrize("trusted", [0, 1])

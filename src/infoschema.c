@@ -97,11 +97,11 @@ static const struct {
          " (5,'user_version',?4),"
          " (6,'journal_mode',?5),"
          " (7,'databases',?6),"
-         " (8,'functions_distinct',?7),"
-         " (9,'collations',?8),"
-         " (10,'modules',?9),"
-         " (11,'pragmas',?10),"
-         " (12,'compile_options',?11),"
+         " (8,'functions_distinct',(SELECT count(DISTINCT name) FROM pragma_function_list)),"
+         " (9,'collations',?7),"
+         " (10,'modules',?8),"
+         " (11,'pragmas',?9),"
+         " (12,'compile_options',?10),"
          " (13,'tables',(SELECT tables FROM catalog)),"
          " (14,'views',(SELECT views FROM catalog)),"
          " (15,'indexes',(SELECT indexes FROM catalog)),"
@@ -139,10 +139,10 @@ static const struct {
     int parameter;
 } infoschemaStatsInventoryPragmas[] = {
     {"PRAGMA database_list", 6},
-    {"PRAGMA collation_list", 8},
-    {"PRAGMA module_list", 9},
-    {"PRAGMA pragma_list", 10},
-    {"PRAGMA compile_options", 11}
+    {"PRAGMA collation_list", 7},
+    {"PRAGMA module_list", 8},
+    {"PRAGMA pragma_list", 9},
+    {"PRAGMA compile_options", 10}
 };
 
 static const char infoschemaMainViewSql[] =
@@ -222,7 +222,6 @@ static const sqlite3_module infoschemaCatalogModule = {
 /* #include "infoschema.h" */
 
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -506,62 +505,6 @@ static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *pla
 }
 
 
-/* Match SQL's default binary comparison for DISTINCT function names. */
-static int infoschemaCompareNames(const void *left, const void *right) {
-    return strcmp(*(char *const *)left, *(char *const *)right);
-}
-
-
-static int infoschemaStatsFunctionCount(sqlite3 *db, sqlite3_int64 *count) {
-    sqlite3_stmt *stmt = 0;
-    char **names = 0;
-    size_t size = 0, capacity = 0, i;
-    int rc = sqlite3_prepare_v2(db, "PRAGMA function_list", -1, &stmt, 0);
-    if (rc != SQLITE_OK) return rc;
-    while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-        const unsigned char *name = sqlite3_column_text(stmt, 0);
-        if (!name) {
-            rc = SQLITE_NOMEM;
-            break;
-        }
-        if (size == capacity) {
-            char **grown;
-            if (capacity > SIZE_MAX / 2 / sizeof(*names)) {
-                rc = SQLITE_NOMEM;
-                break;
-            }
-            capacity = capacity ? 2 * capacity : 64;
-            grown = sqlite3_realloc64(names, capacity * sizeof(*names));
-            if (!grown) {
-                rc = SQLITE_NOMEM;
-                break;
-            }
-            names = grown;
-        }
-        names[size] = sqlite3_mprintf("%s", (const char *)name);
-        if (!names[size]) {
-            rc = SQLITE_NOMEM;
-            break;
-        }
-        ++size;
-    }
-    sqlite3_finalize(stmt);
-    if (rc == SQLITE_DONE) {
-        *count = size != 0;
-        if (size > 1) {
-            qsort(names, size, sizeof(*names), infoschemaCompareNames);
-            for (i = 1; i < size; ++i) {
-                if (strcmp(names[i-1], names[i]) != 0) ++*count;
-            }
-        }
-        rc = SQLITE_OK;
-    }
-    for (i = 0; i < size; ++i) sqlite3_free(names[i]);
-    sqlite3_free(names);
-    return rc;
-}
-
-
 static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
                                         sqlite3_int64 *count) {
     sqlite3_stmt *stmt = 0;
@@ -613,10 +556,6 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
          i < sizeof(infoschemaStatsHeaderPragmas) / sizeof(*infoschemaStatsHeaderPragmas); ++i) {
         rc = infoschemaStatsBindHeader(tab->db, cur->stmt, (int)i + 2, schema,
                                        infoschemaStatsHeaderPragmas[i]);
-    }
-    if (rc == SQLITE_OK) {
-        rc = infoschemaStatsFunctionCount(tab->db, &count);
-        if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, 7, count);
     }
     for (i = 0; rc == SQLITE_OK &&
          i < sizeof(infoschemaStatsInventoryPragmas) / sizeof(*infoschemaStatsInventoryPragmas); ++i) {

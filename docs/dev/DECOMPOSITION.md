@@ -30,7 +30,7 @@ The module descriptor supplies no `xUpdate`. A successful first or subsequent st
 
 - **Catalog.** `infoschemaCatalogFilter` resolves the effective schema from the default or a supplied SQL value. It formats the identifier and projected schema text with SQLite's escaping primitives, then prepares and starts the full or typed query. The full catalog projects the source rowid. The typed definitions specify the type predicates and ordering.
 - **Inventory.** `infoschemaFilter` prepares the chosen native PRAGMA on the active handle. `infoschemaCatalogColumn` splits a compile option at the first equals sign and forwards other inventory values unchanged.
-- **Statistics.** `infoschemaStatsFilter` prepares the result query against the selected catalog and binds the effective schema and four schema-qualified header or journal PRAGMAs. It counts function names by sorting and deduplicating native registrations with binary comparison. It counts rows from the other native inventory PRAGMAs and uses catalog predicates for the object counts. Temporary PRAGMA statements are finalized during setup. The cursor owns the ordered result statement.
+- **Statistics.** `infoschemaStatsFilter` prepares the result query against the selected catalog and binds the effective schema and four schema-qualified header or journal PRAGMAs. The result query counts function names with `SELECT count(DISTINCT name) FROM pragma_function_list` and uses catalog predicates for the object counts. Preparing it can register `pragma_function_list` before the native inventory PRAGMAs run, so that entry contributes to the module count. Temporary PRAGMA statements are finalized during setup. The cursor owns the ordered result statement.
 
 ## Activation routines
 

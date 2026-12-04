@@ -118,7 +118,11 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
     for narg in (1, 2):
         db.create_function("stats_overload", narg, lambda *args: len(args))
 
-    registry = rows(db, "PRAGMA module_list")
+    registry = set(rows(db, "PRAGMA module_list"))
+    assert ("pragma_function_list",) not in registry
+    initial_stats = rows(db, "SELECT * FROM main.named_stats")
+    registry.add(("pragma_function_list",))
+    assert set(rows(db, "PRAGMA module_list")) == registry
     inventory = {
         "databases": len(rows(db, "PRAGMA database_list")),
         "functions_distinct": len({row[0] for row in rows(db, "PRAGMA function_list")}),
@@ -142,7 +146,7 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         return [(key, measurement[key]) for key in KEYS]
 
     main = expected("main")
-    assert rows(db, "SELECT * FROM main.named_stats") == main
+    assert initial_stats == main
     assert rows(db, "SELECT * FROM main.named_stats()") == main
     for arg in (None, "", "  ", "main", "aux", "temp", ' quoted " schema '):
         schema = arg if arg and arg.strip() else "main"
@@ -151,7 +155,7 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         assert cursor.fetchall() == expected(schema)
     assert rows(db, "SELECT * FROM main.aux_stats()") == expected("aux")
     assert rows(db, "SELECT * FROM main.aux_stats(NULL)") == main
-    assert rows(db, "PRAGMA module_list") == registry
+    assert set(rows(db, "PRAGMA module_list")) == registry
     assert declarations(db, "named_stats") == [
         ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1)
     ]

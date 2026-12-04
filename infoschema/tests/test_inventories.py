@@ -79,8 +79,8 @@ def test_module_registry(db):
 
 def test_default_modules_view_exposes_the_full_registry(db):
     db.execute("SELECT isa()").fetchone()
-    native = sorted(rows(db, "PRAGMA module_list"))
     count = rows(db, "SELECT value FROM information_schema.stats WHERE name='modules'")
+    native = sorted(rows(db, "PRAGMA module_list"))
     assert rows(db, "SELECT * FROM information_schema.modules") == native
     assert count == [(len(native),)]
 

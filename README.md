@@ -71,7 +71,7 @@ SELECT name, value FROM information_schema._stats('aux') WHERE name IN ('journal
 DETACH aux;
 ```
 
-The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. `functions_distinct` counts unique function names. The module count includes all registered modules. The text or integer storage class of each value is preserved. The `stats` view reports the schema-specific values for `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
+The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. `functions_distinct` counts unique function names. The module count includes all registered modules. Preparing a statistics scan can register SQLite's `pragma_function_list` module before that count is taken. The text or integer storage class of each value is preserved. The `stats` view reports the schema-specific values for `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 
 ## Activation and custom names
 
