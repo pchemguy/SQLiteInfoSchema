@@ -32,6 +32,33 @@ typedef struct {
     const char *zSql;
 } InfoschemaDef;
 
+typedef struct {
+    sqlite3_vtab base;
+    sqlite3 *db;
+    const InfoschemaDef *def;
+    char *catalogSchema;
+    int schemaColumn;
+} InfoschemaVtab;
+
+typedef struct {
+    sqlite3_vtab_cursor base;
+    sqlite3_stmt *stmt;
+    sqlite3_int64 rowid;
+    int eof;
+} InfoschemaCursor;
+
+typedef struct {
+    char *name;
+    char *viewSql;
+} InfoschemaActivation;
+
+typedef struct {
+    const char *saved;
+    const char *desired;
+    int hasSaved;
+    int hasDesired;
+} InfoschemaAttachments;
+
 static const InfoschemaDef infoschemaCatalogDef = {
     "pragma_schema",
     "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
@@ -162,21 +189,6 @@ static const struct {
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-    sqlite3_vtab base;
-    sqlite3 *db;
-    const InfoschemaDef *def;
-    char *catalogSchema;
-    int schemaColumn;
-} InfoschemaVtab;
-
-typedef struct {
-    sqlite3_vtab_cursor base;
-    sqlite3_stmt *stmt;
-    sqlite3_int64 rowid;
-    int eof;
-} InfoschemaCursor;
-
 
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
                              const char *const *argv, sqlite3_vtab **out,
@@ -302,18 +314,6 @@ static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
     return SQLITE_OK;
 }
 
-
-typedef struct {
-    char *name;
-    char *viewSql;
-} InfoschemaActivation;
-
-typedef struct {
-    const char *saved;
-    const char *desired;
-    int hasSaved;
-    int hasDesired;
-} InfoschemaAttachments;
 
 static const char infoschemaActivationKey[] = "SQLiteInfoSchema.activation";
 static const char infoschemaDefaultName[] = "information_schema";
