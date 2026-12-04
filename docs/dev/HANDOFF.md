@@ -19,3 +19,9 @@ Campaign 027 renames all twelve companion helper tables to use the fixed `zz__` 
 Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Generated SQL and direct callers quote the helper identifiers. The [revision result](reviews/028_bde2cc4-tilde-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
 
 Campaign 029 delivers live `hide_system` updates and helper-backed catalog statistics. All schema-aware public views use `main`. The [implementation report](features/029_68a8f23-live-hide-system/IMPLEMENTATION-REPORT.md) and [feature archive](features/029_68a8f23-live-hide-system/README.md) record verification and integration evidence.
+
+## Active revision 030
+
+The [revision plan](reviews/030_c0f54a1-remove-hide-system/REVISION-PLAN.md) covers the reported crash, removal of `hide_system`, and restoration of the fixed system-object filter. Branch `revision/030_c0f54a1-remove-hide-system` starts from `main` at `c0f54a1c1e5cfe07f3d6707bb360ee4296cfc129` and targets `main`.
+
+The plan is at its review checkpoint.
