@@ -249,6 +249,7 @@ def test_activation_flags_and_arguments(db):
     assert all(value & 0x80000 for _, value in flags)
     for args in [(None,), (1,), (b"x",), ("select",), ("main",), ("temp",),
                  ("0x",), ("bad-name",), ("x y",), ("x\x00y",), ("x", "q;"),
+                 ("x$y",), ("caf\u00e9",), ("x", "0p"), ("x", "p$"), ("x", "p\u00e9"),
                  ("x", 1), ("NULL", None)]:
         placeholders = ",".join("?" for _ in args)
         with pytest.raises(sqlite3.OperationalError, match="isa:"):
@@ -256,6 +257,8 @@ def test_activation_flags_and_arguments(db):
     with pytest.raises(sqlite3.OperationalError, match="wrong number"):
         rows(db, "SELECT isa('', '', '')")
     assert schemas(db) == ["main"]
+    assert rows(db, "SELECT isa('_meta2', '_app1_')") == [(0,)]
+    assert companion_views(db, "_meta2") == expected_views("_app1_")
 
 
 @pytest.mark.parametrize("trusted", [0, 1])

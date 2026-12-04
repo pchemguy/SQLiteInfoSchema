@@ -22,7 +22,7 @@ The eponymous query always selects the full catalog. Named instances use the ful
 | Omitted | Default to `main`. | Use the creation default for a named instance and `main` for the eponymous query. |
 | NULL | A bare case-insensitive `NULL` token sets the default to `main`. | SQL NULL explicitly selects `main` even if a named instance was created with another default. |
 | Empty or whitespace-only name | A quoted empty or whitespace-only name defaults to `main`. | Explicitly select `main`. |
-| Nonblank schema | Use an identifier or quoted name. Preserve the contents of nonblank quoted names, including spaces. Quoted `'NULL'` is a literal schema name. | Pass TEXT, including a bound parameter. Preserve its characters, including leading and trailing spaces. The text `'NULL'` is a literal schema name. |
+| Nonblank schema | Use a bare identifier matching `[A-Za-z_][A-Za-z0-9_]*` or a quoted name. Preserve the contents of nonblank quoted names, including spaces. Quoted `'NULL'` is a literal schema name. | Pass TEXT, including a bound parameter. Preserve its characters, including leading and trailing spaces. The text `'NULL'` is a literal schema name. |
 | Invalid input | Reject malformed syntax. | Reject non-TEXT values other than SQL NULL and embedded NUL bytes. |
 
 The full catalog, typed catalogs, and stats expose one hidden `schema_name TEXT` column. A caller can supply one argument or use an equality on that column. The scan reports a SQLite error if the effective schema is unavailable. An inventory instance validates the first creation argument by the same grammar and then ignores it. Inventory instances have no hidden input and accept zero query arguments.
@@ -38,7 +38,7 @@ All providers are read-only and declared `SQLITE_VTAB_INNOCUOUS`. The eponymous 
 
 ## Activation
 
-`isa()`, `isa(name)`, and `isa(name, prefix)` are DIRECTONLY and accept TEXT arguments. Omitted or empty arguments use `information_schema` and an empty prefix. Nonempty inputs must satisfy identifier syntax and cannot contain embedded NUL bytes. The alias rejects SQLite keywords and the reserved schema names `main` and `temp` case-insensitively. The validated prefix is used verbatim.
+`isa()`, `isa(name)`, and `isa(name, prefix)` are DIRECTONLY and accept TEXT arguments. Omitted or empty arguments use `information_schema` and an empty prefix. Nonempty inputs must match `[A-Za-z_][A-Za-z0-9_]*` and cannot contain embedded NUL bytes. The alias rejects SQLite keywords and the reserved schema names `main` and `temp` case-insensitively. The validated prefix is used verbatim.
 
 A valid call on a connection with an owned companion returns zero. The lookup verifies the recorded attachment and its ownership-marked catalog view. With no owned companion the requested alias must be free. A successful call creates the private in-memory attachment, its local backing tables, and views. Use SQLite's `DETACH DATABASE` to remove it and call `isa` again to choose a different alias or prefix. A failed operation reports the SQLite error, preserves application attachments, and attempts to remove any newly created incomplete companion. If cleanup also fails, the error includes that failure and the incomplete attachment is not recorded as owned.
 

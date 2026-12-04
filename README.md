@@ -75,7 +75,7 @@ The statistics rows cover SQLite version and source ID, database header values a
 
 ## Activation and custom names
 
-Call `isa()`, `isa(name)`, or `isa(name, prefix)` from top-level SQL. Supplied arguments must be text. The alias must be a valid identifier other than a SQLite keyword, `main`, or `temp`. A nonempty prefix must also be a valid identifier and is applied verbatim to the view names. Omitted or empty arguments use `information_schema` and an empty prefix. A valid call returns zero and leaves an existing companion as it is. To change the alias or prefix, detach the companion and activate it again. The helper names such as `_tables` keep their spelling under a custom alias.
+Call `isa()`, `isa(name)`, or `isa(name, prefix)` from top-level SQL. Supplied arguments must be text. A nonempty alias or prefix must start with an ASCII letter or underscore and may also contain digits after the first character. The alias cannot be a SQLite keyword, `main`, or `temp`. The prefix is applied verbatim to the view names. Omitted or empty arguments use `information_schema` and an empty prefix. A valid call returns zero and leaves an existing companion as it is. To change the alias or prefix, detach the companion and activate it again. The helper names such as `_tables` keep their spelling under a custom alias.
 
 ```sql
 DETACH DATABASE information_schema;

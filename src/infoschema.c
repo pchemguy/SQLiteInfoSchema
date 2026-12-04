@@ -366,18 +366,15 @@ static int infoschemaActivationError(char **error, const char *message) {
 
 
 static int infoschemaIdentifierStart(unsigned char c) {
-    return c == '_' || c >= 0x80 || (c >= 'A' && c <= 'Z') ||
-           (c >= 'a' && c <= 'z');
+    return c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
 }
 
 
 static int infoschemaIdentifier(const char *text) {
     const unsigned char *p = (const unsigned char *)text;
-    if (!infoschemaIdentifierStart(*p) || strncmp(text, "\xef\xbb\xbf", 3) == 0) {
-        return 0;
-    }
+    if (!infoschemaIdentifierStart(*p)) return 0;
     for (++p; *p; ++p) {
-        if (!infoschemaIdentifierStart(*p) && *p != '$' && (*p < '0' || *p > '9')) {
+        if (!infoschemaIdentifierStart(*p) && (*p < '0' || *p > '9')) {
             return 0;
         }
     }

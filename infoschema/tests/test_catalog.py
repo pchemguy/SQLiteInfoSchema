@@ -160,6 +160,8 @@ def test_denied_catalog_read_and_recovery(catalog, name):
 
 
 def test_named_catalog_arguments(omit_autoactivation, catalog):
+    catalog.execute("ATTACH ':memory:' AS _aux2")
+    catalog.execute("CREATE TABLE _aux2.ordinary_name(id)")
     catalog.execute("""ATTACH ':memory:' AS "NULL" """)
     catalog.execute("""ATTACH ':memory:' AS "a""b" """)
     catalog.execute('CREATE TABLE "NULL".literal_name(id)')
@@ -170,6 +172,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     for arguments, source in [
         ("", "main"), ("()", "main"), ("(nUlL)", "main"), ("('')", "main"),
         ("('   ')", "main"), ("(aux)", "aux"), ("(temp)", "temp"),
+        ("(_aux2)", "_aux2"),
         ("('NULL')", '"NULL"'), ('("a""b")', '"a""b"'),
     ]:
         catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
@@ -180,7 +183,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
         catalog.execute("DROP TABLE temp.named_catalog")
     assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
 
-    for arguments in ("(main + aux)", "('main' 'aux')"):
+    for arguments in ("(main + aux)", "('main' 'aux')", "(123)", "(aux$1)", "(caf\u00e9)"):
         with pytest.raises(sqlite3.OperationalError, match="expected an optional schema name"):
             catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING pragma_schema{arguments}")
 
