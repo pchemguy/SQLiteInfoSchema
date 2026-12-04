@@ -937,10 +937,16 @@ static int infoschemaInit(sqlite3 *db) {
 
 
 #ifdef SQLITE_CORE
+
+
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db);
 }
+
+
 #else
+
+
 # if defined(_WIN32)
 __declspec(dllexport)
 # endif
@@ -949,4 +955,6 @@ int sqlite3_infoschema_init(sqlite3 *db, char **err, const sqlite3_api_routines 
     (void)err;
     return infoschemaInit(db);
 }
+
+
 #endif
