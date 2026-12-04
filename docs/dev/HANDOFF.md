@@ -20,8 +20,4 @@ Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Gener
 
 Campaign 029 delivers live `hide_system` updates and helper-backed catalog statistics. All schema-aware public views use `main`. The [implementation report](features/029_68a8f23-live-hide-system/IMPLEMENTATION-REPORT.md) and [feature archive](features/029_68a8f23-live-hide-system/README.md) record verification and integration evidence.
 
-## Active revision 030
-
-The [revision plan](reviews/030_c0f54a1-remove-hide-system/REVISION-PLAN.md) covers the reported crash, removal of `hide_system`, and restoration of the fixed system-object filter. Branch `revision/030_c0f54a1-remove-hide-system` starts from `main` at `c0f54a1c1e5cfe07f3d6707bb360ee4296cfc129` and targets `main`.
-
-The maintainer approved implementation. V-001 is complete. See the [baseline results](reviews/030_c0f54a1-remove-hide-system/REVISION-REPORT.md).
+Campaign 030 removes the visibility option and restores fixed filtering for SQLite system tables and indexes. The `isa()` function accepts zero, one, or two arguments, and stats still count the corresponding catalog helpers. The [revision result](reviews/030_c0f54a1-remove-hide-system/REVISION-REPORT.md) records the verified implementation and the Linux crash-reproduction limit.

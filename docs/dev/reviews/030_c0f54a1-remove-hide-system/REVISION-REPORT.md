@@ -20,3 +20,16 @@ The activation function registers only arities zero, one, and two. Valid calls o
 Updated the README, specification, architecture, decomposition, delivery plan, tasks, reference SQL, and affected tests. The suite checks rejection of a third argument, fixed filtering after repeated activation and detachment, and preservation of names such as `sqliteXdemo` and `sqliteXcode`. Under both trust settings, the stats test checks each helper count for `main` and `aux`, with distinct table and index totals, and verifies authorizer denial and recovery through the index helper.
 
 Verification after the source and test changes returned 198 passed for each GCC startup policy from the repository root.
+
+## V-003 — Final verification
+
+Rebuilt SQLite 3.55.0 from the revised source using the GCC harness command `./sqlite_build.sh --preset bare`, with the Info Schema extension and extra auto-extension dispatcher enabled. The startup-enabled build used `CFLAGS=-O0`. The startup-omitted build also defined `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`. Ran the same pytest command as in V-001 from both supported working directories.
+
+| Linux build | Repository root | `infoschema/` |
+| --- | --- | --- |
+| GCC with startup activation | 198 passed | 198 passed |
+| GCC with startup activation omitted | 198 passed | 198 passed |
+
+The full suite includes native callback and fault probes, stored-view checks under both trust settings, schema override and transaction checks, and shell comparisons. The source, tests, and current design and usage docs contain no visibility-option references. The diff leaves the prior release and closed campaign records intact.
+
+The candidate passed all available checks for return to `main`. The maintainer's reported crash was unobserved before and after the change on Linux. Windows and DB Browser were unavailable for verification.
