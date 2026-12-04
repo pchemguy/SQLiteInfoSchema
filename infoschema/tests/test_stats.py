@@ -73,16 +73,16 @@ def assert_object_counts(db, expected):
 
 def test_object_counts_and_rollback(catalog, open_db):
     assert_object_counts(open_db(), [0, 0, 0, 0])
-    assert_object_counts(catalog, [2, 1, 1, 1])
+    assert_object_counts(catalog, [3, 1, 2, 1])
     catalog.execute("SAVEPOINT objects")
     catalog.execute("CREATE TABLE main.extra(x)")
     catalog.execute("CREATE VIEW main.extra_view AS SELECT x FROM extra")
     catalog.execute("CREATE INDEX main.extra_index ON extra(x)")
     catalog.execute("CREATE TRIGGER main.extra_trigger AFTER INSERT ON extra BEGIN SELECT 1; END")
-    assert_object_counts(catalog, [3, 2, 2, 2])
+    assert_object_counts(catalog, [4, 2, 3, 2])
     catalog.execute("ROLLBACK TO objects")
     catalog.execute("RELEASE objects")
-    assert_object_counts(catalog, [2, 1, 1, 1])
+    assert_object_counts(catalog, [3, 1, 2, 1])
 
 
 def test_measurements_ignore_application_tables_with_matching_names(catalog):
@@ -91,6 +91,46 @@ def test_measurements_ignore_application_tables_with_matching_names(catalog):
     catalog.execute("CREATE TEMP TABLE indexes(decoy)")
     catalog.execute("INSERT INTO temp.indexes VALUES (1), (2), (3)")
     assert dict(compare(catalog, "information_schema.stats")) == before
+
+@pytest.mark.parametrize("trusted", [0, 1])
+def test_companion_stats_count_live_helpers(omit_autoactivation, catalog, trusted):
+    catalog.execute(f"PRAGMA trusted_schema={trusted}")
+    assert rows(catalog, "SELECT isa('metadata', 'app_')") == [(0,)]
+    catalog.executescript("""
+        PRAGMA main.user_version=11;
+        PRAGMA aux.user_version=22;
+        CREATE TABLE aux.owned(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE);
+        CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'stats');
+    """)
+    public = "SELECT * FROM metadata.app_stats"
+    helper = 'SELECT * FROM metadata."~stats"(?)'
+    independent = rows(catalog, "SELECT * FROM temp.independent")
+    for mode in (0, 1, 0):
+        assert rows(catalog, "SELECT isa('', '', ?)", (mode,)) == [(0,)]
+        for schema, version in (("main", 11), ("aux", 22)):
+            measured = rows(catalog, helper, (schema,))
+            assert tuple(key for key, _ in measured) == KEYS
+            actual = dict(measured)
+            assert actual["user_version"] == version
+            for kind in OBJECTS:
+                count, = rows(catalog, f'SELECT count(*) FROM metadata."~{kind}"(?)', (schema,))[0]
+                assert actual[kind] == count
+            if schema == "main":
+                assert rows(catalog, public) == measured
+                assert (actual["tables"], actual["indexes"]) == (3 - mode, 2 - mode)
+        assert rows(catalog, "SELECT * FROM temp.independent") == independent
+
+    def authorizer(action, name, column, database, source):
+        if action == sqlite3.SQLITE_READ and database == "metadata" and name == "~indexes":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    catalog.set_authorizer(authorizer)
+    with pytest.raises(sqlite3.DatabaseError):
+        rows(catalog, public)
+    catalog.set_authorizer(None)
+    assert rows(catalog, public) == rows(catalog, helper, ("main",))
+
 
 def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivation, open_db, tmp_path):
     db = open_db(tmp_path / "main.db")

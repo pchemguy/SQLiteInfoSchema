@@ -6,11 +6,11 @@ The components below live in [src/infoschema.c](../../src/infoschema.c). The [ar
 
 | Component | Responsibility and ownership |
 | --- | --- |
-| `sqlite3InfoschemaInit` and `infoschemaInit` | Dispatcher entry and initialization. Register one module and the three fixed arities of `isa`, then apply the startup activation policy. |
+| `sqlite3InfoschemaInit` and `infoschemaInit` | Dispatcher entry and initialization. Register one module and the four fixed arities of `isa`, then apply the startup activation policy. |
 | `InfoschemaDef`, `infoschemaCatalogDef`, `infoschemaNamedDefs` | Immutable names, virtual table declarations, and backing SQL. Each entry in the named definition array also records the hidden schema column index or the inventory sentinel. |
-| `InfoschemaVtab` | Owns the virtual table wrapper and any parsed creation default. Borrows the `sqlite3 *` and immutable definition. `base` is the first member. |
+| `InfoschemaVtab` | Owns the virtual table wrapper, any parsed creation default, and the token for a generated helper that uses companion state. Borrows the `sqlite3 *` and immutable definition. `base` is the first member. |
 | `InfoschemaCursor` | Owns the active result statement, scan position and EOF flag. `base` is the first member. Each open cursor has separate state. |
-| `InfoschemaActivation` | Connection client data owns the saved alias and the stored catalog view SQL containing its ownership token. SQLite invokes `infoschemaFreeActivation` to release it. |
+| `InfoschemaActivation` | Connection client data owns the saved alias and the stored catalog view SQL containing its ownership token, along with the active visibility mode. SQLite invokes `infoschemaFreeActivation` to release it. |
 
 ## Virtual table callbacks
 
@@ -28,15 +28,15 @@ The module descriptor supplies no `xUpdate`. A successful first or subsequent st
 
 ## Scan paths
 
-- **Catalog.** `infoschemaCatalogFilter` resolves the effective schema from the default or a supplied SQL value. It formats the identifier and projected schema text with SQLite's escaping primitives, then prepares and starts the full or typed query. The full catalog projects the source rowid. The typed definitions specify the type predicates and ordering.
+- **Catalog.** `infoschemaCatalogFilter` resolves the effective schema from the default or a supplied SQL value. It formats the identifier and projected schema text with SQLite's escaping primitives, then prepares and starts the full or typed query. The full catalog projects the source rowid. The typed definitions specify the type predicates and ordering. The companion's table and index scans carry the current visibility mode into those predicates.
 - **Inventory.** `infoschemaFilter` prepares the chosen native PRAGMA on the active handle. `infoschemaCatalogColumn` splits a compile option at the first equals sign and forwards other inventory values unchanged.
-- **Statistics.** `infoschemaStatsFilter` prepares the result query against the selected catalog and binds the effective schema and four schema-qualified header or journal PRAGMAs. The result query counts function names with `SELECT count(DISTINCT name) FROM pragma_function_list` and uses catalog predicates for the object counts. Preparing it can register `pragma_function_list` before the native inventory PRAGMAs run, so that entry contributes to the module count. Temporary PRAGMA statements are finalized during setup. The cursor owns the ordered result statement.
+- **Statistics.** `infoschemaStatsFilter` prepares the result query for the effective schema and binds the effective schema and four schema-qualified header or journal PRAGMAs. The result query counts function names with `SELECT count(DISTINCT name) FROM pragma_function_list` and combines the four actual local helper counts via `UNION ALL` for the companion. An independent stats instance uses catalog predicates for its counts. Preparing it can register `pragma_function_list` before the native inventory PRAGMAs run, so that entry contributes to the module count. Temporary PRAGMA statements are finalized during setup. The cursor owns the ordered result statement.
 
 ## Activation routines
 
-`infoschemaActivateSql` validates supplied value types and byte lengths, calls `infoschemaInitActivate`, and translates the result to integer zero or a SQLite error. The initializer calls the same C activator with empty defaults for startup. The caller frees any error string returned through the output parameter.
+`infoschemaActivateSql` validates supplied value types and byte lengths, calls `infoschemaInitActivate`, and translates the result to integer zero or a SQLite error. The initializer calls the same C activator with default naming and visibility for startup. The caller frees any error string returned through the output parameter.
 
-`infoschemaInitActivate` validates names, tests attachment ownership and checks the requested alias. `infoschemaNewViewSql` creates the marked catalog view definition. `infoschemaCreateSchemaSql` assembles DDL for the named instances and appends the views. `infoschemaAttachMemory` executes the private memory attach while preserving the original connection flags. With an open caller transaction, `infoschemaFinishNewAttachment` commits or rolls back the new attachment's B-tree only. The activator records successful ownership after creation and attempts detach on failure. Temporary SQL strings are released on exit.
+`infoschemaInitActivate` validates names, tests attachment ownership and checks the requested alias. An already owned companion receives the visibility update without recreating its objects. `infoschemaNewViewSql` creates the marked catalog view definition. `infoschemaCreateSchemaSql` assembles DDL for the named instances and appends the views. `infoschemaAttachMemory` executes the private memory attach while preserving the original connection flags. With an open caller transaction, `infoschemaFinishNewAttachment` commits or rolls back the new attachment's B-tree only. The activator records successful ownership after creation and attempts detach on failure. Temporary SQL strings are released on exit.
 
 ## Verification ownership
 

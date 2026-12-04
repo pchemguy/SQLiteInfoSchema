@@ -2,7 +2,7 @@
 
 ## Current gate
 
-Ready. The [feature tasks](FEATURE-TASKS.md), blob `3dad6715a849b60f9982fb034754c80c8bb544f7`, cover the [accepted feature plan](FEATURE-PLAN.md) and [specification](FEATURE-SPEC.md). The [layout](layout.md) supplies the source and test owners.
+Ready. The [feature tasks](FEATURE-TASKS.md), blob `3dad6715a849b60f9982fb034754c80c8bb544f7`, cover the [accepted feature plan](FEATURE-PLAN.md) and [specification](FEATURE-SPEC.md). The [layout](../../layout.md) supplies the source and test owners.
 
 | Milestone | Delivery count | Assessment |
 | --- | --- | --- |

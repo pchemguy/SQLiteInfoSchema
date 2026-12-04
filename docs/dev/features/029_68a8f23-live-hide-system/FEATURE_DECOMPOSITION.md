@@ -1,6 +1,6 @@
 # Design for live visibility and helper-backed stats
 
-The [feature brief](FEATURE.md) adds connection-local visibility to the existing companion lifecycle and derives catalog statistics from the companion helpers. The [main architecture](ARCHITECTURE.md) continues to own initialization, attachment, and metadata access. The changes fit the activation and provider components in the [main decomposition](DECOMPOSITION.md).
+The [feature brief](FEATURE.md) adds connection-local visibility to the existing companion lifecycle and derives catalog statistics from the companion helpers. The [main architecture](../../ARCHITECTURE.md) continues to own initialization, attachment, and metadata access. The changes fit the activation and provider components in the [main decomposition](../../DECOMPOSITION.md).
 
 ## SQL entry point
 

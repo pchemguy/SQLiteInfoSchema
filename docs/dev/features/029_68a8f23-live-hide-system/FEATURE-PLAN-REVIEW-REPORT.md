@@ -2,7 +2,7 @@
 
 ## Current gate
 
-Ready for strategy review. The [feature plan](FEATURE-PLAN.md), blob `b5ae1918cd74e93020e83f19df4c7dbdf8c6b6d7`, was checked against the [specification](FEATURE-SPEC.md), blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d`, accepted at `ed91c5a3ebef4e70b80cd23c225445b300780913`, and the [component design](FEATURE_DECOMPOSITION.md). The [existing layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`, is the referenced allocation for the strategy. Its dependent layout assessment precedes task derivation.
+Ready for strategy review. The [feature plan](FEATURE-PLAN.md), blob `b5ae1918cd74e93020e83f19df4c7dbdf8c6b6d7`, was checked against the [specification](FEATURE-SPEC.md), blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d`, accepted at `ed91c5a3ebef4e70b80cd23c225445b300780913`, and the [component design](FEATURE_DECOMPOSITION.md). The [existing layout](../../layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`, is the referenced allocation for the strategy. Its dependent layout assessment precedes task derivation.
 
 ## Coverage
 
@@ -16,4 +16,4 @@ Checked the phase structure, dependency, observable exits, and referenced artifa
 
 ## Revision 1 — Layout assessment
 
-The existing [layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`, places initialization, activation state, and provider callbacks in the existing extension source. Activation, catalog, statistics, and surface tests already have separate owners, and the README and reference queries own user and verification SQL. Neither phase milestone requires a new file category or build input. The combined plan and layout are Ready for task derivation.
+The existing [layout](../../layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`, places initialization, activation state, and provider callbacks in the existing extension source. Activation, catalog, statistics, and surface tests already have separate owners, and the README and reference queries own user and verification SQL. Neither phase milestone requires a new file category or build input. The combined plan and layout are Ready for task derivation.

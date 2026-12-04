@@ -165,11 +165,11 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     catalog.execute("SAVEPOINT catalog_changes")
     catalog.execute("CREATE TABLE main.pending(id)")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
-    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(4,)]
     catalog.execute("ROLLBACK TO catalog_changes")
     catalog.execute("RELEASE catalog_changes")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
-    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -245,20 +245,56 @@ def test_view_prefix_preserves_readable_sources(db, prefix):
 
 def test_activation_flags_and_arguments(db):
     flags = rows(db, "SELECT narg, flags FROM pragma_function_list WHERE name='isa' ORDER BY narg")
-    assert [arity for arity, _ in flags] == [0, 1, 2]
+    assert [arity for arity, _ in flags] == [0, 1, 2, 3]
     assert all(value & 0x80000 for _, value in flags)
     for args in [(None,), (1,), (b"x",), ("select",), ("main",), ("temp",),
                  ("0x",), ("bad-name",), ("x y",), ("x\x00y",), ("x", "q;"),
                  ("x$y",), ("caf\u00e9",), ("x", "0p"), ("x", "p$"), ("x", "p\u00e9"),
-                 ("x", 1), ("NULL", None)]:
+                 ("x", 1), ("NULL", None), ("", "", ""), ("", "", None),
+                 ("", "", 0.0), ("", "", -1), ("", "", 2), ("", "", 4294967296)]:
         placeholders = ",".join("?" for _ in args)
         with pytest.raises(sqlite3.OperationalError, match="isa:"):
             rows(db, f"SELECT isa({placeholders})", args)
     with pytest.raises(sqlite3.OperationalError, match="wrong number"):
-        rows(db, "SELECT isa('', '', '')")
+        rows(db, "SELECT isa('', '', 0, '')")
     assert schemas(db) == ["main"]
     assert rows(db, "SELECT isa('_meta2', '_app1_')") == [(0,)]
     assert companion_views(db, "_meta2") == expected_views("_app1_")
+
+
+def test_live_system_object_visibility(db, open_db):
+    peer = open_db()
+    for handle in (db, peer):
+        handle.executescript("""
+            CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE);
+            CREATE TABLE sqliteXdemo(id);
+            CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'tables');
+        """)
+        assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
+    tables = "SELECT name FROM metadata.app_tables"
+    indexes = "SELECT name FROM metadata.app_indexes"
+    all_tables = [("sqliteXdemo",), ("sqlite_sequence",), ("widget",)]
+    assert rows(db, tables) == all_tables
+    assert rows(db, indexes) == [("sqlite_autoindex_widget_1",)]
+
+    before = rows(db, "SELECT name, sql FROM metadata.sqlite_schema ORDER BY name")
+    assert rows(db, "SELECT isa('', '', 1)") == [(0,)]
+    assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
+    assert rows(db, indexes) == []
+    with pytest.raises(sqlite3.OperationalError, match="hide_system"):
+        rows(db, "SELECT isa('', '', 2)")
+    assert rows(db, indexes) == []
+    assert rows(peer, tables) == all_tables
+    assert rows(db, "SELECT name FROM temp.independent") == [("sqliteXdemo",), ("widget",)]
+    assert rows(db, "SELECT isa('', '', 0)") == [(0,)]
+    assert rows(db, tables) == all_tables
+    assert rows(db, "SELECT name, sql FROM metadata.sqlite_schema ORDER BY name") == before
+
+    db.execute("DETACH metadata")
+    assert rows(db, "SELECT isa('', '', 1)") == [(0,)]
+    assert rows(db, "SELECT name FROM information_schema.indexes") == []
+    assert rows(db, "SELECT isa()") == [(0,)]
+    assert rows(db, "SELECT name FROM information_schema.indexes") == [("sqlite_autoindex_widget_1",)]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -464,12 +500,17 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
         if not omitted:
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
             assert companion_views(handle) == expected_views()
+            handle.execute("CREATE TABLE example(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE)")
+            assert rows(handle, "SELECT name FROM information_schema.tables") == [("example",), ("sqlite_sequence",)]
+            assert rows(handle, "SELECT name FROM information_schema.indexes") == [("sqlite_autoindex_example_1",)]
             assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
             assert schemas(handle) == ["main", "information_schema"]
             assert rows(handle, "SELECT name FROM information_schema.databases") == [("main",), ("information_schema",)]
             assert rows(handle, "SELECT value FROM information_schema.stats WHERE name='databases'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
-    assert rows(opted_out, "SELECT narg FROM information_schema.functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
+    assert rows(opted_out, "SELECT narg FROM information_schema.functions WHERE name='isa' ORDER BY narg") == [
+        (0,), (1,), (2,), (3,),
+    ]
     assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []
     assert companion_views(opted_out) == expected_views()
 

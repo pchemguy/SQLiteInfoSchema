@@ -1,6 +1,6 @@
 # Live system-object visibility and helper-backed stats specification
 
-This feature refines [activation](SPEC.md#activation), [provider behavior](SPEC.md#providers-and-result-behavior), and [companion views](SPEC.md#companion-views). The [feature brief](FEATURE.md) owns scope and the [component design](FEATURE_DECOMPOSITION.md) owns state and query composition.
+This feature refines [activation](../../SPEC.md#activation), [provider behavior](../../SPEC.md#providers-and-result-behavior), and [companion views](../../SPEC.md#companion-views). The [feature brief](FEATURE.md) owns scope and the [component design](FEATURE_DECOMPOSITION.md) owns state and query composition.
 
 ## Activation and visibility
 

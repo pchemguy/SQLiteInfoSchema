@@ -1,6 +1,6 @@
 # Delivery plan for live system-object visibility
 
-Deliver the [feature specification](FEATURE-SPEC.md) through the existing activation and provider components in the [component design](FEATURE_DECOMPOSITION.md). The feature builds on the typed catalogs and companion already delivered under the [main plan](PLAN.md). It uses the existing [repository layout](layout.md).
+Deliver the [feature specification](FEATURE-SPEC.md) through the existing activation and provider components in the [component design](FEATURE_DECOMPOSITION.md). The feature builds on the typed catalogs and companion already delivered under the [main plan](../../PLAN.md). It uses the existing [repository layout](../../layout.md).
 
 ## Phase 1 — Live visibility and matching catalog statistics
 
@@ -17,4 +17,4 @@ Show the maintainer the same catalog before and after toggling the filter, with 
 
 Integrate the verified phase into `main` with its settled contracts and task evidence. Verify the integrated result using the custom SQLite build and record the toolchain, loaded runtime, and native checks actually run. Record unavailable platform checks separately.
 
-Follow the [main distribution plan](PLAN.md#integration-verification-and-distribution) for the phase release. Package the reviewed source as `infoschema.c` with `infoschema.c.sha256`, exercise the package-name and content checks, and publish from the verified default-branch commit.
+Follow the [main distribution plan](../../PLAN.md#integration-verification-and-distribution) for the phase release. Package the reviewed source as `infoschema.c` with `infoschema.c.sha256`, exercise the package-name and content checks, and publish from the verified default-branch commit.
