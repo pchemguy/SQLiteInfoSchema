@@ -15,7 +15,7 @@ OBJECTS = {"tables": "information_schema.tables", "views": "information_schema.v
 
 def test_statistics_schema_rows_and_types(db):
     db.execute("SELECT isa()")
-    assert declarations(db, "information_schema.zz__stats") == [
+    assert declarations(db, "information_schema.~stats") == [
         ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1),
     ]
     measured = compare(db, "information_schema.stats")
@@ -24,7 +24,7 @@ def test_statistics_schema_rows_and_types(db):
     assert rows(db, "SELECT typeof(name),typeof(value) FROM information_schema.stats") == [
         ("text", "text" if key in text else "integer") for key in KEYS
     ]
-    assert rows(db, "SELECT rowid FROM information_schema.zz__stats") == [(n,) for n in range(1, 17)]
+    assert rows(db, 'SELECT rowid FROM information_schema."~stats"') == [(n,) for n in range(1, 17)]
     assert rows(db, "SELECT name FROM information_schema.stats WHERE name='databases' AND value='1'") == []
 
 

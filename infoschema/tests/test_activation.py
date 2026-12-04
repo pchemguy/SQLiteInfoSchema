@@ -29,8 +29,8 @@ INVENTORY_COLUMNS = {
 
 
 COMPANION_TABLES = (
-    "zz__catalog", "zz__modules", "zz__collations", "zz__compile_options", "zz__functions", "zz__pragmas",
-    "zz__tables", "zz__views", "zz__indexes", "zz__triggers", "zz__databases", "zz__stats",
+    "~catalog", "~modules", "~collations", "~compile_options", "~functions", "~pragmas",
+    "~tables", "~views", "~indexes", "~triggers", "~databases", "~stats",
 )
 
 
@@ -125,7 +125,7 @@ def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, sche
     assert ("pragma_module_list",) not in expected
     assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert sorted(rows(db, "PRAGMA module_list")) == expected
-    assert rows(db, f"SELECT * FROM {schema}.zz__modules ORDER BY name") == expected
+    assert rows(db, f'SELECT * FROM {schema}."~modules" ORDER BY name') == expected
     assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == expected
     assert sorted(rows(db, "PRAGMA module_list")) == expected
 
@@ -138,12 +138,12 @@ def test_migrated_inventory_views_use_native_instances(db, trusted, schema, pref
     assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     for name in NATIVE_INVENTORIES:
         expected = native_inventory(db, name)
-        assert Counter(rows(db, f"SELECT * FROM {schema}.zz__{name}")) == Counter(expected)
+        assert Counter(rows(db, f'SELECT * FROM {schema}."~{name}"')) == Counter(expected)
         assert_rows(name, rows(db, f"SELECT * FROM {schema}.{prefix}{name}"), expected)
     functions = native_inventory(db, "functions")
     filtered = [row for row in functions if row[-1] == 0]
     assert len(filtered) < len(functions)
-    for source in ("zz__functions", f"{prefix}functions"):
+    for source in ('"~functions"', f"{prefix}functions"):
         assert Counter(rows(db, f"SELECT * FROM {schema}.{source} WHERE flags = 0")) == Counter(filtered)
     assert sorted(rows(db, "PRAGMA module_list")) == registry
 
@@ -182,17 +182,17 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
         CREATE TEMP TABLE stats(name, value);
         CREATE TEMP TABLE pragma_user_version(user_version);
         INSERT INTO temp.pragma_user_version VALUES (99);
-        CREATE VIEW metadata.aux_stats AS SELECT * FROM zz__stats('aux');
+        CREATE VIEW metadata.aux_stats AS SELECT * FROM "~stats"('aux');
     """)
     registry = set(rows(catalog, "PRAGMA module_list"))
     assert ("pragma_function_list",) not in registry
     default = rows(catalog, "SELECT * FROM metadata.app_stats")
     registry.add(("pragma_function_list",))
     assert dict(default)["modules"] == len(registry)
-    assert default == rows(catalog, "SELECT * FROM metadata.zz__stats()")
+    assert default == rows(catalog, 'SELECT * FROM metadata."~stats"()')
     assert len(default) == 16 and dict(default)["user_version"] == 11
     for arg in (None, "", "main"):
-        assert rows(catalog, "SELECT * FROM metadata.zz__stats(?)", (arg,)) == default
+        assert rows(catalog, 'SELECT * FROM metadata."~stats"(?)', (arg,)) == default
     assert dict(rows(catalog, "SELECT * FROM metadata.aux_stats"))["user_version"] == 22
     assert set(rows(catalog, "PRAGMA module_list")) == registry
 
@@ -202,10 +202,10 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
     assert rows(catalog, "SELECT isa('metadata', 'app_')") == [(0,)]
     for name in ("tables", "views", "indexes", "triggers"):
-        helper = f"metadata.zz__{name}"
+        helper = f'metadata."~{name}"'
         view = f"metadata.app_{name}"
         ddl = rows(catalog, "SELECT sql FROM metadata.sqlite_schema WHERE name=?", (f"app_{name}",))[0][0]
-        assert f"FROM zz__{name} ORDER BY" in ddl
+        assert f'FROM "~{name}" ORDER BY' in ddl
 
         main = rows(catalog, REFERENCES[name])
         assert rows(catalog, f"SELECT * FROM {view}") == main
@@ -213,7 +213,7 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
         for argument in (None, "", "main"):
             assert rows(catalog, f"SELECT * FROM {helper}(?)", (argument,)) == main
 
-        catalog.execute(f"CREATE VIEW metadata.aux_{name} AS SELECT * FROM zz__{name}('aux')")
+        catalog.execute(f"""CREATE VIEW metadata.aux_{name} AS SELECT * FROM "~{name}"('aux')""")
         aux = rows(catalog, f"SELECT * FROM {helper}('aux')")
         assert aux and aux != main
         assert rows(catalog, f"SELECT * FROM metadata.aux_{name}") == aux
@@ -274,12 +274,12 @@ def test_activation_view_and_directonly(db, trusted):
     assert [column[0] for column in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
     expected_catalog = rows(db, "SELECT * FROM pragma_schema")
     assert cursor.fetchall() == expected_catalog
-    assert rows(db, "SELECT * FROM metadata.zz__catalog") == expected_catalog
+    assert rows(db, 'SELECT * FROM metadata."~catalog"') == expected_catalog
     db.executescript("ATTACH ':memory:' AS aux; CREATE TABLE aux.attached_widget(id)")
-    assert rows(db, "SELECT name FROM metadata.zz__catalog('aux')") == [("attached_widget",)]
+    assert rows(db, 'SELECT name FROM metadata."~catalog"(?)', ("aux",)) == [("attached_widget",)]
     assert rows(db, "SELECT * FROM metadata.app_main_schema") == expected_catalog
-    assert rows(db, "SELECT sql FROM metadata.sqlite_schema WHERE name='zz__catalog'") == [
-        ("CREATE VIRTUAL TABLE zz__catalog USING pragma_schema",)
+    assert rows(db, "SELECT sql FROM metadata.sqlite_schema WHERE name='~catalog'") == [
+        ('CREATE VIRTUAL TABLE "~catalog" USING pragma_schema',)
     ]
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):
         rows(db, "SELECT * FROM deferred_activation")
@@ -369,17 +369,17 @@ def test_activation_sql_errors_and_recovery(db, action):
     assert companion_views(db, "second") == expected_views("q")
 
 
-def test_activation_cleans_up_when_a_view_name_matches_a_helper(db):
+def test_activation_accepts_zz_view_prefix_with_tilde_helpers(db):
     db.execute("ATTACH ':memory:' AS aux")
-    with pytest.raises(sqlite3.OperationalError, match=r"\bzz__functions\b.*already exists"):
-        rows(db, "SELECT isa('metadata', 'zz__')")
-    assert schemas(db) == ["main", "aux"]
-
-    assert rows(db, "SELECT isa('metadata', '_')") == [(0,)]
-    assert companion_views(db, "metadata") == expected_views("_")
+    assert rows(db, "SELECT isa('metadata', 'zz__')") == [(0,)]
+    assert schemas(db) == ["main", "aux", "metadata"]
+    assert companion_views(db, "metadata") == expected_views("zz__")
     assert rows(db, "SELECT name FROM metadata.sqlite_schema WHERE type='table' ORDER BY name") == [
         (name,) for name in sorted(COMPANION_TABLES)
     ]
+    assert rows(db, "SELECT * FROM metadata.zz__functions") == rows(
+        db, 'SELECT * FROM metadata."~functions" ORDER BY builtin, name, narg'
+    )
 
 
 def test_activation_catalog_lookup_ignores_same_named_application_table(db):
@@ -537,8 +537,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
 
 
 @pytest.mark.parametrize("denied", [
-    "zz__catalog", "zz__modules", "zz__pragmas", "zz__databases", "zz__indexes",
-    "zz__stats", "compile_options",
+    "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats", "compile_options",
 ])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")

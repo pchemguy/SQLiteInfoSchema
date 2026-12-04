@@ -147,42 +147,42 @@ static const struct {
 
 static const char infoschemaMainViewSql[] =
     "CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
-    "SELECT rowid, type, name, tbl_name, sql FROM zz__catalog "
+    "SELECT rowid, type, name, tbl_name, sql FROM \"~catalog\" "
     "ORDER BY type, tbl_name, name";
 
 static const struct {
     const char *name;
     const char *query;
 } infoschemaViews[] = {
-    {"functions", "SELECT * FROM zz__functions ORDER BY builtin, name, narg"},
-    {"modules", "SELECT name FROM zz__modules ORDER BY name"},
-    {"collations", "SELECT * FROM zz__collations ORDER BY seq"},
-    {"pragmas", "SELECT * FROM zz__pragmas ORDER BY name"},
-    {"databases", "SELECT * FROM zz__databases ORDER BY seq"},
-    {"compile_options", "SELECT * FROM zz__compile_options ORDER BY name"},
-    {"tables", "SELECT name, sql FROM zz__tables ORDER BY name"},
-    {"views", "SELECT name, sql FROM zz__views ORDER BY name"},
-    {"indexes", "SELECT name, tbl_name, sql FROM zz__indexes ORDER BY tbl_name, name"},
-    {"triggers", "SELECT name, sql FROM zz__triggers ORDER BY name"},
-    {"stats", "SELECT name, value FROM zz__stats"},
+    {"functions", "SELECT * FROM \"~functions\" ORDER BY builtin, name, narg"},
+    {"modules", "SELECT name FROM \"~modules\" ORDER BY name"},
+    {"collations", "SELECT * FROM \"~collations\" ORDER BY seq"},
+    {"pragmas", "SELECT * FROM \"~pragmas\" ORDER BY name"},
+    {"databases", "SELECT * FROM \"~databases\" ORDER BY seq"},
+    {"compile_options", "SELECT * FROM \"~compile_options\" ORDER BY name"},
+    {"tables", "SELECT name, sql FROM \"~tables\" ORDER BY name"},
+    {"views", "SELECT name, sql FROM \"~views\" ORDER BY name"},
+    {"indexes", "SELECT name, tbl_name, sql FROM \"~indexes\" ORDER BY tbl_name, name"},
+    {"triggers", "SELECT name, sql FROM \"~triggers\" ORDER BY name"},
+    {"stats", "SELECT name, value FROM \"~stats\""},
 };
 
 static const struct {
     const char *name;
     const char *arguments;
 } infoschemaInstances[] = {
-    {"zz__catalog", ""},
-    {"zz__modules", "(NULL, 'module_list')"},
-    {"zz__collations", "(NULL, 'collation_list')"},
-    {"zz__compile_options", "(NULL, 'compile_options')"},
-    {"zz__functions", "(NULL, 'function_list')"},
-    {"zz__pragmas", "(NULL, 'pragma_list')"},
-    {"zz__tables", "(NULL, 'tables')"},
-    {"zz__views", "(NULL, 'views')"},
-    {"zz__indexes", "(NULL, 'indexes')"},
-    {"zz__triggers", "(NULL, 'triggers')"},
-    {"zz__databases", "(NULL, 'database_list')"},
-    {"zz__stats", "(NULL, 'stats')"},
+    {"~catalog", ""},
+    {"~modules", "(NULL, 'module_list')"},
+    {"~collations", "(NULL, 'collation_list')"},
+    {"~compile_options", "(NULL, 'compile_options')"},
+    {"~functions", "(NULL, 'function_list')"},
+    {"~pragmas", "(NULL, 'pragma_list')"},
+    {"~tables", "(NULL, 'tables')"},
+    {"~views", "(NULL, 'views')"},
+    {"~indexes", "(NULL, 'indexes')"},
+    {"~triggers", "(NULL, 'triggers')"},
+    {"~databases", "(NULL, 'database_list')"},
+    {"~stats", "(NULL, 'stats')"},
 };
 
 /* Catalog virtual table callbacks. */
@@ -674,7 +674,7 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
     for (i = 0; i < sizeof(infoschemaInstances) / sizeof(*infoschemaInstances); ++i) {
-        sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".%s USING pragma_schema%s;",
+        sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".\"%w\" USING pragma_schema%s;",
                             name, infoschemaInstances[i].name, infoschemaInstances[i].arguments);
     }
     infoschemaAppendViewsSql(sql, name, prefix, mainViewSql);
