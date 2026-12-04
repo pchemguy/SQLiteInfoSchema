@@ -33,7 +33,8 @@
 | FDOCS-006 | [Feature delivery strategy](FEATURE-PLAN.md), blob `b5ae1918cd74e93020e83f19df4c7dbdf8c6b6d7`, and its [review report](FEATURE-PLAN-REVIEW-REPORT.md), approved after publication at `5d1aabf5ff5b70b2ad34db5030ec3e1a7476a9f5`. |
 | FDOCS-007 | Reused [layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`. Existing source, tests, and reference SQL locations cover the change. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready. |
 | FDOCS-008 | [Feature tasks](FEATURE-TASKS.md), blob `3dad6715a849b60f9982fb034754c80c8bb544f7`, and [task review](FEATURE-TASKS-REVIEW-REPORT.md). The maintainer's finish-and-implement directive covers this document checkpoint. |
+| FDOCS-009 | The [package review](FEATURE-QC-REPORT.md) is Ready against the accepted source set at `447fe515f6dfa777410c92471677bb2e03c2d860`. |
 
 ## Pending transitions
 
-The [FDOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/204) layout checkpoint `715836c08ea53476f541305f349ccabc5a696263` is published and its closure is verified. Publish the task list and close its issue before whole-package QC.
+The [FDOCS-008](https://github.com/pchemguy/SQLiteInfoSchema/issues/205) task checkpoint `447fe515f6dfa777410c92471677bb2e03c2d860` is published and its closure is verified. Publish and close FDOCS-009, integrate preparation into `main`, close milestone 51 after verifying the merge, and activate the authorized feature phase.
