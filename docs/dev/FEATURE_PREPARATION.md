@@ -29,7 +29,7 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | FDOCS-003 | Reuse the main architecture for activation and named catalog providers. |
 | FDOCS-004 | The decomposition locates obsolete registrations and surviving callbacks. |
 | FDOCS-005 | The contract covers migration, full registry counts, and literal prefixes. |
-| FDOCS-006 | Pending. |
+| FDOCS-006 | Phase 16 defines a delivery milestone and final review and release milestone. |
 | FDOCS-007 | Pending. |
 | FDOCS-008 | Pending. |
 | FDOCS-009 | Pending. |
