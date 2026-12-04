@@ -275,7 +275,7 @@ def test_system_object_filter_follows_companion_config(db, open_db):
     set_filter = 'INSERT INTO metadata."~config" VALUES (\'hide_system\', ?)'
     tables = "SELECT name FROM metadata.app_tables"
     indexes = "SELECT name FROM metadata.app_indexes"
-    assert rows(db, config) == []
+    assert rows(db, config) == [(1, "integer")]
     assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
     assert rows(db, indexes) == [("sqliteXcode",)]
 
@@ -284,7 +284,7 @@ def test_system_object_filter_follows_companion_config(db, open_db):
     assert rows(db, tables) == [("sqliteXdemo",), ("sqlite_sequence",), ("widget",)]
     assert rows(db, indexes) == [("sqliteXcode",), ("sqlite_autoindex_widget_1",)]
     assert rows(db, "SELECT name FROM temp.independent") == [("sqliteXdemo",), ("widget",)]
-    assert rows(peer, config) == []
+    assert rows(peer, config) == [(1, "integer")]
     assert rows(db, "SELECT isa()") == [(0,)]
     assert rows(db, config) == [(0, "integer")]
 
@@ -304,13 +304,14 @@ def test_system_object_filter_follows_companion_config(db, open_db):
     assert rows(db, config) == [(0, "integer")]
     assert ("sqlite_sequence",) in rows(db, tables)
     db.execute('DELETE FROM metadata."~config" WHERE property=\'hide_system\'')
+    assert rows(db, config) == []
     assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
 
     db.execute(set_filter, (0,))
     db.commit()
     db.execute("DETACH DATABASE metadata")
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
-    assert rows(db, config) == []
+    assert rows(db, config) == [(1, "integer")]
     assert rows(db, tables) == [("sqliteXdemo",), ("widget",)]
     assert rows(db, indexes) == [("sqliteXcode",)]
 
@@ -518,6 +519,7 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
         if not omitted:
             assert rows(handle, "SELECT * FROM information_schema.main_schema") == []
             assert companion_views(handle) == expected_views()
+            assert rows(handle, 'SELECT * FROM information_schema."~config"') == [("hide_system", 1)]
             handle.execute("CREATE TABLE example(id INTEGER PRIMARY KEY AUTOINCREMENT, code UNIQUE)")
             assert rows(handle, "SELECT name FROM information_schema.tables") == [("example",)]
             assert rows(handle, "SELECT name FROM information_schema.indexes") == []
@@ -590,6 +592,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
     if finish == "commit":
         expected_tables.append("caller_change")
     assert companion_tables == [(name,) for name in sorted(expected_tables)]
+    assert rows(db, 'SELECT * FROM information_schema."~config"') == [("hide_system", 1)]
     assert rows(db, "SELECT name FROM information_schema.main_schema") == [("example",)]
     db.execute("DETACH DATABASE information_schema")
     assert schemas(db) == ["main"]

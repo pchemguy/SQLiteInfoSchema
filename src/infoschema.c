@@ -73,7 +73,8 @@ static const char infoschemaConfigSql[] =
     "property TEXT PRIMARY KEY ON CONFLICT REPLACE,"
     "value ANY NOT NULL,"
     "CHECK (property<>'hide_system' OR (typeof(value)='integer' AND value IN (0,1)))"
-    ") STRICT;";
+    ") STRICT;"
+    "INSERT INTO \"%w\".\"~config\"(property,value) VALUES ('hide_system',1);";
 
 static const char infoschemaShowSystemSql[] =
     "(SELECT value FROM \"%w\".\"~config\" WHERE property='hide_system') IS 0 OR ";
@@ -750,7 +751,7 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                                       const char *token) {
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
-    sqlite3_str_appendf(sql, infoschemaConfigSql, name);
+    sqlite3_str_appendf(sql, infoschemaConfigSql, name, name);
     for (i = 0; i < sizeof(infoschemaInstances) / sizeof(*infoschemaInstances); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".\"%w\" USING pragma_schema",
                             name, infoschemaInstances[i].name);

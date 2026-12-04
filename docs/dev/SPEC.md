@@ -46,7 +46,7 @@ A default build activates the companion during connection open. For future conne
 
 ## Companion configuration
 
-The companion creates an empty ordinary table named `"~config"`. Its schema has a TEXT primary key `property` with `ON CONFLICT REPLACE` and a strict `ANY NOT NULL` column `value`. A plain `INSERT` sets or replaces the property. The `hide_system` property accepts only integer `0` or `1`. A plain insert with any other value raises a SQLite constraint error and preserves the previous row.
+The companion creates an ordinary table named `"~config"` and inserts `hide_system` with integer `1`. Its schema has a TEXT primary key `property` with `ON CONFLICT REPLACE` and a strict `ANY NOT NULL` column `value`. A plain `INSERT` sets or replaces the property. The `hide_system` property accepts only integer `0` or `1`. A plain insert with any other value raises a SQLite constraint error and preserves the previous row.
 
 | `hide_system` | Companion table and index scans |
 | --- | --- |
@@ -55,7 +55,7 @@ The companion creates an empty ordinary table named `"~config"`. Its schema has 
 
 The companion `"~tables"` and `"~indexes"` helpers read the property from their own companion alias for each new scan. The target schema argument selects the catalog to scan. The public views target `main`. Companion stats count the same helper rows for their effective schema. Both trust settings are supported and config reads are subject to the caller's authorizer.
 
-Configuration writes are connection-local and follow SQLite transactions. Rolling back a write restores the previous value. Deleting the property restores the default. Repeated activation preserves the setting on the active companion. A fresh activation after detachment creates an empty config table.
+Configuration writes are connection-local and follow SQLite transactions. Rolling back a write restores the previous value. Deleting the property applies the hidden default. Repeated activation preserves the setting on the active companion. A fresh activation after detachment inserts the default row.
 
 ## Companion views
 

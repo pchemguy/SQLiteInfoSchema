@@ -11,3 +11,7 @@ Ready. Main [specification](SPEC.md) blob `e9b9a9d4c56f079a4821354bcabca55190a75
 ## Revision 2
 
 Ready. Reviewed [SPEC](SPEC.md) at blob `12331d67d8d7610a9a493bab9742bb847097b79b`. The config storage, accepted numeric values, default, prefix and alias behavior, and stats parity match the feature and runtime verification. See the [feature 031 phase review](features/031_7f9b494-companion-config/PHASE-REPORT.md).
+
+## Revision 3
+
+Ready. Reviewed [SPEC](SPEC.md) at blob `0608c8c9e76c0f87fb5e4b47aef7f4e6deceea2c`. Verified the stored integer default on fresh and recreated companions, its survival of caller rollback, and the hidden behavior after deleting the property. All 201 tests passed at both pytest roots with Linux startup activation enabled and compiled out.

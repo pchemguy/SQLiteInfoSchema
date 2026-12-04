@@ -75,7 +75,7 @@ The statistics rows cover SQLite version and source ID, database header values a
 
 ## Show SQLite system objects
 
-Set the companion's `hide_system` property to integer `0` to include SQLite system tables and indexes in the listings and stats counts. Use integer `1` or delete the property to restore the default. Each plain insert replaces the previous value for this property.
+Activation inserts `hide_system` with integer `1`. Set it to integer `0` to include SQLite system tables and indexes in the listings and stats counts. Setting it to `1` or deleting the property hides them again. Each plain insert replaces the previous value for this property.
 
 ```sql
 INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 0);

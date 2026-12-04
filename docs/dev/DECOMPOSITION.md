@@ -40,7 +40,7 @@ The module descriptor supplies no `xUpdate`. A successful first or subsequent st
 
 ## Configuration storage
 
-The companion owns `"~config"` as an ordinary strict table. SQLite owns its property values and transaction state. The key is TEXT with `ON CONFLICT REPLACE`. The strict `ANY NOT NULL` value preserves storage classes, and a property-specific check restricts `hide_system` to integers `0` and `1`. Activation creates the table in the companion setup batch. The table keeps its name when public views use a prefix.
+The companion owns `"~config"` as an ordinary strict table. SQLite owns its property values and transaction state. The key is TEXT with `ON CONFLICT REPLACE`. The strict `ANY NOT NULL` value preserves storage classes, and a property-specific check restricts `hide_system` to integers `0` and `1`. Activation creates the table and inserts `hide_system = 1` in the companion setup batch. The table keeps its name when public views use a prefix.
 
 ## Verification ownership
 
