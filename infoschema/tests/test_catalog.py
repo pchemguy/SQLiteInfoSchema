@@ -163,17 +163,15 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     catalog.execute("ATTACH ':memory:' AS _aux2")
     catalog.execute("CREATE TABLE _aux2.ordinary_name(id)")
     catalog.execute("""ATTACH ':memory:' AS "NULL" """)
-    catalog.execute("""ATTACH ':memory:' AS "a""b" """)
     catalog.execute('CREATE TABLE "NULL".literal_name(id)')
-    catalog.execute('CREATE TABLE "a""b".quoted_name(id)')
     modules = rows(catalog, "PRAGMA module_list")
     assert modules.count(("pragma_schema",)) == 1
     reference = "SELECT rowid, type, name, tbl_name, sql FROM {}.sqlite_schema ORDER BY type, tbl_name, name"
     for arguments, source in [
         ("", "main"), ("()", "main"), ("(nUlL)", "main"), ("('')", "main"),
         ("('   ')", "main"), ("(aux)", "aux"), ("(temp)", "temp"),
-        ("(_aux2)", "_aux2"),
-        ("('NULL')", '"NULL"'), ('("a""b")', '"a""b"'),
+        ("(_aux2)", "_aux2"), ("('_aux2')", "_aux2"), ('("_aux2")', "_aux2"),
+        ("(`_aux2`)", "_aux2"), ("([_aux2])", "_aux2"), ("('NULL')", '"NULL"'),
     ]:
         catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
         assert declarations(catalog, "named_catalog") == [
@@ -183,7 +181,10 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
         catalog.execute("DROP TABLE temp.named_catalog")
     assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
 
-    for arguments in ("(main + aux)", "('main' 'aux')", "(123)", "(aux$1)", "(caf\u00e9)"):
+    for arguments in (
+        "(main + aux)", "('main' 'aux')", "(123)", "(aux$1)", "(caf\u00e9)",
+        "('aux-db')", '("aux-db")', "(`aux-db`)", "([aux-db])", '("a""b")', "('123')", "(' aux ')",
+    ):
         with pytest.raises(sqlite3.OperationalError, match="expected an optional schema name"):
             catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING pragma_schema{arguments}")
 

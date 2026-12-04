@@ -384,7 +384,6 @@ static int infoschemaIdentifier(const char *text) {
 
 static int infoschemaParseCatalogName(const char *arg, char **schema) {
     size_t len;
-    char *read, *write;
     char quote, close;
     *schema = 0;
     arg += strspn(arg, infoschemaWhitespace);
@@ -392,32 +391,20 @@ static int infoschemaParseCatalogName(const char *arg, char **schema) {
     while (len && strchr(infoschemaWhitespace, arg[len - 1])) --len;
     if (!len) return SQLITE_OK;
 
-    *schema = sqlite3_mprintf("%.*s", (int)len, arg);
-    if (!*schema) return SQLITE_NOMEM;
-    quote = **schema;
+    quote = *arg;
     if (quote == '\'' || quote == '"' || quote == '`' || quote == '[') {
         close = quote == '[' ? ']' : quote;
-        if (len < 2 || (*schema)[len - 1] != close) goto invalid;
-        (*schema)[len - 1] = 0;
-        write = *schema;
-        for (read = *schema + 1; *read; ++read) {
-            if (*read == close) {
-                if (quote == '[' || read[1] != close) goto invalid;
-                ++read;
-            }
-            *write++ = *read;
-        }
-        *write = 0;
-        if ((*schema)[strspn(*schema, infoschemaWhitespace)]) return SQLITE_OK;
-    } else {
-        if (!infoschemaIdentifier(*schema)) goto invalid;
-        if (sqlite3_stricmp(*schema, "NULL") != 0) return SQLITE_OK;
+        if (len < 2 || arg[len - 1] != close) return SQLITE_ERROR;
+        ++arg;
+        len -= 2;
+        if (strspn(arg, infoschemaWhitespace) == len) return SQLITE_OK;
+    } else if (len == 4 && sqlite3_strnicmp(arg, "NULL", 4) == 0) {
+        return SQLITE_OK;
     }
-    sqlite3_free(*schema);
-    *schema = 0;
-    return SQLITE_OK;
 
-invalid:
+    *schema = sqlite3_mprintf("%.*s", (int)len, arg);
+    if (!*schema) return SQLITE_NOMEM;
+    if (infoschemaIdentifier(*schema)) return SQLITE_OK;
     sqlite3_free(*schema);
     *schema = 0;
     return SQLITE_ERROR;
