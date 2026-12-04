@@ -28,7 +28,7 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | FDOCS-002 | The maintainer approved the published feature brief and selected autodoc and implementation. |
 | FDOCS-003 | Reuse the main architecture for activation and named catalog providers. |
 | FDOCS-004 | The decomposition locates obsolete registrations and surviving callbacks. |
-| FDOCS-005 | Pending. |
+| FDOCS-005 | The contract covers migration, full registry counts, and literal prefixes. |
 | FDOCS-006 | Pending. |
 | FDOCS-007 | Pending. |
 | FDOCS-008 | Pending. |
