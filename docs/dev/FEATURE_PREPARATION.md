@@ -5,25 +5,27 @@
 - Campaign `029_68a8f23` starts from `68a8f23fa88447d11a53b732eed3cf94dabc340b` on `main`.
 - Preparation runs on `design-docs/029_68a8f23-live-hide-system` for integration into `main`. The intended implementation branch is `feature/029_68a8f23-live-hide-system` from the published preparation.
 - The maintainer requested live system-object visibility through the third `isa()` argument and actual helper counts combined with SQL `UNION ALL`.
+- The maintainer added public `stats` target selection to the scope after confirming that the view stays on `main` today while a direct `"~stats"('aux')` call reports `aux`.
 - The baseline owners are [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), [delivery plan](PLAN.md), and [tasks](TASKS.md). The [feature documentation checklist](FEATURE_DOCS_TASKS.md) owns preparation checkoffs.
 
 ## Current control
 
-- Interactive single-pass preparation covers live `hide_system` and companion catalog stats.
+- Interactive single-pass preparation covers live `hide_system`, helper-backed stats counts, and target schema selection for the public `stats` view.
 - Tracking is enabled under [repository guidance](../../AGENTS.md). Verified [milestone 51](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) and the nine qualified issues [#198–#206](https://github.com/pchemguy/SQLiteInfoSchema/milestone/51) against their task markers and milestone associations before repository writes.
-- FDOCS-001 is published and its issue closure is verified. FDOCS-002 presents the [first feature brief](FEATURE.md) and pauses for approval.
+- FDOCS-001 is published and its issue closure is verified. FDOCS-002 presents the [revised feature brief](FEATURE.md) and pauses for first approval.
 
 ## Decisions and applicability
 
 - Request scope is connection-local visibility changes without detaching the companion, including `0` or omission to show system objects and `1` to hide them, and actual SQL counts from the helpers.
 - The proposed brief preserves independent named provider behavior and the existing companion stats result contract. Examine provider composition and activation state in the design assessments after brief approval.
+- The revised brief proposes an explicit connection-local SQL selection for public `stats`, with `main` as the initial target. Design and specification own the selection API and error behavior. Verify that changing the target on an active companion switches both header measurements and helper counts, and that explicit helper calls continue to use their argument.
 
 ## Stage evidence
 
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Confirmed the published baseline and preparation ownership, and verified the tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md) and its existing `design-docs/ai-logs` branch. The maintainer removed the copied transcript template in `3c6f7c2`. |
-| FDOCS-002 | [First feature brief](FEATURE.md), blob `58486a7a66d61ee307545dea6ab7256446fd0650`, checked against the requested live toggle, default visibility, actual helper counts, and retained provider behavior. First approval pending. |
+| FDOCS-002 | [Revised feature brief](FEATURE.md), blob `7e6aa3ee339850387ca678f81ab44ac2ae949a12`, checked against the live toggle, actual helper counts, and the added public stats schema selection. Supersedes the original unapproved proposal at `3be1b5dbd0b4db9a5f04dffc0b76c49498b43df1`. First approval pending. |
 
 ## Pending transitions
 
