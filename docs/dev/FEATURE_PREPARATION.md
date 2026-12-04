@@ -20,12 +20,18 @@ Campaign `022_15a9d26` starts from `main` at `15a9d26527bd8e1d54c4cc9704e1eba4d0
 
 ## Preparation and tracking
 
-This campaign uses interactive, single-pass preparation. Its first review covers the feature brief. Earlier campaigns' approvals apply to their own documents. Tracking is enabled by the project instructions. The nine template tasks were read back with their exact campaign markers and association to [milestone 47](https://github.com/pchemguy/SQLiteInfoSchema/milestone/47) before branch creation. [First task](https://github.com/pchemguy/SQLiteInfoSchema/issues/178) · [Brief review task](https://github.com/pchemguy/SQLiteInfoSchema/issues/179) · [Final package check](https://github.com/pchemguy/SQLiteInfoSchema/issues/186)
+The maintainer approved the brief and selected autodoc, one pass, and implementation through release. Earlier campaigns' approvals apply to their own documents. Tracking is enabled by the project instructions. The nine template tasks were read back with their exact campaign markers and association to [milestone 47](https://github.com/pchemguy/SQLiteInfoSchema/milestone/47) before branch creation. [First task](https://github.com/pchemguy/SQLiteInfoSchema/issues/178) · [Brief review task](https://github.com/pchemguy/SQLiteInfoSchema/issues/179) · [Final package check](https://github.com/pchemguy/SQLiteInfoSchema/issues/186)
 
 | Stage | Evidence |
 | --- | --- |
 | FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../AI_DISCLOSURE.md) and [manual provenance guidance](../ai-logs/AGENTS.md) are already in place. |
-| FDOCS-002 | The [feature brief](FEATURE.md) proposes retirement scope and upgrade behavior. Acceptance is pending. |
-| FDOCS-003 through FDOCS-009 | Pending the brief and subsequent preparation stages. |
+| FDOCS-002 | The maintainer approved the published feature brief and selected autodoc and implementation. |
+| FDOCS-003 | Pending. |
+| FDOCS-004 | Pending. |
+| FDOCS-005 | Pending. |
+| FDOCS-006 | Pending. |
+| FDOCS-007 | Pending. |
+| FDOCS-008 | Pending. |
+| FDOCS-009 | Pending. |
 
-The current checkpoint is human review of `docs/dev/FEATURE.md`. The detail design, implementation and release follow their respective project gates.
+The approved scope proceeds through package review and Phase 16 tracking before implementation.
