@@ -23,7 +23,7 @@ ORDER BY seq;
 ```sql
 SELECT name, sql
 FROM main.sqlite_schema
-WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
+WHERE type = 'table'
 ORDER BY name;
 ```
 
@@ -41,7 +41,7 @@ ORDER BY name;
 ```sql
 SELECT name, tbl_name, sql
 FROM main.sqlite_schema
-WHERE type = 'index' AND name NOT GLOB 'sqlite_*'
+WHERE type = 'index'
 ORDER BY tbl_name, name;
 ```
 
