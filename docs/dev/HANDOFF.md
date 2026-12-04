@@ -17,3 +17,9 @@ Campaign 026 groups the declarative SQL definitions in the guarded candidate hea
 Campaign 027 renames all twelve companion helper tables to use the fixed `zz__` prefix. The corresponding view SQL, direct queries, tests, and documentation use the new names. The [revision result](reviews/027_cf13937-zz-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
 
 Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Generated SQL and direct callers quote the helper identifiers. The [revision result](reviews/028_bde2cc4-tilde-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
+
+## Active feature 029
+
+Feature `029_68a8f23` covers live `hide_system` updates and helper-backed catalog statistics. All schema-aware public views continue to use `main`. The preparation branch `design-docs/029_68a8f23-live-hide-system` starts from `main` at `68a8f23fa88447d11a53b732eed3cf94dabc340b` and targets `main`.
+
+The [feature package review](FEATURE-QC-REPORT.md) is Ready. Integrate the preparation, close its milestone after published verification, and activate Phase 1 for the authorized [feature tasks](FEATURE-TASKS.md). The [preparation record](FEATURE_PREPARATION.md) owns the preparation evidence.
