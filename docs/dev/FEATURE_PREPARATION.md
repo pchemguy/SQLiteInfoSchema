@@ -26,7 +26,7 @@ The maintainer approved the brief and selected autodoc, one pass, and implementa
 | --- | --- |
 | FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../AI_DISCLOSURE.md) and [manual provenance guidance](../ai-logs/AGENTS.md) are already in place. |
 | FDOCS-002 | The maintainer approved the published feature brief and selected autodoc and implementation. |
-| FDOCS-003 | Pending. |
+| FDOCS-003 | Reuse the main architecture for activation and named catalog providers. |
 | FDOCS-004 | Pending. |
 | FDOCS-005 | Pending. |
 | FDOCS-006 | Pending. |
