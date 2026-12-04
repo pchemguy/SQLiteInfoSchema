@@ -44,7 +44,7 @@ def test_catalog_and_inventories_together(catalog):
     for name in VIEWS:
         compare(catalog, companion(name))
     counts = [catalog.execute(f"SELECT count(*) FROM {companion(name)}").fetchone()[0] for name in CATALOGS]
-    assert counts == [3, 1, 2, 1]
+    assert counts == [2, 1, 1, 1]
 
 
 def test_shell_references(build_root):
@@ -129,9 +129,6 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
     db.create_function("reader_only_fn", 0, lambda: 1)
     db.execute("SELECT isa()")
     expected = compare(db, companion(name))
-    if name in ("tables", "indexes", "stats"):
-        db.execute("SELECT isa('', '', 1)")
-        expected = db.execute(f"SELECT * FROM {companion(name)}").fetchall()
     expected_types = [tuple(map(type, row)) for row in expected]
     db.execute("INSERT INTO event VALUES(1)")
     for query in ("SELECT * FROM reflected",
