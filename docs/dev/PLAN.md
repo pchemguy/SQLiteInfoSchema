@@ -1,26 +1,54 @@
 # SQLite Info Schema delivery plan
 
-This is the construction sequence for the design in [SPEC.md](SPEC.md). It starts with the shared built-in module, completes the providers and companion, then qualifies the assembled product. [TASKS.md](TASKS.md) gives the matching work units. [Repository layout](layout.md) locates source, build inputs, tests, and documentation.
+Deliver the read-only reflection surface in [SPEC.md](SPEC.md) through the shared built-in module in [ARCHITECTURE.md](ARCHITECTURE.md) and [DECOMPOSITION.md](DECOMPOSITION.md). [Repository layout](layout.md) gives physical ownership. [TASKS.md](TASKS.md) assigns the work within each milestone.
 
-## Phase 1. Build integration and catalog module
-
-| Milestone | Work and prerequisites | Exit |
+| Phase | Integrated capability at exit | Prerequisite |
 | --- | --- | --- |
-| 1.1 Built-in registration and cursor foundation | Stage the extension in the MSVC and GCC harnesses. Connect the generated dispatcher to one `pragma_schema` registration and establish shared declarations, constructor configuration, and cursor callbacks. | A fresh custom connection reads the eponymous catalog. The shell and Python load the selected build. A focused catalog scan demonstrates independent result statements and early close. The full native probes run at 3.1 once all selectors and activation are available. |
-| 1.2 Schema-aware catalog providers | Build on 1.1. Complete full and typed catalog definitions, creation and query argument handling, and schema-aware planning and scans. | Compare full and typed results with native catalogs across schema defaults, quoted names, rowids, types, internal objects, transactions, and authorization. |
+| 17. Full catalog reflection | A custom shell and application can read any open schema's complete catalog directly or from stored SQL. | Custom SQLite build inputs |
+| 18. Typed catalogs and native inventories | Named instances provide focused catalog listings and live connection and build metadata. | Integrated Phase 17 |
+| 19. Statistics and information schema | Clients can use the schema-aware summary and the complete activated companion. | Integrated Phase 18 |
 
-## Phase 2. Connection metadata and companion
+## Phase 17 — Full catalog reflection
 
-| Milestone | Work and prerequisites | Exit |
-| --- | --- | --- |
-| 2.1 Native inventories and statistics | Build on 1.2. Add named selectors for native connection and build PRAGMAs. Use those sources and the catalog predicates in schema-aware statistics. | Each inventory matches its native PRAGMA. The ordered sixteen measurements have the documented values and storage classes. Counts reflect the selected schema or calling connection as applicable. |
-| 2.2 Companion lifecycle and views | Build on 2.1. Register the three DIRECTONLY activation arities. Compose the complete companion from the providers with same-schema instances and views. | Results match the twelve reference queries. Both startup policies, new and repeated activation, prefix and alias selection, explicit detachment, read-only main, caller transactions, and cleanup paths have observable tests. |
+The first usable increment reads live catalog rows, native rowids, and stored SQL through the built-in module in the shell and application. Named full catalogs and stored-SQL access complete this first slice. Typed listings, inventories, statistics, and the companion follow once the shared provider works.
 
-## Phase 3. Integrated verification and distribution
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 17.1 Built-in catalog access | Stage and register the read-only module through the custom SQLite dispatcher. Expose the default full catalog. Run the same catalog query in the shell and application against the selected build and compare rows and source rowids with SQLite. Check independent scan state and early close. |
+| 17.2 Named and schema-aware full catalogs | Extend the working catalog path to creation defaults and per-query schema selection. Demonstrate omitted, empty, NULL, explicit, and quoted arguments, stored reads at both trust settings, transaction visibility, and denied reads followed by recovery. |
+| 17.3 Phase review | After both delivery milestones close, review the combined build, module, and catalog contract. Rerun the representative shell and application flows, check resource and error boundaries, resolve blockers, and record the phase report. |
 
-| Milestone | Work and prerequisites | Exit |
-| --- | --- | --- |
-| 3.1 Cross-interface verification | Build on 2.2. Exercise shell and Python consumers, stored and direct SQL, the native C probes, and both trust settings. Validate the build instructions and test entry points. | The supported suite passes for the declared platform/configuration matrix. Record the loaded library, SQLite source ID, results and any native verification outside the run. |
-| 3.2 Release packaging and publication | Build on 3.1. Version the reviewed tree and prepare the tracked source and checksum. | Validate exact asset names and bytes. Integrate the verified result, tag its default-branch commit, publish, and read back the release and assets. |
+The 17.2 demonstration lets a maintainer judge whether the instance location and the catalog selected by its argument are clear in actual SQL. Resolve discrepancies in the specification before dependent consumers use the interface.
 
-At each milestone compare against the matching specification and test owners. The shared catalog tests qualify the scan contract before activation adds companion SQL. The cross-interface checks qualify the combined paths after activation is in place. Keep release evidence with the applicable delivery record.
+## Phase 18 — Typed catalogs and native inventories
+
+Reuse the catalog argument and cursor contracts. The typed listings and native inventories are independently useful for inspecting objects and the environment before a summary or companion exists. Their predicates, declarations, and live results also provide the inputs needed by the next phase.
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 18.1 Typed catalog providers | Add named tables, views, indexes, and triggers to the working module. Compare each projection, type filter, order, and default or overridden schema against SQLite. Exercise internal objects, SQLite NULLs, rollback, and denied reads. |
+| 18.2 Native inventory providers | Deliver the six native inventory selectors. Compare rows, visible declarations, and compile-option splitting with native results. Two connections show their own attachments and registrations. Compare module registries at equivalent registration states and check authorizer failure and recovery. |
+| 18.3 Phase review | After both delivery milestones close, review the shared selector dispatch, read-only and trust behavior, cursor reuse, and the full catalog regression. Resolve blockers and record the phase report for the integrated providers. |
+
+The 18.2 demonstration shows same-schema named sources in use and their live results across connections. Verify that native reads preserve caller authorization and that test-only table-valued PRAGMA adapters do not change the conclusions about the live registry.
+
+## Phase 19 — Statistics and information schema
+
+Statistics require the catalog predicates and native inventory contracts from Phase 18. The companion assembles the complete set of working providers in its own schema. Deliver the summary first so its counts, schema overrides, and errors can be checked independently of activation.
+
+| Milestone | Deliverable and exit evidence |
+| --- | --- |
+| 19.1 Schema-aware statistics | Deliver all sixteen measurements with the specified keys, value storage classes, and order. Compare different schemas' headers, journal modes and object counts on the same connection. Verify distinct function names, the full module count, and native read errors. |
+| 19.2 Activated information schema | Attach the private companion and make all twelve views work through their local named instances. Demonstrate manual and startup activation, custom naming, explicit detach/recreation, read-only main, caller savepoint isolation, and failed setup and cleanup. Compare every view under both trust settings. |
+| 19.3 Consumer and release candidate verification | Compare the combined shell and Python surface, persistent consumers, native probes, and README examples. Exercise both activation configurations and pytest roots. Prepare and independently check the source and checksum for distribution. |
+| 19.4 Phase review | After all three delivery milestones close, review cross-provider and lifecycle behavior and the release candidate on the integrated configuration. Rerun applicable regressions, repair blockers, and record the phase and final implementation reports, including any outstanding noncritical findings. |
+
+The 19.2 demonstration shows the complete SQL surface and tests whether users can choose the right direct provider, companion view, or named source for persistent SQL. Verify attachment ownership and failure recovery before the release candidate is accepted.
+
+## Integration, verification and distribution
+
+Every delivery milestone ends with review of the working capability, focused tests and regression checks, blocker repair, and a committed milestone report and handoff. Each phase review evaluates the combined phase separately. After its review milestone closes, integrate and verify the phase on the delivery target before beginning a dependent phase. At demonstrations, the maintainer can continue, amend, simplify, or stop based on the observed results.
+
+Verify the selected custom SQLite library and its source ID as well as the shell. Run the supported build and verification paths with the available GCC or MSVC toolchain. Record unavailable native evidence separately. The complete native probes require the inventory and activation paths and run on the full product. Earlier phases use focused checks whose prerequisites are available at that boundary.
+
+For an authorized release, package the tracked source as `infoschema.c` with `infoschema.c.sha256`. Exercise the filename gate against a deliberately invalid candidate, regenerate from the reviewed source, and pass the actual package name and content checks. After phase integration, tag the exact verified default-branch commit, publish, and read back the release and assets.

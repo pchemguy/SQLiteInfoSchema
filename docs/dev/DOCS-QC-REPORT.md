@@ -9,3 +9,7 @@ PLAN and TASKS agree on three phases, six milestones, and nine work items. The p
 All 162 pytest tests passed in each of four runs against the custom Linux SQLite 3.55.0 library. Both the repository root and `infoschema/` were tested with automatic startup and with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`. The current brief and specification SQL examples and an eponymous catalog read from a persistent trigger with `trusted_schema=OFF` passed in both shells. Native Windows execution was outside this run.
 
 The release candidate contains `infoschema.c` and `infoschema.c.sha256`. The filename checker passed all 38 contract vectors and accepted the two candidate names. The staged source and checksum match the preceding release byte for byte. The campaign changes only Markdown and release version metadata.
+
+## PLAN and TASKS conformance correction
+
+The [revised plan review](PLAN-REVIEW-REPORT.md#revision-1) and [task review](TASKS-REVIEW-REPORT.md#revision-1) supersede the sequence and work-item counts recorded in the earlier campaign review above. The current design has three capability phases with dedicated phase review milestones and an executable nested checklist. The correction is confined to documentation and release version metadata.
