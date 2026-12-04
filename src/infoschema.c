@@ -9,6 +9,17 @@
 
 #include "sqlite3.h"
 
+#ifndef SQLITE_CORE
+# include "sqlite3ext.h"
+  SQLITE_EXTENSION_INIT1
+#endif
+
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+# ifdef _WIN32
+#  include <windows.h>
+# endif
+#endif
+
 typedef struct {
     const char *zName;
     const char *zDecl;
@@ -141,19 +152,9 @@ static const struct {
 /* #include "infoschema.h" */
 
 
-#ifndef SQLITE_CORE
-# include "sqlite3ext.h"
-  SQLITE_EXTENSION_INIT1
-#endif
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-
-#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
-# ifdef _WIN32
-#  include <windows.h>
-# endif
-#endif
 
 typedef struct {
     sqlite3_vtab base;
