@@ -29,3 +29,7 @@ All delivery milestones have fewer than four delivery tasks, so milestone review
 ## Revision 3
 
 Ready. Main [tasks](TASKS.md) blob `3606ac03799c43dc2daa2dc7c3c31b3deffdb5ec` reflects four DIRECTONLY arities and the live-filter and stats acceptance checks in the existing activation tasks. The twenty T-IDs, dependencies, and review assignments are preserved. Feature-specific executed work remains in its [historical checklist](features/029_68a8f23-live-hide-system/FEATURE-TASKS.md).
+
+## Revision 4
+
+Ready. Reviewed [TASKS](TASKS.md) at blob `a45f6da6aac71aca53b6256da7ce11ace4772096`. The companion setup and lifecycle tasks cover config DDL, replacement, schema selection, rollback and helper-backed stats. The existing task hierarchy is preserved. See the [feature 031 phase review](features/031_7f9b494-companion-config/PHASE-REPORT.md).

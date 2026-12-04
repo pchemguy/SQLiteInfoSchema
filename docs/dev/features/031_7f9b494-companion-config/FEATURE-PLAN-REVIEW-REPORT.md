@@ -2,7 +2,7 @@
 
 ## Current gate
 
-Ready. [FEATURE-PLAN.md](FEATURE-PLAN.md) blob `667d50b36ac361e8bf4e4c8059887ede35c467d3` covers the [accepted feature specification](FEATURE-SPEC.md). The existing [repository layout](layout.md) supplies the source, acceptance test and consumer documentation ownership.
+Ready. [FEATURE-PLAN.md](FEATURE-PLAN.md) blob `667d50b36ac361e8bf4e4c8059887ede35c467d3` covers the [accepted feature specification](FEATURE-SPEC.md). The existing [repository layout](../../layout.md) supplies the source, acceptance test and consumer documentation ownership.
 
 | Area | Assessment |
 | --- | --- |

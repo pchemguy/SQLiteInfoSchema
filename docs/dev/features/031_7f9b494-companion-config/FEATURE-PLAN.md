@@ -1,6 +1,6 @@
 # Delivery plan for companion configuration
 
-Deliver the [feature specification](FEATURE-SPEC.md) through the existing activation and catalog providers in the [component design](FEATURE_DECOMPOSITION.md). Use the existing [main plan](PLAN.md) and [repository layout](layout.md).
+Deliver the [feature specification](FEATURE-SPEC.md) through the existing activation and catalog providers in the [component design](FEATURE_DECOMPOSITION.md). Use the existing [main plan](../../PLAN.md) and [repository layout](../../layout.md).
 
 ## Phase 1 — SQL-controlled system-object filtering
 
@@ -15,4 +15,4 @@ The demonstration creates distinct system objects in `main` and `aux`, then togg
 
 Keep the activation and scan changes in `src/infoschema.c`. Place behavior and lifecycle regression checks in the existing Python test modules under `infoschema/tests/`. Maintain usage in `README.md` and independent comparison SQL in `docs/dev/spec/shortcuts.md`. These paths follow the existing build and test ownership.
 
-Run the full suite with startup activation enabled and compiled out when available. Integrate the verified phase into `main` with its settled contracts and task evidence. Follow the [distribution plan](PLAN.md#integration-verification-and-distribution) for the phase release and verify the tracked `infoschema.c` and its checksum.
+Run the full suite with startup activation enabled and compiled out when available. Integrate the verified phase into `main` with its settled contracts and task evidence. Follow the [distribution plan](../../PLAN.md#integration-verification-and-distribution) for the phase release and verify the tracked `infoschema.c` and its checksum.

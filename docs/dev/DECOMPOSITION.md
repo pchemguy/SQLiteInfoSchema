@@ -28,7 +28,7 @@ The module descriptor supplies no `xUpdate`. A successful first or subsequent st
 
 ## Scan paths
 
-- **Catalog.** `infoschemaCatalogFilter` resolves the effective schema from the default or a supplied SQL value. It formats the identifier and projected schema text with SQLite's escaping primitives, then prepares and starts the full or typed query. The full catalog projects the source rowid. The typed definitions specify the type predicates and ordering. The table and index definitions exclude names matching `GLOB 'sqlite_*'`.
+- **Catalog.** `infoschemaCatalogFilter` resolves the effective schema from the default or a supplied SQL value. It formats the identifier and projected schema text with SQLite's escaping primitives, then prepares and starts the full or typed query. The full catalog projects the source rowid. The typed definitions specify the type predicates and ordering. The table and index definitions exclude names matching `GLOB 'sqlite_*'` by default. For the companion instances, the ownership marker resolves the local config table and the scan's scalar SQL subquery reads its live setting. The config alias and the effective catalog schema are resolved separately.
 - **Inventory.** `infoschemaFilter` prepares the chosen native PRAGMA on the active handle. `infoschemaCatalogColumn` splits a compile option at the first equals sign and forwards other inventory values unchanged.
 - **Statistics.** `infoschemaStatsFilter` prepares the result query for the effective schema and binds the effective schema and four schema-qualified header or journal PRAGMAs. The result query counts function names with `SELECT count(DISTINCT name) FROM pragma_function_list` and combines the four actual local helper counts via `UNION ALL` for the companion. An independent stats instance uses catalog predicates for its counts. Preparing it can register `pragma_function_list` before the native inventory PRAGMAs run, so that entry contributes to the module count. Temporary PRAGMA statements are finalized during setup. The cursor owns the ordered result statement.
 
@@ -36,7 +36,11 @@ The module descriptor supplies no `xUpdate`. A successful first or subsequent st
 
 `infoschemaActivateSql` validates supplied value types and byte lengths, calls `infoschemaInitActivate`, and translates the result to integer zero or a SQLite error. The initializer calls the same C activator with default naming for startup. The caller frees any error string returned through the output parameter.
 
-`infoschemaInitActivate` validates names, tests attachment ownership and checks the requested alias. A valid call on an already owned companion returns zero. `infoschemaNewViewSql` creates the marked catalog view definition. `infoschemaCreateSchemaSql` assembles DDL for the named instances and appends the views. `infoschemaAttachMemory` executes the private memory attach while preserving the original connection flags. With an open caller transaction, `infoschemaFinishNewAttachment` commits or rolls back the new attachment's B-tree only. The activator records successful ownership after creation and attempts detach on failure. Temporary SQL strings are released on exit.
+`infoschemaInitActivate` validates names, tests attachment ownership and checks the requested alias. A valid call on an already owned companion returns zero. `infoschemaNewViewSql` creates the marked catalog view definition. `infoschemaCreateSchemaSql` assembles DDL for the ordinary config table and named instances and appends the views. `infoschemaAttachMemory` executes the private memory attach while preserving the original connection flags. With an open caller transaction, `infoschemaFinishNewAttachment` commits or rolls back the new attachment's B-tree only. The activator records successful ownership after creation and attempts detach on failure. Temporary SQL strings are released on exit.
+
+## Configuration storage
+
+The companion owns `"~config"` as an ordinary strict table. SQLite owns its property values and transaction state. The key is TEXT with `ON CONFLICT REPLACE`. The strict `ANY NOT NULL` value preserves storage classes, and a property-specific check restricts `hide_system` to integers `0` and `1`. Activation creates the table in the companion setup batch. The table keeps its name when public views use a prefix.
 
 ## Verification ownership
 

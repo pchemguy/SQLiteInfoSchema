@@ -1,6 +1,6 @@
 # Companion configuration specification
 
-This feature changes the fixed table and index filter in the [main provider contract](SPEC.md#providers-and-result-behavior). The [feature brief](FEATURE.md) defines the scope and the [component design](FEATURE_DECOMPOSITION.md) owns the configuration schema and provider interactions.
+This feature changes the fixed table and index filter in the [main provider contract](../../SPEC.md#providers-and-result-behavior). The [feature brief](FEATURE.md) defines the scope and the [component design](FEATURE_DECOMPOSITION.md) owns the configuration schema and provider interactions.
 
 ## Configuration and activation
 

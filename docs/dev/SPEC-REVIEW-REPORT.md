@@ -7,3 +7,7 @@ See the [current package review](DOCS-QC-REPORT.md) and the [prior review record
 ## Revision 1
 
 Ready. Main [specification](SPEC.md) blob `e9b9a9d4c56f079a4821354bcabca55190a759bd` matches the delivered third `isa()` argument, connection-local mode, helper-backed stats counts, and unchanged public view schema selection. Compared the incorporated contracts with the archived feature and its [phase verification](features/029_68a8f23-live-hide-system/PHASE-REPORT.md). The existing selector grammar, standalone defaults, and stats output remain covered.
+
+## Revision 2
+
+Ready. Reviewed [SPEC](SPEC.md) at blob `12331d67d8d7610a9a493bab9742bb847097b79b`. The config storage, accepted numeric values, default, prefix and alias behavior, and stats parity match the feature and runtime verification. See the [feature 031 phase review](features/031_7f9b494-companion-config/PHASE-REPORT.md).

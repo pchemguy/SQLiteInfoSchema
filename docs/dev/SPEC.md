@@ -30,7 +30,7 @@ The full catalog, typed catalogs, and stats expose one hidden `schema_name TEXT`
 ## Providers and result behavior
 
 - **Full catalog.** Returns `rowid INTEGER`, `type TEXT`, `name TEXT`, `tbl_name TEXT`, and `sql TEXT` ordered by `type, tbl_name, name`. The rowid is the source catalog rowid. Includes SQLite-internal entries and preserves SQL NULL, including a generated index with no stored SQL.
-- **Typed catalogs.** The `tables`, `views`, `indexes`, and `triggers` selectors project the respective catalog types in the order shown in the view table. Each visible column is declared TEXT. Tables and indexes exclude names matching `GLOB 'sqlite_*'` in the companion and in independent named instances. The underscore is literal. Views and triggers include all rows of the matching type.
+- **Typed catalogs.** The `tables`, `views`, `indexes`, and `triggers` selectors project the respective catalog types in the order shown in the view table. Each visible column is declared TEXT. Tables and indexes exclude names matching `GLOB 'sqlite_*'` by default. The companion's config property controls that filter for its local helpers. Independent named tables and indexes use the fixed filter. The underscore is literal. Views and triggers include all rows of the matching type.
 - **Inventories.** Read native PRAGMAs on the calling connection in native scan order. The `module_list` instance declares `name TEXT`. The other inventories have untyped visible columns. The compile-options instance returns TEXT values, splitting each raw option at the first equals sign. A bare option and an empty suffix both yield an empty `value`. All later equals signs and quotes are preserved. Native scans do not register the table-valued PRAGMA adapters.
 - **Statistics.** Returns sixteen ordered `name, value` rows with untyped declarations. `sqlite_version`, `source_id`, and `journal_mode` have TEXT values. The remaining measurements have INTEGER values. Headers, journal mode, and object counts refer to the effective schema. Companion stats count rows from each matching helper for that schema and compose those rows with the other measurements via `UNION ALL`. Independent stats count catalog objects directly and exclude system names from table and index totals. SQLite identity, build options and registry counts describe the calling connection. Function names are counted with `SELECT count(DISTINCT name) FROM pragma_function_list`. Preparing that query can register the table-valued PRAGMA before the module count is taken. Every registered module contributes to the count. The [statistics reference query](spec/shortcuts.md#stats) lists the exact keys and order.
 
@@ -38,11 +38,24 @@ All providers are read-only and declared `SQLITE_VTAB_INNOCUOUS`. The eponymous 
 
 ## Activation
 
-`isa([name [, prefix]])` is DIRECTONLY. Both arguments are TEXT. Omitted or empty values use `information_schema` and an empty prefix. Nonempty inputs must match `[A-Za-z_][A-Za-z0-9_]*` and cannot contain embedded NUL bytes. The alias rejects SQLite keywords and the reserved schema names `main` and `temp` case-insensitively. The validated prefix is used verbatim.
+`isa([name [, prefix]])` is DIRECTONLY. Both arguments are TEXT. Omitted or empty values use `information_schema` and an empty prefix. Nonempty inputs must match `[A-Za-z_][A-Za-z0-9_]*` and cannot contain embedded NUL bytes. The alias rejects SQLite keywords and the reserved schema names `main` and `temp` case-insensitively. The validated prefix is applied verbatim to public view names.
 
-A valid call on a connection with an owned companion is a no-op and returns zero. The lookup verifies the recorded attachment and its ownership-marked catalog view. With no owned companion the requested alias must be free. A successful call creates the private in-memory attachment, its local backing tables, and views. Use SQLite's `DETACH DATABASE` to remove it and call `isa` again to choose a different alias or prefix. A failed operation reports the SQLite error, preserves application attachments, and attempts to remove any newly created incomplete companion. If cleanup also fails, the error includes that failure and the incomplete attachment is not recorded as owned.
+A valid call on a connection with an owned companion is a no-op and returns zero. The lookup verifies the recorded attachment and its ownership-marked catalog view. With no owned companion the requested alias must be free. A successful call creates the private in-memory attachment, its config table, local backing tables, and views. Use SQLite's `DETACH DATABASE` to remove it and call `isa` again to choose a different alias or prefix. A failed operation reports the SQLite error, preserves application attachments, and attempts to remove any newly created incomplete companion. If cleanup also fails, the error includes that failure and the incomplete attachment is not recorded as owned.
 
 A default build activates the companion during connection open. For future connections, a nonempty `OMIT_INFOSCHEMA_AUTOACTIVATE` process variable skips that step. `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` omits it at build time. Manual activation remains available with either control. Automatic activation failure is a connection-open error. The supported amalgamated build can activate on a read-only main database or inside an open caller transaction or savepoint. Its initial attachment and schema survive caller rollback. Caller changes to other databases continue to follow SQLite's transaction rules.
+
+## Companion configuration
+
+The companion creates an empty ordinary table named `"~config"`. Its schema has a TEXT primary key `property` with `ON CONFLICT REPLACE` and a strict `ANY NOT NULL` column `value`. A plain `INSERT` sets or replaces the property. The `hide_system` property accepts only integer `0` or `1`. A plain insert with any other value raises a SQLite constraint error and preserves the previous row.
+
+| `hide_system` | Companion table and index scans |
+| --- | --- |
+| Missing or integer `1` | Exclude names matching `GLOB 'sqlite_*'`. |
+| Integer `0` | Include all rows of the matching object type from the selected catalog. |
+
+The companion `"~tables"` and `"~indexes"` helpers read the property from their own companion alias for each new scan. The target schema argument selects the catalog to scan. The public views target `main`. Companion stats count the same helper rows for their effective schema. Both trust settings are supported and config reads are subject to the caller's authorizer.
+
+Configuration writes are connection-local and follow SQLite transactions. Rolling back a write restores the previous value. Deleting the property restores the default. Repeated activation preserves the setting on the active companion. A fresh activation after detachment creates an empty config table.
 
 ## Companion views
 
@@ -72,7 +85,7 @@ Order keys are ascending. Ties may appear in either order. The functions view ke
 | Initialization and scan ownership | Verify the actual built library and dispatcher. Exercise empty, restarted and independent scans, early close, and allocation, configuration, prepare and step failures. |
 | Catalogs | Compare full and typed rows, declared columns, source rowids, schema defaults and overrides with SQLite. Include internal objects, quoted identifiers, transaction changes, and denied reads. |
 | Inventories and statistics | Compare every provider against native results under the same registration state. Check connection-local metadata, full module counts, value types, partial or failed reads, and schema-specific measurements. |
-| Lifecycle and views | Exercise manual and startup activation, custom aliases and literal prefixes, read-only main, detachment, open caller transactions, blocked creation, and cleanup. Check twelve local mappings and their results under both trust settings. Verify repeated activation, rejection of a third argument, the fixed table and index filter, and parity between object counts and helper rows. |
+| Lifecycle and views | Exercise manual and startup activation, custom aliases and literal prefixes, read-only main, detachment, open caller transactions, blocked creation, and cleanup. Check twelve local mappings and their results under both trust settings. Verify repeated activation, rejection of a third argument, numeric config replacement, value rejection, filtering under both trust settings, rollback and reset, and parity between object counts and helper rows. |
 | Consumers | Read persistent views and fire persistent triggers over local named providers after reopen under both trust settings. Reject row writes and run the cross-interface shell and Python comparisons. |
 
 See the [delivery plan](PLAN.md) and [implementation tasks](TASKS.md) for executable verification boundaries.
