@@ -26,7 +26,8 @@
 | FDOCS-002 | The maintainer approved [FEATURE.md](FEATURE.md) at proposal commit `19fea07` (blob `1ce0ded03bfdf626e10ac40763966f66b9816894`). |
 | FDOCS-003 | Reuse [ARCHITECTURE.md](ARCHITECTURE.md) at blob `30bb8816f64f4145a0eb9c661d5697c719a273dc` for component boundaries and connection lifecycle. The companion already provides writable storage and local helpers. The change is confined to companion setup and the existing catalog scans, with the current stats composition. |
 | FDOCS-004 | The maintainer approved [FEATURE_DECOMPOSITION.md](FEATURE_DECOMPOSITION.md) at `21370d1` (blob `5ccf25d7898ebed702cbb9f37d3da4b40ba00dc7`). It owns the inline configuration schema and the helper association and scan design. A SQL probe verified alias qualification, both trust settings, plain INSERT replacement, and rollback using a custom companion and a conflicting config table in the target schema. The probe exercised the proposed SQL pattern over the existing full catalog provider. |
+| FDOCS-005 | [Feature specification](FEATURE-SPEC.md) blob `0ec8b1618e6aad8df867c31d131d00ce601db358` passed [contract review](FEATURE-SPEC-REVIEW-REPORT.md) and is accepted under the maintainer’s authorization to proceed through implementation. |
 
 ## Pending transitions
 
-[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/210) was published in `10162dc` and its issue closure was verified. The approval checkpoint was published in `119255e` and [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/211) closure was verified. The architecture assessment was published in `a64a823` and [FDOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/212) closure was verified. Publish the component acceptance and verify its issue closure before specification work.
+FDOCS-005 completes in this checkpoint. With its issue closed, continue at FDOCS-006.
