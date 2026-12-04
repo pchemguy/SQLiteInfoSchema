@@ -1,3 +1,7 @@
-SQLite Info Schema v0.18.2 corrects the delivery plan and task list to follow the SDD Manager structure. PLAN defines three working capability increments with milestone exits and dedicated phase reviews. TASKS uses the matching nested checklist, project-wide task IDs, dependencies, and report owners.
+# SQLite Info Schema v0.19.0
 
-This is a documentation release. It includes the existing extension source as `infoschema.c` and its SHA-256 checksum.
+- Show SQLite system tables and indexes by default. Call `SELECT isa('', '', 1);` on an active companion to hide `sqlite_*` entries, and `SELECT isa('', '', 0);` to show them again. The attachment, alias, and view prefix stay in place.
+- Companion stats count the actual table, index, view, and trigger helpers. All public schema-aware views read `main`. Direct helper calls such as `information_schema."~stats"('aux')` still accept a schema argument.
+- Companion helpers use a `~` prefix. Quote direct helper names in SQL, as in `information_schema."~tables"`.
+
+The release includes `infoschema.c` and `infoschema.c.sha256`. All 198 tests passed at both pytest roots with Linux GCC builds that enable and compile out autoactivation.
