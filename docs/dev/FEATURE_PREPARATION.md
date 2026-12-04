@@ -32,7 +32,8 @@
 | FDOCS-005 | [Feature specification](FEATURE-SPEC.md), blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d`, presented at `dcead6f80302190aaf833ceab0309643cf74f121`. The [review report](FEATURE-SPEC-REVIEW-REPORT.md) records Ready. The maintainer explicitly accepted this proposal. |
 | FDOCS-006 | [Feature delivery strategy](FEATURE-PLAN.md), blob `b5ae1918cd74e93020e83f19df4c7dbdf8c6b6d7`, and its [review report](FEATURE-PLAN-REVIEW-REPORT.md), approved after publication at `5d1aabf5ff5b70b2ad34db5030ec3e1a7476a9f5`. |
 | FDOCS-007 | Reused [layout](layout.md), blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`. Existing source, tests, and reference SQL locations cover the change. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready. |
+| FDOCS-008 | [Feature tasks](FEATURE-TASKS.md), blob `3dad6715a849b60f9982fb034754c80c8bb544f7`, and [task review](FEATURE-TASKS-REVIEW-REPORT.md). The maintainer's finish-and-implement directive covers this document checkpoint. |
 
 ## Pending transitions
 
-The [FDOCS-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/203) approval checkpoint `467597ce965c525389a787caf3ad78b75846d539` is published and its closure is verified. Publish and close the layout assessment before deriving implementation tasks.
+The [FDOCS-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/204) layout checkpoint `715836c08ea53476f541305f349ccabc5a696263` is published and its closure is verified. Publish the task list and close its issue before whole-package QC.
