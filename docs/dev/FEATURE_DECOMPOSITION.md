@@ -14,10 +14,14 @@ On an active companion, a nonempty first argument selects the attached schema us
 -- With information_schema active and aux already attached.
 SELECT isa('aux', '', 1);
 SELECT * FROM information_schema.stats;
+-- Show system objects while keeping aux selected.
+SELECT isa('', '', 0);
+-- Hide system objects again while keeping aux selected.
+SELECT isa('', '', 1);
 SELECT isa('main', '', 0);
 ```
 
-Startup creates the companion with system objects visible and `main` selected. On an active companion, a successful call updates visibility and applies any supplied target. Validate the complete request before changing either setting.
+Startup creates the companion with system objects visible and `main` selected. On an active companion, `isa('', '', 0)` and `isa('', '', 1)` update visibility without detaching or changing the stats target. Validate the complete request before changing either setting.
 
 ## State and scan ownership
 
@@ -49,4 +53,4 @@ Combine these rows with the other measurements via `UNION ALL` and order by posi
 
 ## Verification seams
 
-Use distinct header values and object counts in `main` and an attached schema. Check the public view before and after each target update, an explicit helper override, and both visibility modes. Compare each catalog count with `count(*)` from its helper for the same schema with either `trusted_schema` setting. Verify failed updates preserve the prior settings, independent connections and named instances stay isolated, and repeated activation keeps the companion alias and view prefix.
+Use distinct header values and object counts in `main` and an attached schema. Check the public view before and after each target update, an explicit helper override, and both visibility-only calls while `aux` stays selected. Compare each catalog count with `count(*)` from its helper for the same schema with either `trusted_schema` setting. Verify failed updates preserve the prior settings, independent connections and named instances stay isolated, and repeated activation keeps the companion alias and view prefix.
