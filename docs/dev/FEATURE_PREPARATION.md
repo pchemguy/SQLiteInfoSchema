@@ -8,3 +8,4 @@ The preparation branch is `design-docs/023_b4a2127-current-design-docs`; the int
 | --- | --- |
 | [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/190) | Verified baseline, main target, campaign ownership, and all nine hosted associations. Reused the repository's existing provenance records. |
 | [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/189) | Accepted the requested documentation and patch-release boundary under the maintainer's explicit preapproval. |
+| [FDOCS-003](https://github.com/pchemguy/SQLiteInfoSchema/issues/191) | Checked the amalgamation dispatcher, connection registration, local provider paths, and attachment ownership against the C source. The architecture is reused. Its description will be revised. |
