@@ -504,7 +504,7 @@ static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
 
 
 static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int parameter,
-                                    const char *schema, const char *pragmaName) {
+                                     const char *schema, const char *pragmaName) {
     sqlite3_stmt *stmt = 0;
     char *sql = sqlite3_mprintf("PRAGMA \"%w\".%s", schema, pragmaName);
     int rc;
@@ -525,7 +525,7 @@ static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int para
 
 
 static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
-                                const char *schema) {
+                                 const char *schema) {
     sqlite3_int64 count;
     char *sql = sqlite3_mprintf(tab->def->zSql, schema);
     int rc;
