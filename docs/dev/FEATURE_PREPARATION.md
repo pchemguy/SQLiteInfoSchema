@@ -25,7 +25,7 @@ This campaign uses interactive, single-pass preparation. Its first review covers
 | Stage | Evidence |
 | --- | --- |
 | FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../AI_DISCLOSURE.md) and [manual provenance guidance](../ai-logs/AGENTS.md) are already in place. |
-| FDOCS-002 | The feature brief is the next reviewable document. |
+| FDOCS-002 | The [feature brief](FEATURE.md) proposes retirement scope and upgrade behavior. Acceptance is pending. |
 | FDOCS-003 through FDOCS-009 | Pending the brief and subsequent preparation stages. |
 
-The next checkpoint is human review of `docs/dev/FEATURE.md`. The detail design, implementation and release follow their respective project gates.
+The current checkpoint is human review of `docs/dev/FEATURE.md`. The detail design, implementation and release follow their respective project gates.

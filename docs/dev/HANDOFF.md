@@ -6,4 +6,4 @@ Campaign `022_15a9d26` opens the retirement of the built-in `is__*` reflection s
 
 - The preparation branch is `design-docs/022_15a9d26-retire-is-shortcuts`, created from `main` at `15a9d26527bd8e1d54c4cc9704e1eba4d0990105`. The preparation merge target and intended implementation parent are `main`.
 - The [preparation record](FEATURE_PREPARATION.md) owns scope, decisions, current stage and review evidence. The [documentation tasks](FEATURE_DOCS_TASKS.md) own completion status. GitHub tracks them in [milestone 47](https://github.com/pchemguy/SQLiteInfoSchema/milestone/47).
-- The requested boundary is the new feature brief for human review. Recover subsequent decisions from the preparation record and the [brief review task](https://github.com/pchemguy/SQLiteInfoSchema/issues/179).
+- The [feature brief](FEATURE.md) is ready for human review. Recover subsequent decisions from the preparation record and the [brief review task](https://github.com/pchemguy/SQLiteInfoSchema/issues/179).
