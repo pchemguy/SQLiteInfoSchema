@@ -7,11 +7,13 @@ static int refuse_call, registrations, deny_alloc, deny_prepare, deny_step;
 
 static int deny_config, configurations;
 
+
 static int configure_table(sqlite3 *db, int option) {
     assert(option == SQLITE_VTAB_INNOCUOUS);
     ++configurations;
     return deny_config ? SQLITE_AUTH : sqlite3_vtab_config(db, option);
 }
+
 
 static int register_module(sqlite3 *db, const char *name, const sqlite3_module *mod,
                            void *data) {
@@ -20,9 +22,11 @@ static int register_module(sqlite3 *db, const char *name, const sqlite3_module *
     return sqlite3_create_module(db, name, mod, data);
 }
 
+
 static void *allocate(sqlite3_uint64 n) {
     return deny_alloc ? 0 : sqlite3_malloc64(n);
 }
+
 
 static int prepare(sqlite3 *db, const char *sql, int n, sqlite3_stmt **stmt,
                    const char **tail) {
@@ -33,9 +37,11 @@ static int prepare(sqlite3 *db, const char *sql, int n, sqlite3_stmt **stmt,
     return sqlite3_prepare_v2(db, sql, n, stmt, tail);
 }
 
+
 static int step(sqlite3_stmt *stmt) {
     return deny_step ? SQLITE_IOERR : sqlite3_step(stmt);
 }
+
 
 #define SQLITE_CORE 1
 #define SQLITE_ENABLE_INFOSCHEMA 1
@@ -54,6 +60,7 @@ static int step(sqlite3_stmt *stmt) {
 #undef sqlite3_prepare_v2
 #undef sqlite3_step
 
+
 static int observe_connect(sqlite3 *db, void *aux, int argc, const char *const *argv,
                            sqlite3_vtab **out, char **error) {
     int rc = infoschemaCatalogConnect(db, aux, argc, argv, out, error);
@@ -64,6 +71,7 @@ static int observe_connect(sqlite3 *db, void *aux, int argc, const char *const *
     return rc;
 }
 
+
 static void caller_error(sqlite3 *db, int expected) {
     sqlite3_stmt *outer = 0;
     assert(sqlite3_prepare_v2(db, "SELECT * FROM probe_funcs", -1, &outer, 0) == SQLITE_OK);
@@ -71,6 +79,7 @@ static void caller_error(sqlite3 *db, int expected) {
     assert(sqlite3_finalize(outer) == expected);
     assert(sqlite3_next_stmt(db, 0) == 0);
 }
+
 
 int main(void) {
     sqlite3 *db = 0;

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "sqlite3.h"
 
+
 int main(void) {
     sqlite3 *db = 0;
     sqlite3_stmt *stmt = 0;

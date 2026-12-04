@@ -6,6 +6,7 @@
 static int check_restart;
 static int restart_observed;
 
+
 static int observe_prepare(sqlite3 *db, const char *sql, int n,
                            sqlite3_stmt **stmt, const char **tail) {
     if (check_restart) {
@@ -18,11 +19,13 @@ static int observe_prepare(sqlite3 *db, const char *sql, int n,
     return sqlite3_prepare_v2(db, sql, n, stmt, tail);
 }
 
+
 #define SQLITE_CORE 1
 #define sqlite3InfoschemaInit testInfoschemaInit
 #define sqlite3_prepare_v2 observe_prepare
 #include "infoschema.c"
 #undef sqlite3_prepare_v2
+
 
 int main(void) {
     sqlite3 *db = 0;

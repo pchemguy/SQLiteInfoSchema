@@ -38,6 +38,7 @@ typedef struct {
     int eof;
 } InfoschemaCursor;
 
+
 static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
                              const char *const *argv, sqlite3_vtab **out,
                              char **err) {
@@ -65,17 +66,20 @@ static int infoschemaConnect(sqlite3 *db, void *aux, int argc,
     return SQLITE_OK;
 }
 
+
 static int infoschemaDisconnect(sqlite3_vtab *tab) {
     sqlite3_free(((InfoschemaVtab *)tab)->catalogSchema);
     sqlite3_free(tab);
     return SQLITE_OK;
 }
 
+
 static int infoschemaBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
     (void)tab;
     plan->idxNum = 0;
     return SQLITE_OK;
 }
+
 
 static int infoschemaOpen(sqlite3_vtab *tab, sqlite3_vtab_cursor **out) {
     InfoschemaCursor *cur = sqlite3_malloc64(sizeof(*cur));
@@ -88,6 +92,7 @@ static int infoschemaOpen(sqlite3_vtab *tab, sqlite3_vtab_cursor **out) {
     return SQLITE_OK;
 }
 
+
 static void infoschemaReset(InfoschemaCursor *cur) {
     sqlite3_finalize(cur->stmt);
     cur->stmt = 0;
@@ -95,12 +100,14 @@ static void infoschemaReset(InfoschemaCursor *cur) {
     cur->eof = 1;
 }
 
+
 static int infoschemaClose(sqlite3_vtab_cursor *cursor) {
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
     infoschemaReset(cur);
     sqlite3_free(cur);
     return SQLITE_OK;
 }
+
 
 static int infoschemaNext(sqlite3_vtab_cursor *cursor) {
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
@@ -114,6 +121,7 @@ static int infoschemaNext(sqlite3_vtab_cursor *cursor) {
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
 
+
 static int infoschemaScan(InfoschemaCursor *cur, sqlite3 *db, const char *sql) {
     int rc = sqlite3_prepare_v2(db, sql, -1, &cur->stmt, 0);
     if (rc != SQLITE_OK) {
@@ -122,6 +130,7 @@ static int infoschemaScan(InfoschemaCursor *cur, sqlite3 *db, const char *sql) {
     }
     return infoschemaNext(&cur->base);
 }
+
 
 static int infoschemaFilter(sqlite3_vtab_cursor *cursor, int idxNum,
                             const char *idxStr, int argc, sqlite3_value **argv) {
@@ -135,9 +144,11 @@ static int infoschemaFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     return infoschemaScan(cur, tab->db, tab->def->zSql);
 }
 
+
 static int infoschemaEof(sqlite3_vtab_cursor *cursor) {
     return ((InfoschemaCursor *)cursor)->eof;
 }
+
 
 static int infoschemaColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
                             int col) {
@@ -146,10 +157,12 @@ static int infoschemaColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
     return SQLITE_OK;
 }
 
+
 static int infoschemaRowid(sqlite3_vtab_cursor *cursor, sqlite3_int64 *rowid) {
     *rowid = ((InfoschemaCursor *)cursor)->rowid;
     return SQLITE_OK;
 }
+
 
 typedef struct {
     char *name;
@@ -166,6 +179,7 @@ typedef struct {
 static const char infoschemaActivationKey[] = "SQLiteInfoSchema.activation";
 static const char infoschemaDefaultName[] = "information_schema";
 
+
 static void infoschemaFreeActivation(void *data) {
     InfoschemaActivation *state = data;
     sqlite3_free(state->name);
@@ -173,15 +187,18 @@ static void infoschemaFreeActivation(void *data) {
     sqlite3_free(state);
 }
 
+
 static int infoschemaActivationError(char **error, const char *message) {
     *error = sqlite3_mprintf("isa: %s", message);
     return *error ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
+
 static int infoschemaIdentifierStart(unsigned char c) {
     return c == '_' || c >= 0x80 || (c >= 'A' && c <= 'Z') ||
            (c >= 'a' && c <= 'z');
 }
+
 
 static int infoschemaIdentifier(const char *text) {
     const unsigned char *p = (const unsigned char *)text;
@@ -195,6 +212,7 @@ static int infoschemaIdentifier(const char *text) {
     }
     return 1;
 }
+
 
 enum { INFOSCHEMA_CATALOG_SCHEMA_COLUMN = 5 };
 
@@ -265,6 +283,7 @@ static const struct {
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
 
+
 static int infoschemaParseCatalogName(const char *arg, char **schema) {
     size_t len;
     char *read, *write;
@@ -306,10 +325,12 @@ invalid:
     return SQLITE_ERROR;
 }
 
+
 static int infoschemaCatalogError(char **error, const char *message) {
     *error = sqlite3_mprintf("pragma_schema: %s", message);
     return *error ? SQLITE_ERROR : SQLITE_NOMEM;
 }
+
 
 static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
                                     const char *const *argv, sqlite3_vtab **out,
@@ -360,6 +381,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
     return rc;
 }
 
+
 static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
     int schemaColumn = ((InfoschemaVtab *)tab)->schemaColumn;
     int i, hasSchemaArgument = 0;
@@ -381,10 +403,12 @@ static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *pla
     return hasSchemaArgument ? SQLITE_CONSTRAINT : SQLITE_OK;
 }
 
+
 /* Match SQL's default binary comparison for DISTINCT function names. */
 static int infoschemaCompareNames(const void *left, const void *right) {
     return strcmp(*(char *const *)left, *(char *const *)right);
 }
+
 
 static int infoschemaStatsFunctionCount(sqlite3 *db, sqlite3_int64 *count) {
     sqlite3_stmt *stmt = 0;
@@ -435,6 +459,7 @@ static int infoschemaStatsFunctionCount(sqlite3 *db, sqlite3_int64 *count) {
     return rc;
 }
 
+
 static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
                                         sqlite3_int64 *count) {
     sqlite3_stmt *stmt = 0;
@@ -447,6 +472,7 @@ static int infoschemaStatsInventoryCount(sqlite3 *db, const char *sql,
     sqlite3_finalize(stmt);
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
+
 
 static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int parameter,
                                     const char *schema, const char *pragmaName) {
@@ -467,6 +493,7 @@ static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int para
     sqlite3_finalize(stmt);
     return rc;
 }
+
 
 static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
                                 const char *schema) {
@@ -512,6 +539,7 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
     return infoschemaNext(&cur->base);
 }
 
+
 static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
                                    const char *idxStr, int argc, sqlite3_value **argv) {
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
@@ -552,6 +580,7 @@ invalid:
     return tab->base.zErrMsg ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
+
 static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context *ctx,
                                    int col) {
     InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
@@ -576,6 +605,7 @@ static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context 
     return SQLITE_OK;
 }
 
+
 static const sqlite3_module infoschemaCatalogModule = {
     .iVersion = 1,
     .xCreate = infoschemaCatalogConnect,
@@ -592,6 +622,7 @@ static const sqlite3_module infoschemaCatalogModule = {
     .xRowid = infoschemaRowid
 };
 
+
 static int infoschemaFindAttachments(void *data, int count, char **values, char **columns) {
     InfoschemaAttachments *found = data;
     (void)count;
@@ -601,6 +632,7 @@ static int infoschemaFindAttachments(void *data, int count, char **values, char 
     return 0;
 }
 
+
 static int infoschemaFoundView(void *data, int count, char **values, char **columns) {
     (void)count;
     (void)values;
@@ -608,6 +640,7 @@ static int infoschemaFoundView(void *data, int count, char **values, char **colu
     *(int *)data = 1;
     return 0;
 }
+
 
 static char *infoschemaNewViewSql(const char *prefix) {
     static const char digits[] = "0123456789abcdef";
@@ -624,6 +657,7 @@ static char *infoschemaNewViewSql(const char *prefix) {
                            "SELECT rowid, type, name, tbl_name, sql FROM _catalog "
                            "ORDER BY type, tbl_name, name", prefix, token);
 }
+
 
 static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
                                      const char *prefix, const char *mainViewSql) {
@@ -652,6 +686,7 @@ static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
                             name, prefix, views[i].name, views[i].query);
     }
 }
+
 
 static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                                       const char *prefix, const char *mainViewSql) {
@@ -682,11 +717,13 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     return sqlite3_str_finish(sql);
 }
 
+
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
 # define INFOSCHEMA_MEMORY_NAME "file::memory:?mode=memory&cache=private"
 #else
 # define INFOSCHEMA_MEMORY_NAME ":memory:"
 #endif
+
 
 static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
@@ -703,11 +740,14 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 #endif
 }
 
+
 /* Keep the initial schema with the new attachment across caller rollbacks.
 ** ATTACH itself is connection-local and survives a rollback. Finish only the
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+
+
 static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) {
     int index = sqlite3FindDbName(db, name);
     if (index >= 2) {
@@ -717,7 +757,10 @@ static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) 
     }
     return rc;
 }
+
+
 #endif
+
 
 /* Execute on the calling handle. The caller owns any returned SQLite error string. */
 static int infoschemaInitActivate(sqlite3 *db, const char *name,
@@ -828,6 +871,7 @@ done:
     return rc;
 }
 
+
 static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     const char *args[2] = {"", ""};
     char *error = 0;
@@ -859,7 +903,10 @@ static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value 
     sqlite3_free(error);
 }
 
+
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+
+
 static int infoschemaOmitAutoactivation(void) {
 #ifdef _WIN32
     wchar_t value[2];
@@ -869,7 +916,10 @@ static int infoschemaOmitAutoactivation(void) {
     return value && *value;
 #endif
 }
+
+
 #endif
+
 
 /* Register the module and activation function on this connection. */
 static int infoschemaInit(sqlite3 *db) {
@@ -893,11 +943,18 @@ static int infoschemaInit(sqlite3 *db) {
     return SQLITE_OK;
 }
 
+
 #ifdef SQLITE_CORE
+
+
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db);
 }
+
+
 #else
+
+
 # if defined(_WIN32)
 __declspec(dllexport)
 # endif
@@ -906,4 +963,6 @@ int sqlite3_infoschema_init(sqlite3 *db, char **err, const sqlite3_api_routines 
     (void)err;
     return infoschemaInit(db);
 }
+
+
 #endif
