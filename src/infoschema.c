@@ -746,8 +746,6 @@ static int infoschemaAttachMemory(sqlite3 *db, const char *sql, char **error) {
 ** new private database's creation transaction, leaving the caller's other
 ** databases and savepoints under SQLite's normal transaction control. */
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-
-
 static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) {
     int index = sqlite3FindDbName(db, name);
     if (index >= 2) {
@@ -757,8 +755,6 @@ static int infoschemaFinishNewAttachment(sqlite3 *db, const char *name, int rc) 
     }
     return rc;
 }
-
-
 #endif
 
 
@@ -905,8 +901,6 @@ static void infoschemaActivateSql(sqlite3_context *ctx, int argc, sqlite3_value 
 
 
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
-
-
 static int infoschemaOmitAutoactivation(void) {
 #ifdef _WIN32
     wchar_t value[2];
@@ -916,8 +910,6 @@ static int infoschemaOmitAutoactivation(void) {
     return value && *value;
 #endif
 }
-
-
 #endif
 
 
@@ -945,16 +937,10 @@ static int infoschemaInit(sqlite3 *db) {
 
 
 #ifdef SQLITE_CORE
-
-
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db);
 }
-
-
 #else
-
-
 # if defined(_WIN32)
 __declspec(dllexport)
 # endif
@@ -963,6 +949,4 @@ int sqlite3_infoschema_init(sqlite3 *db, char **err, const sqlite3_api_routines 
     (void)err;
     return infoschemaInit(db);
 }
-
-
 #endif
