@@ -370,7 +370,7 @@ static int isAlphaUnderscore(unsigned char c) {
 }
 
 
-static int infoschemaIdentifier(const char *text) {
+static int isAlnumUnderscore(const char *text) {
     const unsigned char *p = (const unsigned char *)text;
     if (!isAlphaUnderscore(*p)) return 0;
     for (++p; *p; ++p) {
@@ -404,7 +404,7 @@ static int infoschemaParseCatalogName(const char *arg, char **schema) {
 
     *schema = sqlite3_mprintf("%.*s", (int)len, arg);
     if (!*schema) return SQLITE_NOMEM;
-    if (infoschemaIdentifier(*schema)) return SQLITE_OK;
+    if (isAlnumUnderscore(*schema)) return SQLITE_OK;
     sqlite3_free(*schema);
     *schema = 0;
     return SQLITE_ERROR;
@@ -726,11 +726,11 @@ static int infoschemaInitActivate(sqlite3 *db, const char *name,
 
     *error = 0;
     if (*name &&
-        (!infoschemaIdentifier(name) || sqlite3_keyword_check(name, (int)strlen(name)) ||
+        (!isAlnumUnderscore(name) || sqlite3_keyword_check(name, (int)strlen(name)) ||
          sqlite3_stricmp(name, "main") == 0 || sqlite3_stricmp(name, "temp") == 0)) {
         return infoschemaActivationError(error, "invalid information schema name");
     }
-    if (*prefix && !infoschemaIdentifier(prefix)) {
+    if (*prefix && !isAlnumUnderscore(prefix)) {
         return infoschemaActivationError(error, "invalid information schema prefix");
     }
     if (!*name) name = infoschemaDefaultName;
