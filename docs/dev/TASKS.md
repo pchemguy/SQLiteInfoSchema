@@ -1,48 +1,95 @@
 # SQLite Info Schema implementation tasks
 
-These work items describe how to construct and verify the current design. The `BUILD` identifiers are local to this checklist. Use the same phases and milestones as [PLAN.md](PLAN.md) and resolve repository paths with [layout.md](layout.md).
+Follow the delivery boundaries in [PLAN.md](PLAN.md), the acceptance contracts in [SPEC.md](SPEC.md), and the owners in [layout.md](layout.md).
 
-## Phase 1. Build integration and catalog module
+## Phase 17 — Full catalog reflection
 
-### 1.1 Built-in registration and cursor foundation
+- [ ] Phase 17 — Full catalog reflection
+    - [ ] Milestone 17.1 — Built-in catalog access
+        - [ ] T-064 — Stage the custom SQLite source and dispatcher
+            Use the MSVC and GCC hooks in the [build layout](layout.md#build-inputs-and-outputs). Stage the source, enable its feature define, and confirm the generated dispatcher calls the Info Schema initializer. Verify the selected shell and loaded application library use the intended build.
+        - [ ] T-065 — Expose the default full catalog
+            Depends on T-064.
+            Register the single module and wire its read-only innocuous constructor and result cursor in the [extension source](../../src/infoschema.c). Compare the five visible columns and native rowids with main.sqlite_schema in the custom shell and application.
+        - [ ] T-066 — Verify the catalog cursor and direct consumer
+            Depends on T-064, T-065.
+            Exercise independent scans, early close, and representative prepare and step errors through the [callback contract](DECOMPOSITION.md#virtual-table-callbacks). Document the direct query in the usage guide and verify a fresh connection can run it.
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/17/17.1.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 17.2 — Named and schema-aware full catalogs
+        - [ ] T-067 — Implement named full catalogs and schema arguments
+            Depends on T-066.
+            Implement creation defaults, hidden schema input and safe identifier formatting in the full catalog provider. Compare omitted, NULL, blank, explicit, quoted and unavailable schemas, including named defaults and overrides. [Query contract](SPEC.md#query-and-creation-forms) · [Catalog tests](../../infoschema/tests/test_catalog.py)
+        - [ ] T-068 — Verify full catalogs in stored SQL
+            Depends on T-067.
+            Exercise the eponymous and named providers from stored SQL under both trust settings. Demonstrate transaction visibility, write rejection, authorization failure and a subsequent allowed read. [Provider contract](SPEC.md#providers-and-result-behavior)
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/17/17.2.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 17.3 — Phase review
+        - [ ] T-069 — Review the full catalog phase
+            Depends on T-066, T-068.
+            Review the combined dispatcher, module, and catalog path after milestones 17.1 and 17.2 close. Rerun the shell and application probes, catalog acceptance and ownership/error regressions, repair blockers, and record the results.
+            Record the phase report in `docs/dev/reports/phases/17/PHASE-REPORT.md` and refresh [HANDOFF.md](HANDOFF.md).
 
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-01 | None | Configure the MSVC and GCC hooks to stage [infoschema.c](../../src/infoschema.c) with `SQLITE_ENABLE_INFOSCHEMA`. Confirm that the generated dispatcher calls `sqlite3InfoschemaInit` and that the custom shell and loaded Python library identify the selected SQLite build. [Build layout](layout.md#build-inputs-and-outputs) · [Library selection](../../infoschema/tests/conftest.py) |
-| BUILD-02 | BUILD-01 | Implement the single module registration, read-only innocuous constructor, and shared scan callbacks. Exercise the eponymous full catalog as the first working scan. Check independent catalog scans and early close here. Run the existing native restart and failure probes in BUILD-08 after their inventory and activation dependencies exist. [Callback contract](DECOMPOSITION.md#virtual-table-callbacks) |
+## Phase 18 — Typed catalogs and native inventories
 
-### 1.2 Schema-aware catalog providers
+- [ ] Phase 18 — Typed catalogs and native inventories
+    - [ ] Milestone 18.1 — Typed catalog providers
+        - [ ] T-070 — Deliver schema-aware table and view listings
+            Depends on T-069.
+            Extend the named provider definitions for tables and views. Check their declared columns, filtering, order, schema overrides, and transaction changes against native catalogs. Begin after Phase 17 is integrated and verified. [Catalog tests](../../infoschema/tests/test_catalog.py)
+        - [ ] T-071 — Deliver schema-aware index and trigger listings
+            Depends on T-070.
+            Add the index and trigger selectors, verify their projected names and definitions, internal-index boundary, and authorization recovery. Confirm all four named selectors keep the same schema argument semantics.
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/18/18.1.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 18.2 — Native inventory providers
+        - [ ] T-072 — Expose the connection's databases and module registry
+            Depends on T-071.
+            Add both native PRAGMA selectors and verify complete rows and declarations. Use two connections with different attachments or module registrations and stabilize registry state before comparing results. [Inventory tests](../../infoschema/tests/test_inventories.py)
+        - [ ] T-073 — Expose function, collation, and PRAGMA inventories
+            Depends on T-072.
+            Add the remaining live registration and supported-PRAGMA readers with their native columns and value types. Verify connection-local functions, overloads, and collations as well as native authorization.
+        - [ ] T-074 — Expose compile-option names and values
+            Depends on T-072, T-073.
+            Add the compile-options reader and compare the split text with raw native rows. Exercise option suffix handling and confirm all inventory selectors are read-only and accept zero query arguments. [Provider contract](SPEC.md#providers-and-result-behavior)
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/18/18.2.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 18.3 — Phase review
+        - [ ] T-075 — Review the typed catalog and inventory phase
+            Depends on T-071, T-074.
+            After milestones 18.1 and 18.2 close, review shared selector dispatch, read-only and trust behavior, cursor reuse, and full catalog regressions. Run the combined named-provider checks and repair blockers before recording the phase result.
+            Record the phase report in `docs/dev/reports/phases/18/PHASE-REPORT.md` and refresh [HANDOFF.md](HANDOFF.md).
 
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-03 | BUILD-02 | Implement full and typed catalog definitions. Parse named creation defaults and handle one hidden schema argument. Quote the effective schema, retain the native rowid and SQL NULLs, and apply the documented type predicates. Verify empty, main, attached and quoted schemas, malformed inputs, transaction state, and authorization. [Catalog contract](SPEC.md#providers-and-result-behavior) · [Catalog tests](../../infoschema/tests/test_catalog.py) |
+## Phase 19 — Statistics and information schema
 
-## Phase 2. Connection metadata and companion
-
-### 2.1 Native inventories and statistics
-
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-04 | BUILD-03 | Add `module_list`, `collation_list`, `compile_options`, `function_list`, `pragma_list`, and `database_list` to the shared module. Preserve native rows and visible declarations. Split compile options and check live registrations, authorization, and zero query arguments. Use named-provider cases at this milestone and run the companion-dependent inventory and function cases after BUILD-07. [Inventory tests](../../infoschema/tests/test_inventories.py) · [Function tests](../../infoschema/tests/test_funcs.py) |
-| BUILD-05 | BUILD-04 | Add the `stats` selector. Bind schema-specific headers and journal mode, count catalog items with the typed filters, and combine identity and native inventory measurements. Verify all keys in order, SQLite value types, full module count, distinct function names, schema override, and error recovery. [Statistics reference](spec/shortcuts.md#stats) · [Statistics tests](../../infoschema/tests/test_stats.py) |
-
-### 2.2 Companion lifecycle and views
-
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-06 | BUILD-05 | Implement alias and prefix validation, ownership detection, private attach, and one-time schema creation. Install the twelve local backing instances and matching views with the contract's columns and ordering. Exercise repeated activation, attachment conflicts, external detachment, alternate prefixes, and both trust settings. [View mapping](SPEC.md#companion-views) · [Activation tests](../../infoschema/tests/test_activation.py) |
-| BUILD-07 | BUILD-06 | Add `isa` arities and default startup activation through the shared routine. Check DIRECTONLY behavior, environment and compile-time opt-outs, read-only main, caller transaction and savepoint isolation, and failed setup or cleanup. [Activation contract](SPEC.md#activation) · [Lifecycle tests](../../infoschema/tests/test_activation.py) |
-
-## Phase 3. Integrated verification and distribution
-
-### 3.1 Cross-interface verification
-
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-08 | BUILD-07 | Run complete shell and library comparisons, connection-local tests, stored view and firing trigger checks after reopen, and write-rejection and authorizer checks. Run the native cursor, fault, and read-only probes and validate README examples. Run pytest from both supported roots against the selected activation builds and record native platform limits. [Surface tests](../../infoschema/tests/test_surface.py) · [Native checks](../../infoschema/tests/test_cursor.py) · [Test guide](../../tool/README.md#run-pytest-with-the-custom-library) |
-
-### 3.2 Release packaging and publication
-
-| Task | Depends on | Work and completion check |
-| --- | --- | --- |
-| BUILD-09 | BUILD-08 | Prepare VERSION, release notes, and the tracked source and SHA-256 files. Execute the artifact-name and checksum checks. Integrate the verified tree, tag the exact default-branch commit, publish the release, and verify its hosted source and checksum. [Versioning guidance](../../AGENTS.md#versioning-and-releases) |
+- [ ] Phase 19 — Statistics and information schema
+    - [ ] Milestone 19.1 — Schema-aware statistics
+        - [ ] T-076 — Build the schema-aware statistics result
+            Depends on T-075.
+            In the [extension source](../../src/infoschema.c), bind selected headers and journal mode and count catalog, inventory and distinct function rows. Start after Phase 18 is integrated and verified. Compare the sixteen ordered measurements with the [reference](spec/shortcuts.md#stats).
+        - [ ] T-077 — Qualify statistics across schemas and failures
+            Depends on T-076.
+            Exercise different database settings and metadata on the same connection, hidden input defaults and overrides, authorizer errors, application object shadowing, and rollback. Verify storage classes and module counts. [Statistics tests](../../infoschema/tests/test_stats.py)
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/19/19.1.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 19.2 — Activated information schema
+        - [ ] T-078 — Create the complete companion schema
+            Depends on T-077.
+            Create a private writable attachment, twelve local named providers and twelve matching views. Verify the mapping and view results, fixed backing names and literal prefix behavior under both trust settings. [Companion mapping](SPEC.md#companion-views)
+        - [ ] T-079 — Add manual and automatic activation
+            Depends on T-078.
+            Register the three DIRECTONLY isa arities, validate the inputs, and share the activator between SQL and connection open. Implement both startup opt-outs, verify owned-attachment no-op behavior, and ensure manual creation is available.
+        - [ ] T-080 — Qualify attachment lifecycle and recovery
+            Depends on T-078, T-079.
+            Exercise read-only main, alias conflicts, external detachment, open caller transactions and savepoints, setup failure, and failed cleanup. Verify the caller's attachments and transaction boundaries. [Activation tests](../../infoschema/tests/test_activation.py)
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/19/19.2.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 19.3 — Consumer and release candidate verification
+        - [ ] T-081 — Verify shell and persistent application consumers
+            Depends on T-080.
+            Run the complete shell and library comparisons, persisted view and trigger checks after reopen, native cursor, fault and read-only probes, and README examples. Exercise both activation configurations and pytest roots. Record the loaded library, source ID, results and any native platform limits. [Integration tests](../../infoschema/tests/test_surface.py) · [Native checks](../../infoschema/tests/test_cursor.py)
+        - [ ] T-082 — Prepare and verify the release candidate
+            Depends on T-081.
+            Prepare VERSION and release notes and package the tracked source and checksum. Exercise rejection of a version-bearing filename, regenerate from the reviewed source, and check the exact two basenames and payloads. [Versioning guidance](../../AGENTS.md#versioning-and-releases)
+            Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/19/19.3.md` and the updated [handoff](HANDOFF.md) with completion.
+    - [ ] Milestone 19.4 — Phase review
+        - [ ] T-083 — Review the complete information schema delivery
+            Depends on T-077, T-080, T-082.
+            After milestones 19.1, 19.2 and 19.3 close, review the combined SQL and activation contracts, rerun applicable regressions, resolve blockers, and verify the release candidate. Aggregate unresolved eligible TODOs in the final implementation report. After verified phase integration, publish an authorized release from the exact target commit and read back its tag and assets.
+            Record the phase report in `docs/dev/reports/phases/19/PHASE-REPORT.md` and refresh [HANDOFF.md](HANDOFF.md).
+            Record the final implementation report at `docs/dev/reports/IMPLEMENTATION-REPORT.md`.
