@@ -1,0 +1,9 @@
+# Feature preparation record
+
+Campaign `023_b4a2127` starts from `main` at `b4a2127ab6aeae6031b6df0f7fe2e741102d4661`. The maintainer requested a comprehensive review of the current design, a revised from-scratch PLAN and aligned TASKS, a second review with repairs, and a documentation-only release. The requested autodoc pass and completion are preapproved.
+
+The preparation branch is `design-docs/023_b4a2127-current-design-docs`; the integration target is `main`. GitHub tracking uses [milestone 50](https://github.com/pchemguy/SQLiteInfoSchema/milestone/50).
+
+| Stage | Decision and evidence |
+| --- | --- |
+| [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/190) | Verified baseline, main target, campaign ownership, and all nine hosted associations. Reused the repository's existing provenance records. |
