@@ -12,4 +12,4 @@ The plan and checklist were subsequently corrected to use the SDD Manager delive
 
 Campaign 025 adds the native PRAGMA trust matrix and documents its relation to the companion views. See the [revision result](reviews/025_d405553-trusted-schema-pragma-tests/REVISION-REPORT.md).
 
-Campaign 026 is open on `revision/026_faa157c-candidate-infoschema-header`. See the [revision plan](reviews/026_faa157c-candidate-infoschema-header/REVISION-PLAN.md).
+Campaign 026 groups the declarative SQL definitions in the guarded candidate header inside `infoschema.c`. See the [revision result](reviews/026_faa157c-candidate-infoschema-header/REVISION-REPORT.md).

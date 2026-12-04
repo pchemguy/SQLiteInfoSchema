@@ -1,11 +1,149 @@
 /*
 ** Read-only catalog, inventory and statistics queries for SQLite.
 */
+
+
+/************** Begin  candidate infoschema.h ******************************************/
+#ifndef INFOSCHEMA_H
+#define INFOSCHEMA_H
+
+#include "sqlite3.h"
+
+typedef struct {
+    const char *zName;
+    const char *zDecl;
+    const char *zSql;
+} InfoschemaDef;
+
+static const InfoschemaDef infoschemaCatalogDef = {
+    "pragma_schema",
+    "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    "SELECT rowid, type, name, tbl_name, sql, %Q "
+    "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
+};
+
+enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1 };
+#define PRAGMA_COLUMNS -1
+
+static const struct {
+    InfoschemaDef def;
+    int schemaColumn;
+} infoschemaNamedDefs[] = {
+    [INFOSCHEMA_COMPILE_OPTIONS] = {
+        {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
+        PRAGMA_COLUMNS},
+    [INFOSCHEMA_STATS] = {
+        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
+         "WITH catalog(tables,views,indexes,triggers) AS ("
+         " SELECT count(CASE WHEN type='table' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
+         "        count(CASE WHEN type='view' THEN 1 END),"
+         "        count(CASE WHEN type='index' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
+         "        count(CASE WHEN type='trigger' THEN 1 END)"
+         " FROM \"%w\".sqlite_schema"
+         "), measurements(position,name,value) AS (VALUES"
+         " (1,'sqlite_version',sqlite_version()),"
+         " (2,'source_id',sqlite_source_id()),"
+         " (3,'schema_version',?2),"
+         " (4,'application_id',?3),"
+         " (5,'user_version',?4),"
+         " (6,'journal_mode',?5),"
+         " (7,'databases',?6),"
+         " (8,'functions_distinct',?7),"
+         " (9,'collations',?8),"
+         " (10,'modules',?9),"
+         " (11,'pragmas',?10),"
+         " (12,'compile_options',?11),"
+         " (13,'tables',(SELECT tables FROM catalog)),"
+         " (14,'views',(SELECT views FROM catalog)),"
+         " (15,'indexes',(SELECT indexes FROM catalog)),"
+         " (16,'triggers',(SELECT triggers FROM catalog))"
+         ") SELECT name,+value AS value,?1 FROM measurements ORDER BY position"},
+        2},
+    {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
+     PRAGMA_COLUMNS},
+    {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
+     PRAGMA_COLUMNS},
+    {{"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
+     PRAGMA_COLUMNS},
+    {{"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
+     PRAGMA_COLUMNS},
+    {{"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
+     PRAGMA_COLUMNS},
+    {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
+      "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"}, 2},
+    {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='view' ORDER BY name"}, 2},
+    {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+      "SELECT name,tbl_name,sql,%Q FROM \"%w\".sqlite_schema "
+      "WHERE type='index' AND name NOT GLOB 'sqlite_*' ORDER BY tbl_name,name"}, 3},
+    {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
+};
+
+static const char *const infoschemaStatsHeaderPragmas[] = {
+    "schema_version", "application_id", "user_version", "journal_mode"
+};
+
+static const struct {
+    const char *sql;
+    int parameter;
+} infoschemaStatsInventoryPragmas[] = {
+    {"PRAGMA database_list", 6},
+    {"PRAGMA collation_list", 8},
+    {"PRAGMA module_list", 9},
+    {"PRAGMA pragma_list", 10},
+    {"PRAGMA compile_options", 11}
+};
+
+static const char infoschemaMainViewSql[] =
+    "CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
+    "SELECT rowid, type, name, tbl_name, sql FROM _catalog "
+    "ORDER BY type, tbl_name, name";
+
+static const struct {
+    const char *name;
+    const char *query;
+} infoschemaViews[] = {
+    {"functions", "SELECT * FROM _functions ORDER BY builtin, name, narg"},
+    {"modules", "SELECT name FROM _modules ORDER BY name"},
+    {"collations", "SELECT * FROM _collations ORDER BY seq"},
+    {"pragmas", "SELECT * FROM _pragmas ORDER BY name"},
+    {"databases", "SELECT * FROM _databases ORDER BY seq"},
+    {"compile_options", "SELECT * FROM _compile_options ORDER BY name"},
+    {"tables", "SELECT name, sql FROM _tables ORDER BY name"},
+    {"views", "SELECT name, sql FROM _views ORDER BY name"},
+    {"indexes", "SELECT name, tbl_name, sql FROM _indexes ORDER BY tbl_name, name"},
+    {"triggers", "SELECT name, sql FROM _triggers ORDER BY name"},
+    {"stats", "SELECT name, value FROM _stats"},
+};
+
+static const struct {
+    const char *name;
+    const char *arguments;
+} infoschemaInstances[] = {
+    {"_catalog", ""},
+    {"_modules", "(NULL, 'module_list')"},
+    {"_collations", "(NULL, 'collation_list')"},
+    {"_compile_options", "(NULL, 'compile_options')"},
+    {"_functions", "(NULL, 'function_list')"},
+    {"_pragmas", "(NULL, 'pragma_list')"},
+    {"_tables", "(NULL, 'tables')"},
+    {"_views", "(NULL, 'views')"},
+    {"_indexes", "(NULL, 'indexes')"},
+    {"_triggers", "(NULL, 'triggers')"},
+    {"_databases", "(NULL, 'database_list')"},
+    {"_stats", "(NULL, 'stats')"},
+};
+
+#endif /* INFOSCHEMA_H */
+/************** End of candidate infoschema.h ******************************************/
+/* #include "infoschema.h" */
+
+
 #ifndef SQLITE_CORE
 # include "sqlite3ext.h"
   SQLITE_EXTENSION_INIT1
-#else
-# include "sqlite3.h"
 #endif
 #include <stdint.h>
 #include <stdlib.h>
@@ -16,12 +154,6 @@
 #  include <windows.h>
 # endif
 #endif
-
-typedef struct {
-    const char *zName;
-    const char *zDecl;
-    const char *zSql;
-} InfoschemaDef;
 
 typedef struct {
     sqlite3_vtab base;
@@ -213,72 +345,6 @@ static int infoschemaIdentifier(const char *text) {
     return 1;
 }
 
-
-static const InfoschemaDef infoschemaCatalogDef = {
-    "pragma_schema",
-    "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
-    "SELECT rowid, type, name, tbl_name, sql, %Q "
-    "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
-};
-
-enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1 };
-#define PRAGMA_COLUMNS -1
-
-static const struct {
-    InfoschemaDef def;
-    int schemaColumn;
-} infoschemaNamedDefs[] = {
-    [INFOSCHEMA_COMPILE_OPTIONS] = {
-        {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
-        PRAGMA_COLUMNS},
-    [INFOSCHEMA_STATS] = {
-        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
-         "WITH catalog(tables,views,indexes,triggers) AS ("
-         " SELECT count(CASE WHEN type='table' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
-         "        count(CASE WHEN type='view' THEN 1 END),"
-         "        count(CASE WHEN type='index' AND name NOT GLOB 'sqlite_*' THEN 1 END),"
-         "        count(CASE WHEN type='trigger' THEN 1 END)"
-         " FROM \"%w\".sqlite_schema"
-         "), measurements(position,name,value) AS (VALUES"
-         " (1,'sqlite_version',sqlite_version()),"
-         " (2,'source_id',sqlite_source_id()),"
-         " (3,'schema_version',?2),"
-         " (4,'application_id',?3),"
-         " (5,'user_version',?4),"
-         " (6,'journal_mode',?5),"
-         " (7,'databases',?6),"
-         " (8,'functions_distinct',?7),"
-         " (9,'collations',?8),"
-         " (10,'modules',?9),"
-         " (11,'pragmas',?10),"
-         " (12,'compile_options',?11),"
-         " (13,'tables',(SELECT tables FROM catalog)),"
-         " (14,'views',(SELECT views FROM catalog)),"
-         " (15,'indexes',(SELECT indexes FROM catalog)),"
-         " (16,'triggers',(SELECT triggers FROM catalog))"
-         ") SELECT name,+value AS value,?1 FROM measurements ORDER BY position"},
-        2},
-    {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
-     PRAGMA_COLUMNS},
-    {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
-     PRAGMA_COLUMNS},
-    {{"function_list", "CREATE TABLE x(name,builtin,type,enc,narg,flags)", "PRAGMA function_list"},
-     PRAGMA_COLUMNS},
-    {{"pragma_list", "CREATE TABLE x(name)", "PRAGMA pragma_list"},
-     PRAGMA_COLUMNS},
-    {{"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
-     PRAGMA_COLUMNS},
-    {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
-      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name"}, 2},
-    {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
-      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='view' ORDER BY name"}, 2},
-    {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
-      "SELECT name,tbl_name,sql,%Q FROM \"%w\".sqlite_schema "
-      "WHERE type='index' AND name NOT GLOB 'sqlite_*' ORDER BY tbl_name,name"}, 3},
-    {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
-      "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
-};
 
 static const char infoschemaWhitespace[] = " \t\r\n\f\v";
 
@@ -496,19 +562,6 @@ static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int para
 
 static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
                                 const char *schema) {
-    static const char *const headers[] = {
-        "schema_version", "application_id", "user_version", "journal_mode"
-    };
-    static const struct {
-        const char *sql;
-        int parameter;
-    } inventories[] = {
-        {"PRAGMA database_list", 6},
-        {"PRAGMA collation_list", 8},
-        {"PRAGMA module_list", 9},
-        {"PRAGMA pragma_list", 10},
-        {"PRAGMA compile_options", 11}
-    };
     sqlite3_int64 count;
     char *sql = sqlite3_mprintf(tab->def->zSql, schema);
     int rc;
@@ -519,17 +572,22 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
     rc = sqlite3_prepare_v2(tab->db, sql, -1, &cur->stmt, 0);
     sqlite3_free(sql);
     if (rc == SQLITE_OK) rc = sqlite3_bind_text(cur->stmt, 1, schema, -1, SQLITE_TRANSIENT);
-    for (i = 0; rc == SQLITE_OK && i < sizeof(headers) / sizeof(*headers); ++i) {
-        rc = infoschemaStatsBindHeader(tab->db, cur->stmt, (int)i + 2, schema, headers[i]);
+    for (i = 0; rc == SQLITE_OK &&
+         i < sizeof(infoschemaStatsHeaderPragmas) / sizeof(*infoschemaStatsHeaderPragmas); ++i) {
+        rc = infoschemaStatsBindHeader(tab->db, cur->stmt, (int)i + 2, schema,
+                                       infoschemaStatsHeaderPragmas[i]);
     }
     if (rc == SQLITE_OK) {
         rc = infoschemaStatsFunctionCount(tab->db, &count);
         if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, 7, count);
     }
-    for (i = 0; rc == SQLITE_OK && i < sizeof(inventories) / sizeof(*inventories); ++i) {
-        rc = infoschemaStatsInventoryCount(tab->db, inventories[i].sql,
+    for (i = 0; rc == SQLITE_OK &&
+         i < sizeof(infoschemaStatsInventoryPragmas) / sizeof(*infoschemaStatsInventoryPragmas); ++i) {
+        rc = infoschemaStatsInventoryCount(tab->db, infoschemaStatsInventoryPragmas[i].sql,
                                           &count);
-        if (rc == SQLITE_OK) rc = sqlite3_bind_int64(cur->stmt, inventories[i].parameter, count);
+        if (rc == SQLITE_OK) {
+            rc = sqlite3_bind_int64(cur->stmt, infoschemaStatsInventoryPragmas[i].parameter, count);
+        }
     }
     if (rc != SQLITE_OK) {
         infoschemaReset(cur);
@@ -652,65 +710,30 @@ static char *infoschemaNewViewSql(const char *prefix) {
         token[2 * i + 1] = digits[random[i] & 15];
     }
     token[sizeof(token) - 1] = '\0';
-    return sqlite3_mprintf("CREATE VIEW \"%wmain_schema\" AS /* infoschema:%s */ "
-                           "SELECT rowid, type, name, tbl_name, sql FROM _catalog "
-                           "ORDER BY type, tbl_name, name", prefix, token);
+    return sqlite3_mprintf(infoschemaMainViewSql, prefix, token);
 }
 
 
 static void infoschemaAppendViewsSql(sqlite3_str *sql, const char *name,
                                      const char *prefix, const char *mainViewSql) {
-    static const struct {
-        const char *name;
-        const char *query;
-    } views[] = {
-        {"functions", "SELECT * FROM _functions ORDER BY builtin, name, narg"},
-        {"modules", "SELECT name FROM _modules ORDER BY name"},
-        {"collations", "SELECT * FROM _collations ORDER BY seq"},
-        {"pragmas", "SELECT * FROM _pragmas ORDER BY name"},
-        {"databases", "SELECT * FROM _databases ORDER BY seq"},
-        {"compile_options", "SELECT * FROM _compile_options ORDER BY name"},
-        {"tables", "SELECT name, sql FROM _tables ORDER BY name"},
-        {"views", "SELECT name, sql FROM _views ORDER BY name"},
-        {"indexes", "SELECT name, tbl_name, sql FROM _indexes ORDER BY tbl_name, name"},
-        {"triggers", "SELECT name, sql FROM _triggers ORDER BY name"},
-        {"stats", "SELECT name, value FROM _stats"},
-    };
     size_t i;
     /* The schema stores the unqualified CREATE VIEW text used for ownership. */
     sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".%s;", name,
                         mainViewSql + sizeof("CREATE VIEW ") - 1);
-    for (i = 0; i < sizeof(views) / sizeof(*views); ++i) {
+    for (i = 0; i < sizeof(infoschemaViews) / sizeof(*infoschemaViews); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIEW \"%w\".\"%w%s\" AS %s;",
-                            name, prefix, views[i].name, views[i].query);
+                            name, prefix, infoschemaViews[i].name, infoschemaViews[i].query);
     }
 }
 
 
 static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
                                       const char *prefix, const char *mainViewSql) {
-    static const struct {
-        const char *name;
-        const char *arguments;
-    } instances[] = {
-        {"_catalog", ""},
-        {"_modules", "(NULL, 'module_list')"},
-        {"_collations", "(NULL, 'collation_list')"},
-        {"_compile_options", "(NULL, 'compile_options')"},
-        {"_functions", "(NULL, 'function_list')"},
-        {"_pragmas", "(NULL, 'pragma_list')"},
-        {"_tables", "(NULL, 'tables')"},
-        {"_views", "(NULL, 'views')"},
-        {"_indexes", "(NULL, 'indexes')"},
-        {"_triggers", "(NULL, 'triggers')"},
-        {"_databases", "(NULL, 'database_list')"},
-        {"_stats", "(NULL, 'stats')"},
-    };
     sqlite3_str *sql = sqlite3_str_new(db);
     size_t i;
-    for (i = 0; i < sizeof(instances) / sizeof(*instances); ++i) {
+    for (i = 0; i < sizeof(infoschemaInstances) / sizeof(*infoschemaInstances); ++i) {
         sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".%s USING pragma_schema%s;",
-                            name, instances[i].name, instances[i].arguments);
+                            name, infoschemaInstances[i].name, infoschemaInstances[i].arguments);
     }
     infoschemaAppendViewsSql(sql, name, prefix, mainViewSql);
     return sqlite3_str_finish(sql);
