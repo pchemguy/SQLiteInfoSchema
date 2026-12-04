@@ -214,8 +214,6 @@ static int infoschemaIdentifier(const char *text) {
 }
 
 
-enum { INFOSCHEMA_CATALOG_SCHEMA_COLUMN = 5 };
-
 static const InfoschemaDef infoschemaCatalogDef = {
     "pragma_schema",
     "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
@@ -337,7 +335,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
                                     char **error) {
     const InfoschemaDef *def = aux;
     char *schema = 0;
-    int schemaColumn = INFOSCHEMA_CATALOG_SCHEMA_COLUMN;
+    int schemaColumn = 5; /* Hidden schema_name follows the five visible catalog columns. */
     int rc;
     *out = 0;
     if (argc > 5) {
