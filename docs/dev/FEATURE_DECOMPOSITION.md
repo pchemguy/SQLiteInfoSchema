@@ -28,7 +28,7 @@ Startup creates the companion with system objects visible. Both filter calls upd
 | Tables and indexes scans | Read the visibility flag when a companion scan starts. Apply `name NOT GLOB 'sqlite_*'` when hiding system objects. Use their existing schema argument resolution. |
 | Statistics scans | Resolve one effective schema for schema-specific PRAGMAs and all four catalog counts. The public view calls the helper without an argument and always uses `main`. Direct helper calls retain their existing schema argument and the `main` default. |
 
-The visibility mode applies to subsequent scans on the calling connection. Bind the effective schema to the stats result statement. Connection-wide measurements stay tied to the calling handle. The full catalog, other companion views, and independent named providers keep their existing schema defaults.
+The visibility mode applies to subsequent scans on the calling connection. Bind the effective schema to the stats result statement. All schema-aware public companion views call their helpers without a schema argument and use `main`, regardless of the companion's alias or view prefix. The inventory views read the calling connection. Standalone named providers retain their existing defaults and overrides.
 
 ## Statistics query
 
@@ -49,4 +49,4 @@ Combine these rows with the other measurements via `UNION ALL` and order by posi
 
 ## Verification seams
 
-Use distinct header values and object counts in `main` and an attached schema. Check that the public view reads `main` under both visibility modes and an explicit helper call reads the attached schema. Compare each catalog count with `count(*)` from its helper for the same schema with either `trusted_schema` setting. Verify failed calls preserve the prior visibility mode, independent connections and named instances stay isolated, and supplied schema and prefix values have no effect on an active companion.
+Use distinct header values and objects in `main` and an attached schema. Check that all schema-aware public views use `main` and explicit helper calls read the attached schema under both visibility modes. Compare each catalog count with `count(*)` from its helper for the same schema with either `trusted_schema` setting. Verify failed calls preserve the prior visibility mode, independent connections and named instances stay isolated, and supplied schema and prefix values have no effect on an active companion.
