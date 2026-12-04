@@ -1,0 +1,27 @@
+# Current-design documentation revision plan
+
+## Review findings and actions
+
+| Finding | Evidence in the current checkout | Revision and check |
+| --- | --- | --- |
+| The delivery documents describe how the project evolved. | PLAN follows sixteen phases and mixed SQL surfaces. TASKS embeds old registrations, ordering constraints, migrations, superseded activation behavior, and hosted milestones throughout its completed checklist. | Replace both with a matched from-scratch blueprint organized around the present interfaces. Consolidate common providers and consumers. Preserve the earlier records by commit-pinned links and leave closed campaign archives as published. |
+| The architecture describes the shared module but leaves several boundaries implicit. | `infoschemaInit` handles dispatcher registration and the startup policy. `infoschemaCatalogConnect` chooses an immutable definition. `infoschemaCatalogFilter` dispatches catalog, inventory and stats scans. Two forms of public exposure and the local view/backing-table namespace are easily confused. | Describe the acquisition paths, responsibilities, scan families and source of truth. Explain the authorizer, stored SQL trust, activation ownership, private writable attachment and activation cleanup boundaries. |
+| The component description carries stale or redundant implementation terminology. | The named definition table is an array of a C anonymous struct. The same constructor serves create/connect, the hidden column is source-dependent, the inherited positional rowid and visible catalog rowid differ, and statistics use multiple preparation steps. | Match the real C types and routines, the three scan paths, usable and unusable hidden equalities, callback ownership and the exact activation order. Record error handling and separation of caller transactions. |
+| The spec retains product-history acceptance requirements and leaves declaration/ordering details scattered. | Explicit retirement text, legacy measurement wording and migration acceptance do not describe the current API. The full catalog is outside the companion view table. Native inventory instances scan in PRAGMA order, while companion views add sorting. The code defines separate create-time and scan-time schema grammar. | Present a single twelve-row mapping and standalone current contract for selectors, visible and hidden columns, argument semantics, read-only and trust behavior, stats and activation. Check native versus companion results, malformed arguments, default resolution, and failure recovery. |
+| Adjacent documents need current ownership and traceability. | PROJECT runs the function oracle before activation and duplicates most of SPEC. Layout emphasizes Windows and a historical phase. The SQL reference filename is used by tests. Root review reports and preparation records date from the original architecture. | Shorten PROJECT to scope and entry paths, update layout for MSVC and GCC and the active test files, and correct the SQL reference explanation without renaming it or disturbing the test-parsed headings. Replace stale current gate claims with fresh QC, and preserve the original preparation records and linked historical versions. |
+| Current checks need an observable docs-only boundary. | The executable surface resides in one tracked C file, build hooks and the pytest suite. The README and reference queries are exercised by pytest. | Diff against the campaign parent to exclude all code, test, build and config changes. Run the existing suite against both Linux activation builds from both pytest roots, run current SQL examples, check local links and every PLAN/TASKS milestone and dependency, then review and repair the full package. |
+
+## From-scratch delivery structure
+
+| Phase | Delivery milestones | Reason for grouping |
+| --- | --- | --- |
+| 1. Build integration and catalog module | 1.1 Built-in registration and cursor foundation. 1.2 Schema-aware catalog providers. | The full and typed readers share declarations, schema argument planning, statement handling and trust behavior. One foundation serves both without intermediate public modules. |
+| 2. Connection metadata and companion | 2.1 Native inventories and statistics. 2.2 Companion lifecycle and views. | Inventory and statistics providers share native metadata sources. Once the providers exist, the companion can be created as a complete schema with one ownership and cleanup path. |
+| 3. Integrated verification and distribution | 3.1 Cross-interface verification. 3.2 Release packaging and publication. | Shell/Python, stored SQL and release verification apply to the complete surface. This keeps incremental implementation and whole-product qualification distinct. |
+
+## Deliverables and exit
+
+1. Reconcile PROJECT, ARCHITECTURE, DECOMPOSITION, SPEC, and the linked layout and SQL reference against `src/infoschema.c`, the build hooks, and existing tests.
+2. Replace PLAN and TASKS with the shared phase/milestone names above. Each task records prerequisites, concrete source or test ownership, and an observable exit. Keep work-item names for the rebuild distinct from the original hosted delivery tasks.
+3. Review the entire revised active package again, repair findings, verify evidence and links, and integrate the documentation-only campaign.
+4. Publish the next patch release with the tracked source and checksum. Verify their bytes, names and the reviewed release commit after publication.
