@@ -2,7 +2,7 @@
 
 ## Current gate
 
-Ready for review. The [specification](FEATURE-SPEC.md) at blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d` conforms to the [accepted feature brief](FEATURE.md), blob `2ab76b0af75c9009f4e08395e84bbdc515cb4697`, and the [component design](FEATURE_DECOMPOSITION.md), blob `d85e3f3f27bd6ff9658c85287f9c8bd44559efcd`, accepted at `c40f604f9c1991db4795158dca7187026f09454c`. The [main specification](SPEC.md) at the campaign baseline supplies the retained activation, schema, provider, and result contracts.
+Ready for review. The [specification](FEATURE-SPEC.md) at blob `a25b11dc6c250ce753d02d54d7c6d197b2b36f5d` conforms to the [accepted feature brief](FEATURE.md), blob `2ab76b0af75c9009f4e08395e84bbdc515cb4697`, and the [component design](FEATURE_DECOMPOSITION.md), blob `d85e3f3f27bd6ff9658c85287f9c8bd44559efcd`, accepted at `c40f604f9c1991db4795158dca7187026f09454c`. The [main specification](../../SPEC.md) at the campaign baseline supplies the retained activation, schema, provider, and result contracts.
 
 ## Coverage
 

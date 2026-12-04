@@ -25,3 +25,7 @@ All delivery milestones have fewer than four delivery tasks, so milestone review
 ## Revision 2
 
 **Ready.** Reviewed [the current TASKS](TASKS.md), blob `debf2ed122e5d14e7f25ba0cdf4a07abd1699708`. The construction sequence starts at Phase 1 and continues through Phase 3. The ten milestone identifiers, prerequisite phase references, and report paths use those phase numbers. The twenty T-IDs, dependencies, and review assignments are preserved. The SDD Manager projection validator passed locally for all three phases. Historical GitHub tracking was outside this documentation correction.
+
+## Revision 3
+
+Ready. Main [tasks](TASKS.md) blob `3606ac03799c43dc2daa2dc7c3c31b3deffdb5ec` reflects four DIRECTONLY arities and the live-filter and stats acceptance checks in the existing activation tasks. The twenty T-IDs, dependencies, and review assignments are preserved. Feature-specific executed work remains in its [historical checklist](features/029_68a8f23-live-hide-system/FEATURE-TASKS.md).

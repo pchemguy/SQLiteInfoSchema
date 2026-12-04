@@ -13,3 +13,7 @@ The release candidate contains `infoschema.c` and `infoschema.c.sha256`. The fil
 ## PLAN and TASKS conformance correction
 
 The [revised plan review](PLAN-REVIEW-REPORT.md#revision-1) and [task review](TASKS-REVIEW-REPORT.md#revision-1) supersede the sequence and work-item counts recorded in the earlier campaign review above. The current design has three capability phases with dedicated phase review milestones and an executable nested checklist. The correction is confined to documentation and release version metadata.
+
+## Live system-object visibility and helper-backed stats
+
+The [feature 029 archive](features/029_68a8f23-live-hide-system/README.md) retains the accepted delta. The current specification, design, plan, task requirements, and SQL reference describe the live filter, matching stats counts, and main-schema public views. Adjacent reviews recheck the affected owners. The [phase report](features/029_68a8f23-live-hide-system/PHASE-REPORT.md) records code, runtime, and packaging verification.

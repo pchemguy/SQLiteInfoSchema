@@ -25,3 +25,7 @@ Rechecked the phase-to-contract route for full and typed catalogs, all six inven
 ## Revision 2
 
 **Ready.** Reviewed [the current PLAN](PLAN.md), blob `e80cf26ba42db6404b51aafb9a242582a1060f74`. The construction sequence starts at Phase 1 and continues through Phase 3. The ten milestone identifiers, prerequisite phase references, and report paths use those phase numbers. The twenty T-IDs, dependencies, and review assignments are preserved. The SDD Manager projection validator passed locally for all three phases. Historical GitHub tracking was outside this documentation correction.
+
+## Revision 3
+
+Ready. Main [plan](PLAN.md) blob `2ad74880859284e2041ec3aa8e5ed7abf31c8697` adds live filter and matching stats checks to the existing companion delivery milestone. The three phases, ten milestone boundaries, and prerequisites stay consistent with the task list and layout. The [feature phase review](features/029_68a8f23-live-hide-system/PHASE-REPORT.md) records the focused implementation evidence.

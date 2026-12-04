@@ -74,10 +74,10 @@ Follow the delivery boundaries in [PLAN.md](PLAN.md), the acceptance contracts i
             Create a private writable attachment, twelve local named providers and twelve matching views. Verify the mapping and view results, fixed backing names and literal prefix behavior under both trust settings. [Companion mapping](SPEC.md#companion-views)
         - [ ] T-079 — Add manual and automatic activation
             Depends on T-078.
-            Register the three DIRECTONLY isa arities, validate the inputs, and share the activator between SQL and connection open. Implement both startup opt-outs, verify owned-attachment no-op behavior, and ensure manual creation is available.
+            Register the four DIRECTONLY isa arities, validate the inputs, and share the activator between SQL and connection open. Implement both startup opt-outs, verify live system-object visibility on an owned attachment, and ensure manual creation is available.
         - [ ] T-080 — Qualify attachment lifecycle and recovery
             Depends on T-078, T-079.
-            Exercise read-only main, alias conflicts, external detachment, open caller transactions and savepoints, setup failure, and failed cleanup. Verify the caller's attachments and transaction boundaries. [Activation tests](../../infoschema/tests/test_activation.py)
+            Exercise read-only main, alias conflicts, external detachment, open caller transactions and savepoints, setup failure, and failed cleanup. Verify the caller's attachments and transaction boundaries. Compare companion stats with counts from its four catalog helpers in both visibility modes and verify that public schema-aware views use main. [Activation tests](../../infoschema/tests/test_activation.py)
             Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/3/3.2.md` and the updated [handoff](HANDOFF.md) with completion.
     - [ ] Milestone 3.3 — Consumer and release candidate verification
         - [ ] T-081 — Verify shell and persistent application consumers
