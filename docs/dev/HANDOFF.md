@@ -14,8 +14,4 @@ Campaign 025 adds the native PRAGMA trust matrix and documents its relation to t
 
 Campaign 026 groups the declarative SQL definitions in the guarded candidate header inside `infoschema.c`. See the [revision result](reviews/026_faa157c-candidate-infoschema-header/REVISION-REPORT.md).
 
-## Active revision 027
-
-The [revision plan](reviews/027_cf13937-zz-helper-prefix/REVISION-PLAN.md) covers changing the twelve companion helper names from leading `_` to `zz__`, including the view definitions, tests, and current documentation. The working branch `revision/027_cf13937-zz-helper-prefix` branches from `main` at `cf13937227f86198645217d30a61ede44383dd30` and returns to `main` after verified implementation.
-
-The opening checkpoint stops at the plan. The next step is authorization to implement the revision.
+Campaign 027 renames all twelve companion helper tables to use the fixed `zz__` prefix. The corresponding view SQL, direct queries, tests, and documentation use the new names. The [revision result](reviews/027_cf13937-zz-helper-prefix/REVISION-REPORT.md) records verification and the return to `main`.
