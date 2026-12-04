@@ -11,7 +11,7 @@
 
 - Interactive single-pass preparation covers the companion configuration and system-object filter. Delivery uses the existing strict scope policy.
 - Tracking is enabled. Verified [milestone 54 and nine stage issues](https://github.com/pchemguy/SQLiteInfoSchema/milestone/54) against campaign and task markers, exact membership and milestone associations before branch setup.
-- The first [feature brief](FEATURE.md) is at its review checkpoint. [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/211) owns acceptance.
+- The maintainer approved the first [feature brief](FEATURE.md). Next is the architecture assessment.
 
 ## Decisions and applicability
 
@@ -23,8 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published `main` baseline, preparation ownership, and tracking projection. Reused the initialized [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | Proposed [FEATURE.md](FEATURE.md) for approval. The proposal records numeric values, table-level conflict handling, existing default and activation behavior, transaction scope, and matching helper-backed stats. |
+| FDOCS-002 | The maintainer approved [FEATURE.md](FEATURE.md) at proposal commit `19fea07` (blob `1ce0ded03bfdf626e10ac40763966f66b9816894`). |
 
 ## Pending transitions
 
-[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/210) was published in `10162dc` and its issue closure was verified. The brief approval is pending before dependent architecture work.
+[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/210) was published in `10162dc` and its issue closure was verified. Publish the approval checkpoint and verify [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/211) closure before the architecture assessment.
