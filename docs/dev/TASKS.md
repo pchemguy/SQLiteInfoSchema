@@ -1,6 +1,6 @@
 # SQLite Info Schema implementation tasks
 
-The current shell query is `SELECT * FROM is__functions`. The completed tasks below retain the SQL names used when their checks ran. T-003 supplies the build and demonstration recipe. The [delivery plan](PLAN.md) defines the phase exits. The [layout](layout.md) assigns source and test locations, the [decomposition](DECOMPOSITION.md) defines the C ownership rules, and the [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define acceptance.
+The current shell query is `SELECT * FROM information_schema.functions` after companion activation. The completed tasks below retain the SQL names used when their checks ran. T-003 supplies the build and demonstration recipe. The [delivery plan](PLAN.md) defines the phase exits. The [layout](layout.md) assigns source and test locations, the [decomposition](DECOMPOSITION.md) defines the C ownership rules, and the [specification](SPEC.md) and [reference SQL](spec/shortcuts.md) define acceptance.
 
 Before work on each eligible phase, verify its GitHub phase label, milestones, and task issues by readback. Each issue must have its phase label and its parent milestone. An unverified association blocks implementation of that phase. Later phases start from the verified integration of their predecessor. The implementation range is selected separately.
 

@@ -11,25 +11,18 @@ import pytest
 from contracts import REFERENCES, assert_rows, compare, declarations
 
 
-INVENTORIES = ("is__databases", "is__functions", "is__collations", "is__pragmas", "is__modules", "is__compile_options")
-CATALOGS = ("is__tables", "is__views", "is__indexes", "is__triggers")
-SHORTCUTS = ("is__main_sqlite_schema",) + INVENTORIES + CATALOGS + ("is__stats",)
-
-
-PREVIOUS_SHORTCUTS = {
-    "main_sqlite_schema": "is__main_sqlite_schema",
-    "is_databases": "is__databases",
-    "is_funcs": "is__functions",
-    "is_colls": "is__collations",
-    "is_pragmas": "is__pragmas",
-    "is_mods": "is__modules",
-    "is_comps": "is__compile_options",
-    "is_tables": "is__tables",
-    "is_views": "is__views",
-    "is_indexes": "is__indexes",
-    "is_triggers": "is__triggers",
-    "is_stats": "is__stats",
+INVENTORIES = ("databases", "functions", "collations", "pragmas", "modules", "compile_options")
+CATALOGS = ("tables", "views", "indexes", "triggers")
+VIEWS = ("main_schema",) + INVENTORIES + CATALOGS + ("stats",)
+NAMED_SELECTORS = {
+    "main_schema": None, "databases": "database_list", "functions": "function_list",
+    "collations": "collation_list", "pragmas": "pragma_list", "modules": "module_list",
+    "compile_options": "compile_options", **{name: name for name in (*CATALOGS, "stats")},
 }
+
+
+def companion(name):
+    return f"information_schema.{name}"
 
 
 def test_inventories_on_two_connections(db, open_db):
@@ -39,35 +32,37 @@ def test_inventories_on_two_connections(db, open_db):
     for arity in (1, 2):
         db.create_function("surface_fn", arity, lambda *args: len(args))
     for handle in (db, peer):
+        handle.execute("SELECT isa()")
         for name in INVENTORIES:
-            compare(handle, name)
-    assert db.execute("SELECT count(*) FROM is__functions WHERE name='surface_fn'").fetchone() == (2,)
-    assert peer.execute("SELECT count(*) FROM is__functions WHERE name='surface_fn'").fetchone() == (0,)
+            compare(handle, companion(name))
+    assert db.execute("SELECT count(*) FROM information_schema.functions WHERE name='surface_fn'").fetchone() == (2,)
+    assert peer.execute("SELECT count(*) FROM information_schema.functions WHERE name='surface_fn'").fetchone() == (0,)
 
 
 def test_catalog_and_inventories_together(catalog):
-    for name in SHORTCUTS:
-        compare(catalog, name)
-    counts = [catalog.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in CATALOGS]
+    catalog.execute("SELECT isa()")
+    for name in VIEWS:
+        compare(catalog, companion(name))
+    counts = [catalog.execute(f"SELECT count(*) FROM {companion(name)}").fetchone()[0] for name in CATALOGS]
     assert counts == [2, 1, 1, 1]
 
 
 def test_shell_references(build_root):
-    # Each pair shares the same shell handle, transaction and module registry.
     cli = build_root / "bin" / ("sqlite3.exe" if sys.platform == "win32" else "sqlite3")
-    lines = [".bail on", Path(__file__).with_name("catalog.sql").read_text(encoding="utf-8")]
-    marker = "__END_SHORTCUT_RESULT__"
-    for name in SHORTCUTS:
+    marker = "__END_REFLECTION_RESULT__"
+    lines = [".bail on", "SELECT isa();", f".print {marker}",
+             Path(__file__).with_name("catalog.sql").read_text(encoding="utf-8")]
+    for name in VIEWS:
         native = REFERENCES[name].rstrip(";")
         lines.extend([f"SELECT 1 FROM ({native}) LIMIT 0;",
-                      f"SELECT * FROM {name};", f".print {marker}",
+                      f"SELECT * FROM {companion(name)};", f".print {marker}",
                       native + ";", f".print {marker}"])
     output = subprocess.run([str(cli), "-batch", "-json", ":memory:"],
-                            input="\n".join(lines) + "\n", text=True,
-                            capture_output=True, check=True).stdout
-    chunks = output.split(marker)
-    assert len(chunks) == 2 * len(SHORTCUTS) + 1 and not chunks[-1].strip()
-    for n, name in enumerate(SHORTCUTS):
+                            input="\n".join(lines) + "\n",
+                            text=True, capture_output=True, check=True).stdout
+    chunks = output.split(marker)[1:]
+    assert len(chunks) == 2 * len(VIEWS) + 1 and not chunks[-1].strip()
+    for n, name in enumerate(VIEWS):
         actual, native = [json.loads(part.strip() or "[]") for part in chunks[2*n:2*n+2]]
         if native:
             assert list(actual[0]) == list(native[0])
@@ -75,52 +70,60 @@ def test_shell_references(build_root):
 
 
 def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
-    expected = set(PREVIOUS_SHORTCUTS.values())
-    absent = (set(PREVIOUS_SHORTCUTS) | {name.removeprefix("is_") for name in PREVIOUS_SHORTCUTS}
-              | {"is_main_sqlite_schema"})
-    assert expected == set(SHORTCUTS) == set(REFERENCES)
+    retired = {"is__main_sqlite_schema", *("is__" + name for name in VIEWS[1:])}
+    assert set(VIEWS) == set(REFERENCES)
     for db in (open_db(), open_db()):
-        registered = {name for name, in db.execute("SELECT name FROM pragma_module_list")}
-        assert registered & (expected | absent) == expected
+        registered = {name for name, in db.execute("PRAGMA module_list")}
+        assert not registered & retired
+        assert "pragma_schema" in registered
         for schema in ("main", "temp"):
             assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
-        for name in sorted(absent):
+        for name in sorted(retired):
             with pytest.raises(sqlite3.OperationalError, match=rf"^no such table: {name}$"):
                 db.execute(f"SELECT * FROM {name}")
-        for name in SHORTCUTS:
-            direct = compare(db, name)
-            assert_rows(name, db.execute(f"SELECT * FROM {name}()").fetchall(), direct)
+        assert db.execute("SELECT * FROM pragma_schema").fetchall() == []
+        db.execute("SELECT isa()")
+        for name in VIEWS:
+            compare(db, companion(name))
 
 
-@pytest.mark.parametrize("name", SHORTCUTS)
-def test_every_shortcut_is_eponymous_only_and_read_only(db, name):
+@pytest.mark.parametrize("name", VIEWS)
+def test_companion_view_and_backing_table_are_read_only(db, name):
+    db.execute("SELECT isa()")
     db.executescript("CREATE TABLE keep(v); INSERT INTO keep VALUES(5);")
-    original = db.execute("SELECT * FROM main.sqlite_schema").fetchall()
-    col = declarations(db, name)[0][0]
-    for sql in [f"SELECT * FROM {name}(1)", f"INSERT INTO {name} DEFAULT VALUES",
-                f'UPDATE {name} SET "{col}"="{col}"', f"DELETE FROM {name}",
-                f"CREATE VIRTUAL TABLE rejected USING {name}"]:
-        with pytest.raises(sqlite3.DatabaseError):
-            db.execute(sql)
+    schema_sql = "SELECT * FROM information_schema.sqlite_schema"
+    original = db.execute(schema_sql).fetchall()
+    helper = "_catalog" if name == "main_schema" else "_" + name
+    for target in (companion(name), f"information_schema.{helper}"):
+        column = declarations(db, target)[0][0]
+        for sql in (f"INSERT INTO {target} DEFAULT VALUES", f'UPDATE {target} SET "{column}"="{column}"',
+                    f"DELETE FROM {target}"):
+            with pytest.raises(sqlite3.DatabaseError):
+                db.execute(sql)
     assert db.execute("SELECT * FROM keep").fetchall() == [(5,)]
-    assert db.execute("SELECT * FROM main.sqlite_schema").fetchall() == original
-    compare(db, name)
+    assert db.execute(schema_sql).fetchall() == original
+    compare(db, companion(name))
 
 
-@pytest.mark.parametrize("name", SHORTCUTS)
+@pytest.mark.parametrize("name", VIEWS)
 @pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
 def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted):
     path = tmp_path / "reflection.db"
+    selector = NAMED_SELECTORS[name]
+    arguments = f"(NULL, '{selector}')" if selector else ""
+    ordering = {"functions": " ORDER BY builtin, name, narg", "modules": " ORDER BY name"}
+    reflection_sql = "SELECT * FROM reflection_input" + ordering.get(name, "")
     with closing(sqlite3.connect(path)) as setup:
         setup.execute(f"PRAGMA trusted_schema={trusted}")
-        columns = setup.execute(f"SELECT * FROM {name} LIMIT 0").description
+        setup.execute(f"CREATE VIRTUAL TABLE main.reflection_input USING pragma_schema{arguments}")
+        columns = setup.execute("SELECT * FROM reflection_input LIMIT 0").description
         capture_columns = ", ".join(f"c{i}" for i in range(len(columns)))
         setup.executescript(f"""
             CREATE TABLE event(id INTEGER UNIQUE);
             CREATE TABLE captured({capture_columns});
-            CREATE VIEW reflected AS SELECT * FROM {name};
+            CREATE VIEW reflected AS {reflection_sql};
             CREATE TRIGGER capture_event AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT * FROM {name};
+                INSERT INTO captured {reflection_sql};
             END;
         """)
 
@@ -128,37 +131,21 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
     db.execute(f"PRAGMA trusted_schema={trusted}")
     assert [row[1] for row in db.execute("PRAGMA database_list")] == ["main"]
     db.create_function("reader_only_fn", 0, lambda: 1)
-    db.execute("ATTACH ':memory:' AS info_schema")
-    db.execute("CREATE TABLE info_schema.companion_only(value)")
-    db.execute(f"CREATE VIEW info_schema.companion AS SELECT * FROM {name}")
-
-    expected = compare(db, name)
+    db.execute("SELECT isa()")
+    expected = compare(db, companion(name))
     expected_types = [tuple(map(type, row)) for row in expected]
     db.execute("INSERT INTO event VALUES(1)")
-    for query in ("SELECT * FROM reflected", "SELECT * FROM info_schema.companion",
+    for query in ("SELECT * FROM reflected",
                   "SELECT * FROM captured ORDER BY rowid"):
         actual = db.execute(query).fetchall()
         assert_rows(name, actual, expected)
         assert [tuple(map(type, row)) for row in actual] == expected_types
 
-    if name == "is__functions":
+    if name == "functions":
         assert any(row[0] == "reader_only_fn" for row in expected)
-    if name == "is__tables":
-        assert {row[0] for row in expected} == {"event", "captured"}
+    if name == "tables":
+        assert {row[0] for row in expected} == {"event", "captured", "reflection_input"}
     assert db.execute("PRAGMA trusted_schema").fetchone() == (trusted,)
-
-
-def test_previous_shortcut_views_can_be_migrated(db):
-    db.execute("PRAGMA trusted_schema=OFF")
-    for previous, current in PREVIOUS_SHORTCUTS.items():
-        db.execute(f"CREATE VIEW stored_inventory AS SELECT * FROM {previous}")
-        with pytest.raises(sqlite3.OperationalError, match=rf"no such table: (main\.)?{previous}$"):
-            db.execute("SELECT * FROM stored_inventory")
-        db.execute("DROP VIEW stored_inventory")
-        db.execute(f"CREATE VIEW stored_inventory AS SELECT * FROM {current}")
-        expected = compare(db, current)
-        assert_rows(current, db.execute("SELECT * FROM stored_inventory").fetchall(), expected)
-        db.execute("DROP VIEW stored_inventory")
 
 
 @pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
@@ -173,9 +160,9 @@ def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
             INSERT INTO tables VALUES('application row');
             CREATE TABLE event(id INTEGER);
             CREATE TABLE captured(narg INTEGER);
-            CREATE VIEW app_functions AS SELECT narg FROM funcs WHERE name='abs';
+            CREATE VIEW app_functions AS SELECT narg FROM is__functions WHERE name='abs';
             CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT narg FROM funcs WHERE name='abs';
+                INSERT INTO captured SELECT narg FROM is__functions WHERE name='abs';
             END;
         """)
         original = setup.execute(definitions).fetchall()
@@ -185,16 +172,17 @@ def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
         upgrade.execute(f"PRAGMA trusted_schema={trusted}")
         assert upgrade.execute(definitions).fetchall() == original
         for sql in ("SELECT * FROM app_functions", "INSERT INTO event VALUES(1)"):
-            with pytest.raises(sqlite3.OperationalError, match=r"no such table: (main\.)?funcs$"):
+            with pytest.raises(sqlite3.OperationalError, match=r"no such table: (main\.)?is__functions$"):
                 upgrade.execute(sql).fetchall()
         assert upgrade.execute("SELECT * FROM event").fetchall() == []
         upgrade.executescript("""
             BEGIN;
             DROP VIEW app_functions;
             DROP TRIGGER capture_functions;
-            CREATE VIEW app_functions AS SELECT narg FROM is__functions WHERE name='abs';
+            CREATE VIRTUAL TABLE main.reflection_functions USING pragma_schema(NULL, 'function_list');
+            CREATE VIEW app_functions AS SELECT narg FROM reflection_functions WHERE name='abs';
             CREATE TRIGGER capture_functions AFTER INSERT ON event BEGIN
-                INSERT INTO captured SELECT narg FROM is__functions WHERE name='abs';
+                INSERT INTO captured SELECT narg FROM reflection_functions WHERE name='abs';
             END;
             COMMIT;
         """)
@@ -205,7 +193,8 @@ def test_upgrade_stored_sql(sqlite_runtime, tmp_path, trusted):
         reader.execute("INSERT INTO event VALUES(1)")
         assert reader.execute("SELECT * FROM captured").fetchall() == [(1,)]
         assert reader.execute("SELECT * FROM tables").fetchall() == [("application row",)]
-        assert reader.execute("SELECT name FROM is__tables WHERE name='tables'").fetchall() == [("tables",)]
+        reader.execute("SELECT isa()")
+        assert reader.execute("SELECT name FROM information_schema.tables WHERE name='tables'").fetchall() == [("tables",)]
 
 
 def test_readme_examples(build_root, tmp_path):

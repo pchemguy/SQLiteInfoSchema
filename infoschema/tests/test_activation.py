@@ -64,8 +64,7 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
     db.execute("ATTACH ':memory:' AS local_inventory")
     for handle in (db, peer):
         for name, columns in INVENTORY_COLUMNS.items():
-            source = f"is__{name}"
-            reference = REFERENCES[source]
+            reference = REFERENCES[name]
             if name == "modules":
                 expected = sorted(rows(handle, "PRAGMA module_list"))
             elif name in NATIVE_INVENTORIES:
@@ -75,7 +74,7 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
                 expected = rows(handle, reference)
             cursor = handle.execute(f"SELECT * FROM metadata.app_{name}")
             assert tuple(field[0] for field in cursor.description) == columns
-            assert_rows(source, cursor.fetchall(), expected)
+            assert_rows(name, cursor.fetchall(), expected)
         assert rows(handle, "PRAGMA trusted_schema") == [(trusted,)]
     for name in ("functions", "collations", "databases"):
         sql = f"SELECT name FROM metadata.app_{name} WHERE name='local_inventory'"
@@ -122,7 +121,7 @@ def test_database_view_reads_native_inventory_and_recovers(db, open_db, tmp_path
 def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, schema, prefix):
     db.execute(f"PRAGMA trusted_schema={trusted}")
     expected = sorted(rows(db, "PRAGMA module_list"))
-    assert ("is__modules",) in expected
+    assert ("pragma_schema",) in expected
     assert ("pragma_module_list",) not in expected
     assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert sorted(rows(db, "PRAGMA module_list")) == expected
@@ -140,7 +139,7 @@ def test_migrated_inventory_views_use_native_instances(db, trusted, schema, pref
     for name in NATIVE_INVENTORIES:
         expected = native_inventory(db, name)
         assert Counter(rows(db, f"SELECT * FROM {schema}._{name}")) == Counter(expected)
-        assert_rows(f"is__{name}", rows(db, f"SELECT * FROM {schema}.{prefix}{name}"), expected)
+        assert_rows(name, rows(db, f"SELECT * FROM {schema}.{prefix}{name}"), expected)
     functions = native_inventory(db, "functions")
     filtered = [row for row in functions if row[-1] == 0]
     assert len(filtered) < len(functions)
@@ -156,13 +155,13 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     assert rows(catalog, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert companion_views(catalog, schema) == expected_views(prefix)
     for name, columns in CATALOG_AND_STATS_COLUMNS.items():
-        source = f"is__{name}"
-        expected = compare(catalog, source)
+        reference = REFERENCES[name]
+        rows(catalog, reference)
+        expected = rows(catalog, reference)
         cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
         assert tuple(field[0] for field in cursor.description) == columns
         assert cursor.fetchall() == expected
-    for stats in ("is__stats", f"{schema}.{prefix}stats"):
-        assert rows(catalog, f"SELECT name FROM {stats} WHERE name GLOB '*_count'") == []
+    assert rows(catalog, f"SELECT name FROM {schema}.{prefix}stats WHERE name GLOB '*_count'") == []
     catalog.execute("SAVEPOINT catalog_changes")
     catalog.execute("CREATE TABLE main.pending(id)")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
@@ -180,7 +179,7 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
     catalog.executescript("""
         PRAGMA main.user_version=11;
         PRAGMA aux.user_version=22;
-        CREATE TEMP TABLE is__stats(name, value);
+        CREATE TEMP TABLE stats(name, value);
         CREATE TEMP TABLE pragma_user_version(user_version);
         INSERT INTO temp.pragma_user_version VALUES (99);
         CREATE VIEW metadata.aux_stats AS SELECT * FROM _stats('aux');
@@ -205,7 +204,7 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
         ddl = rows(catalog, "SELECT sql FROM metadata.sqlite_schema WHERE name=?", (f"app_{name}",))[0][0]
         assert f"FROM _{name} ORDER BY" in ddl
 
-        main = rows(catalog, f"SELECT * FROM is__{name}")
+        main = rows(catalog, REFERENCES[name])
         assert rows(catalog, f"SELECT * FROM {view}") == main
         assert rows(catalog, f"SELECT * FROM {helper}()") == main
         for argument in (None, "", "main"):
@@ -226,7 +225,7 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
 
 
 @pytest.mark.parametrize(("requested", "effective"),
-                         [("is__", "is_"), ("IS__", "IS_"), ("is__audit_", "is__audit_")])
+                         [("is__", "is__"), ("IS__", "IS__"), ("is__audit_", "is__audit_")])
 def test_view_prefix_preserves_readable_sources(db, requested, effective):
     db.execute("PRAGMA trusted_schema=OFF")
     assert rows(db, "SELECT isa('metadata', ?)", (requested,)) == [(0,)]
@@ -269,7 +268,7 @@ def test_activation_view_and_directonly(db, trusted):
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
     cursor = db.execute("SELECT * FROM metadata.app_main_schema")
     assert [column[0] for column in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
-    expected_catalog = rows(db, "SELECT * FROM is__main_sqlite_schema")
+    expected_catalog = rows(db, "SELECT * FROM pragma_schema")
     assert cursor.fetchall() == expected_catalog
     assert rows(db, "SELECT * FROM metadata._catalog") == expected_catalog
     db.executescript("ATTACH ':memory:' AS aux; CREATE TABLE aux.attached_widget(id)")
@@ -450,10 +449,10 @@ def test_autoactivation_at_each_open(open_db, set_startup_environment):
             assert companion_views(handle) == expected_views()
             assert rows(handle, "SELECT isa('metadata', 'app_')") == [(0,)]
             assert schemas(handle) == ["main", "information_schema"]
-            assert rows(handle, "SELECT name FROM is__databases") == [("main",), ("information_schema",)]
-            assert rows(handle, "SELECT value FROM is__stats WHERE name='databases'") == [(2,)]
+            assert rows(handle, "SELECT name FROM information_schema.databases") == [("main",), ("information_schema",)]
+            assert rows(handle, "SELECT value FROM information_schema.stats WHERE name='databases'") == [(2,)]
     assert rows(opted_out, "SELECT isa()") == [(0,)]
-    assert rows(opted_out, "SELECT narg FROM is__functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
+    assert rows(opted_out, "SELECT narg FROM information_schema.functions WHERE name='isa' ORDER BY narg") == [(0,), (1,), (2,)]
     assert rows(opted_out, "SELECT * FROM information_schema.main_schema") == []
     assert companion_views(opted_out) == expected_views()
 

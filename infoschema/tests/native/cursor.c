@@ -21,7 +21,7 @@ static int observe_prepare(sqlite3 *db, const char *sql, int n,
 #define SQLITE_CORE 1
 #define sqlite3InfoschemaInit testInfoschemaInit
 #define sqlite3_prepare_v2 observe_prepare
-#include "../../../src/infoschema.c"
+#include "infoschema.c"
 #undef sqlite3_prepare_v2
 
 int main(void) {
@@ -32,24 +32,25 @@ int main(void) {
     size_t i;
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     tab.db = db;
-    for (i = 0; i < sizeof(infoschemaDefs) / sizeof(infoschemaDefs[0]); ++i) {
-        if (strcmp(infoschemaDefs[i].zName, "is__functions") == 0) {
-            tab.def = &infoschemaDefs[i];
+    for (i = 0; i < sizeof(infoschemaNamedDefs) / sizeof(infoschemaNamedDefs[0]); ++i) {
+        if (strcmp(infoschemaNamedDefs[i].def.zName, "function_list") == 0) {
+            tab.def = &infoschemaNamedDefs[i].def;
+            tab.schemaColumn = infoschemaNamedDefs[i].schemaColumn;
             break;
         }
     }
     assert(tab.def != 0);
     assert(infoschemaOpen(&tab.base, &first) == SQLITE_OK);
-    assert(infoschemaFilter(first, 0, 0, 0, 0) == SQLITE_OK);
+    assert(infoschemaCatalogFilter(first, 0, 0, 0, 0) == SQLITE_OK);
     assert(infoschemaNext(first) == SQLITE_OK);
     assert(infoschemaRowid(first, &id) == SQLITE_OK && id == 2);
     check_restart = 1;
-    assert(infoschemaFilter(first, 0, 0, 0, 0) == SQLITE_OK);
+    assert(infoschemaCatalogFilter(first, 0, 0, 0, 0) == SQLITE_OK);
     check_restart = 0;
     assert(restart_observed == 1 && !infoschemaEof(first));
     assert(infoschemaRowid(first, &id) == SQLITE_OK && id == 1);
     assert(infoschemaOpen(&tab.base, &second) == SQLITE_OK);
-    assert(infoschemaFilter(second, 0, 0, 0, 0) == SQLITE_OK);
+    assert(infoschemaCatalogFilter(second, 0, 0, 0, 0) == SQLITE_OK);
     assert(infoschemaClose(first) == SQLITE_OK);
     assert(infoschemaNext(second) == SQLITE_OK && !infoschemaEof(second));
     assert(infoschemaRowid(second, &id) == SQLITE_OK && id == 2);

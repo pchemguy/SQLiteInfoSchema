@@ -33,12 +33,16 @@ def native_inventory(db, name):
 
 
 def declarations(db, name):
-    return rows(db, "SELECT name, type, hidden FROM pragma_table_xinfo(?) ORDER BY cid", (name,))
+    schema, separator, table = name.rpartition(".")
+    scope = f'"{schema}".' if separator else ""
+    quoted_table = "'" + table.replace("'", "''") + "'"
+    return [(column, kind, hidden) for _, column, kind, _, _, _, hidden
+            in rows(db, f"PRAGMA {scope}table_xinfo({quoted_table})")]
 
 
 def compare(db, name):
     """Read both sides after warming the native PRAGMA modules."""
-    query = REFERENCES[name]
+    query = REFERENCES[name.rsplit(".", 1)[-1]]
     rows(db, query)
     expected = rows(db, query)
     actual = rows(db, f"SELECT * FROM {name}")
@@ -47,7 +51,7 @@ def compare(db, name):
 
 
 def assert_rows(name, actual, expected):
-    if name == "is__functions":
+    if name.rsplit(".", 1)[-1] == "functions":
         assert Counter(actual) == Counter(expected)
         keys = [(row[1], row[0], row[4]) for row in actual]
         assert keys == sorted(keys)

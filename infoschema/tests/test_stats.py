@@ -10,23 +10,28 @@ KEYS = (
     "journal_mode", "databases", "functions_distinct", "collations", "modules",
     "pragmas", "compile_options", "tables", "views", "indexes", "triggers",
 )
-OBJECTS = {"tables": "is__tables", "views": "is__views", "indexes": "is__indexes", "triggers": "is__triggers"}
+OBJECTS = {"tables": "information_schema.tables", "views": "information_schema.views", "indexes": "information_schema.indexes", "triggers": "information_schema.triggers"}
 
 
 def test_statistics_schema_rows_and_types(db):
-    assert declarations(db, "is__stats") == [("name", "", 0), ("value", "", 0)]
-    measured = compare(db, "is__stats")
+    db.execute("SELECT isa()")
+    assert declarations(db, "information_schema._stats") == [
+        ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1),
+    ]
+    measured = compare(db, "information_schema.stats")
     assert tuple(key for key, _ in measured) == KEYS
     text = {"sqlite_version", "source_id", "journal_mode"}
-    assert rows(db, "SELECT typeof(name),typeof(value) FROM is__stats") == [
+    assert rows(db, "SELECT typeof(name),typeof(value) FROM information_schema.stats") == [
         ("text", "text" if key in text else "integer") for key in KEYS
     ]
-    assert rows(db, "SELECT rowid FROM is__stats") == [(n,) for n in range(1, 17)]
-    assert rows(db, "SELECT name FROM is__stats WHERE name='databases' AND value='1'") == []
+    assert rows(db, "SELECT rowid FROM information_schema._stats") == [(n,) for n in range(1, 17)]
+    assert rows(db, "SELECT name FROM information_schema.stats WHERE name='databases' AND value='1'") == []
 
 
 def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, tmp_path):
     db, peer = [open_db(tmp_path / name) for name in ("main.db", "peer.db")]
+    for handle in (db, peer):
+        handle.execute("SELECT isa()")
     db.execute("ATTACH ? AS aux", (str(tmp_path / "attached.db"),))
     for handle, schema, app, user, version, mode in [
         (db, "main", 103, 201, 31, "wal"),
@@ -37,31 +42,32 @@ def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, 
         handle.execute(f"PRAGMA {schema}.user_version={user}")
         handle.execute(f"PRAGMA {schema}.schema_version={version}")
         assert handle.execute(f"PRAGMA {schema}.journal_mode={mode}").fetchone() == (mode,)
-    before = dict(compare(db, "is__stats"))
-    peer_before = dict(compare(peer, "is__stats"))
+    before = dict(compare(db, "information_schema.stats"))
+    peer_before = dict(compare(peer, "information_schema.stats"))
     db.create_collation("STATS_LOCAL", lambda a, b: (a > b) - (a < b))
     for narg in (1, 2):
         db.create_function("stats_overload", narg, lambda *args: len(args))
-    actual = dict(compare(db, "is__stats"))
-    other = dict(compare(peer, "is__stats"))
-    for handle, m, header in [(db, actual, (103, 201, 31, "wal", 2)),
-                              (peer, other, (105, 203, 33, "delete", 1))]:
+    actual = dict(compare(db, "information_schema.stats"))
+    other = dict(compare(peer, "information_schema.stats"))
+    for handle, m, header in [(db, actual, (103, 201, 31, "wal", 3)),
+                              (peer, other, (105, 203, 33, "delete", 2))]:
         assert tuple(m[k] for k in ("application_id", "user_version", "schema_version",
                                     "journal_mode", "databases")) == header
         assert (m["sqlite_version"], m["source_id"]) == handle.execute(
             "SELECT sqlite_version(),sqlite_source_id()").fetchone()
-        assert m["modules"] == handle.execute("SELECT count(*) FROM is__modules").fetchone()[0]
+        assert m["modules"] == handle.execute("SELECT count(*) FROM information_schema.modules").fetchone()[0]
         assert m["functions_distinct"] == handle.execute(
-            "SELECT count(DISTINCT name) FROM is__functions").fetchone()[0]
+            "SELECT count(DISTINCT name) FROM information_schema.functions").fetchone()[0]
     assert actual["functions_distinct"] == before["functions_distinct"] + 1
     assert actual["collations"] == before["collations"] + 1
-    assert rows(db, "SELECT narg FROM is__functions WHERE name='stats_overload'") == [(1,), (2,)]
+    assert rows(db, "SELECT narg FROM information_schema.functions WHERE name='stats_overload'") == [(1,), (2,)]
     assert other == peer_before
 
 
 def assert_object_counts(db, expected):
+    db.execute("SELECT isa()")
     detail = [db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in OBJECTS.values()]
-    stats = dict(compare(db, "is__stats"))
+    stats = dict(compare(db, "information_schema.stats"))
     assert detail == [stats[key] for key in OBJECTS] == expected
 
 
@@ -79,13 +85,12 @@ def test_object_counts_and_rollback(catalog, open_db):
     assert_object_counts(catalog, [2, 1, 1, 1])
 
 
-def test_measurements_follow_shortcut_name_resolution(catalog):
-    before = dict(compare(catalog, "is__stats"))
-    catalog.execute("CREATE TEMP TABLE is__indexes(decoy)")
-    catalog.execute("INSERT INTO temp.is__indexes VALUES (1), (2), (3)")
-    assert dict(compare(catalog, "is__stats")) == {**before, "indexes": 3}
-    catalog.execute("DROP TABLE temp.is__indexes")
-    assert dict(compare(catalog, "is__stats")) == before
+def test_measurements_ignore_application_tables_with_matching_names(catalog):
+    catalog.execute("SELECT isa()")
+    before = dict(compare(catalog, "information_schema.stats"))
+    catalog.execute("CREATE TEMP TABLE indexes(decoy)")
+    catalog.execute("INSERT INTO temp.indexes VALUES (1), (2), (3)")
+    assert dict(compare(catalog, "information_schema.stats")) == before
 
 def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivation, open_db, tmp_path):
     db = open_db(tmp_path / "main.db")
@@ -118,7 +123,7 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         "databases": len(rows(db, "PRAGMA database_list")),
         "functions_distinct": len({row[0] for row in rows(db, "PRAGMA function_list")}),
         "collations": len(rows(db, "PRAGMA collation_list")),
-        "modules": sum(not name.startswith("is__") for name, in registry),
+        "modules": len(registry),
         "pragmas": len(rows(db, "PRAGMA pragma_list")),
         "compile_options": len(rows(db, "PRAGMA compile_options")),
     }
