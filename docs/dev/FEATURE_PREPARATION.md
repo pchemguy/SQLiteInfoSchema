@@ -1,0 +1,31 @@
+# Feature preparation record
+
+## Identity and request
+
+Campaign `022_15a9d26` starts from `main` at `15a9d26527bd8e1d54c4cc9704e1eba4d0990105` (v0.17.0). The request was “Open a feature campaign. Remove all is__ and any associated code”.
+
+| Role | Branch or source |
+| --- | --- |
+| Preparation | `design-docs/022_15a9d26-retire-is-shortcuts` |
+| Preparation merge target and intended implementation parent | `main` |
+| Intended implementation branch | `feature/022_15a9d26-retire-is-shortcuts` |
+| Active records | [Documentation tasks](FEATURE_DOCS_TASKS.md) and [handoff](HANDOFF.md) |
+| Main sources | [Project brief](PROJECT.md), [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), [SQL reference queries](spec/shortcuts.md), [plan](PLAN.md) and [layout](layout.md) |
+
+## Scope and decisions
+
+- The requested retirement applies to every built-in `is__*` shortcut and its supporting code. The baseline already exposes the corresponding metadata through companion views and `pragma_schema` instances.
+- The [C implementation](../../src/infoschema.c) still registers the shortcut table, excludes matching module names from the stats count and rewrites the exact activation prefix. The surviving provider shares cursor callbacks with the shortcut module. This distinction determines which code can be deleted.
+- Affected consumers include the [project README](../../README.md), [contributor instructions](../../AGENTS.md), active SQL contracts, [Python tests](../../infoschema/tests) and [native C probes](../../infoschema/tests/native). Published releases and closed campaign records supply historical context.
+
+## Preparation and tracking
+
+This campaign uses interactive, single-pass preparation. Its first review covers the feature brief. Earlier campaigns' approvals apply to their own documents. Tracking is enabled by the project instructions. The nine template tasks were read back with their exact campaign markers and association to [milestone 47](https://github.com/pchemguy/SQLiteInfoSchema/milestone/47) before branch creation. [First task](https://github.com/pchemguy/SQLiteInfoSchema/issues/178) · [Brief review task](https://github.com/pchemguy/SQLiteInfoSchema/issues/179) · [Final package check](https://github.com/pchemguy/SQLiteInfoSchema/issues/186)
+
+| Stage | Evidence |
+| --- | --- |
+| FDOCS-001 | Verified the released baseline, completed stats migration, available active paths, published preparation branch and tracking identities. The [disclosure](../../AI_DISCLOSURE.md) and [manual provenance guidance](../ai-logs/AGENTS.md) are already in place. |
+| FDOCS-002 | The feature brief is the next reviewable document. |
+| FDOCS-003 through FDOCS-009 | Pending the brief and subsequent preparation stages. |
+
+The next checkpoint is human review of `docs/dev/FEATURE.md`. The detail design, implementation and release follow their respective project gates.
