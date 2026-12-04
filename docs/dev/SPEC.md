@@ -46,22 +46,22 @@ A default build activates the companion during connection open. For future conne
 
 ## Companion views
 
-Each row names one view, its same-schema backing instance, and the source it selects. The alias and prefix qualify the views. The backing names stay fixed under a custom prefix. Schema-aware backing instances default to `main` and allow a per-query override. Each view preserves values from its backing instance and works with either trust setting.
+Each row names one view, its same-schema backing instance, and the source it selects. The alias and prefix qualify the views. Every backing name starts with `zz__` and stays fixed under a custom view prefix. A prefix that produces a view name matching a backing name causes attachment creation to fail. Schema-aware backing instances default to `main` and allow a per-query override. Each view preserves values from its backing instance and works with either trust setting.
 
 | Base view | Backing table | Source selector | Visible columns | Plain scan order |
 | --- | --- | --- | --- | --- |
-| `main_schema` | `_catalog` | Omitted | `rowid, type, name, tbl_name, sql` | `type, tbl_name, name` |
-| `tables` | `_tables` | `tables` | `name, sql` | `name` |
-| `views` | `_views` | `views` | `name, sql` | `name` |
-| `indexes` | `_indexes` | `indexes` | `name, tbl_name, sql` | `tbl_name, name` |
-| `triggers` | `_triggers` | `triggers` | `name, sql` | `name` |
-| `databases` | `_databases` | `database_list` | `seq, name, file` | `seq` |
-| `functions` | `_functions` | `function_list` | `name, builtin, type, enc, narg, flags` | `builtin, name, narg` |
-| `modules` | `_modules` | `module_list` | `name` | `name` |
-| `collations` | `_collations` | `collation_list` | `seq, name` | `seq` |
-| `pragmas` | `_pragmas` | `pragma_list` | `name` | `name` |
-| `compile_options` | `_compile_options` | `compile_options` | `name, value` | `name` |
-| `stats` | `_stats` | `stats` | `name, value` | Measurement order |
+| `main_schema` | `zz__catalog` | Omitted | `rowid, type, name, tbl_name, sql` | `type, tbl_name, name` |
+| `tables` | `zz__tables` | `tables` | `name, sql` | `name` |
+| `views` | `zz__views` | `views` | `name, sql` | `name` |
+| `indexes` | `zz__indexes` | `indexes` | `name, tbl_name, sql` | `tbl_name, name` |
+| `triggers` | `zz__triggers` | `triggers` | `name, sql` | `name` |
+| `databases` | `zz__databases` | `database_list` | `seq, name, file` | `seq` |
+| `functions` | `zz__functions` | `function_list` | `name, builtin, type, enc, narg, flags` | `builtin, name, narg` |
+| `modules` | `zz__modules` | `module_list` | `name` | `name` |
+| `collations` | `zz__collations` | `collation_list` | `seq, name` | `seq` |
+| `pragmas` | `zz__pragmas` | `pragma_list` | `name` | `name` |
+| `compile_options` | `zz__compile_options` | `compile_options` | `name, value` | `name` |
+| `stats` | `zz__stats` | `stats` | `name, value` | Measurement order |
 
 Order keys are ascending. Ties may appear in either order. The functions view keeps every native registration, including overloads. The database view includes the companion and `temp` when open. SQLite evaluates outer predicates, joins, aggregates, limits, and explicit ordering. The [reference SQL](spec/shortcuts.md) provides the independent view comparisons.
 
