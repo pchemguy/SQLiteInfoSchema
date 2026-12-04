@@ -29,7 +29,8 @@
 | FDOCS-005 | [Feature specification](FEATURE-SPEC.md) blob `0ec8b1618e6aad8df867c31d131d00ce601db358` passed [contract review](FEATURE-SPEC-REVIEW-REPORT.md) and is accepted under the maintainer’s authorization to proceed through implementation. |
 | FDOCS-006 | [Feature plan](FEATURE-PLAN.md) blob `667d50b36ac361e8bf4e4c8059887ede35c467d3` covers one delivered phase with the companion filter and its review. [Plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready. |
 | FDOCS-007 | Reused [layout.md](layout.md) at blob `16cd213ebd8525cced8dbeb40c0a314140ca8adf`. The placement review in [FEATURE-PLAN-REVIEW-REPORT.md](FEATURE-PLAN-REVIEW-REPORT.md) confirms the existing source, test, and documentation paths. |
+| FDOCS-008 | [Feature tasks](FEATURE-TASKS.md) blob `713fd2785a4eb726fdb0f980017101fe4a041ef3` has one executable owner per deliverable and passed [task review](FEATURE-TASKS-REVIEW-REPORT.md). |
 
 ## Pending transitions
 
-FDOCS-007 completes in this checkpoint. With its issue closed, continue at FDOCS-008.
+FDOCS-008 completes in this checkpoint. With its issue closed, continue at FDOCS-009.
