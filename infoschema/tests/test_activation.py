@@ -165,11 +165,11 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
     catalog.execute("SAVEPOINT catalog_changes")
     catalog.execute("CREATE TABLE main.pending(id)")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == [("pending",)]
-    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(4,)]
     catalog.execute("ROLLBACK TO catalog_changes")
     catalog.execute("RELEASE catalog_changes")
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}tables WHERE name='pending'") == []
-    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(2,)]
+    assert rows(catalog, f"SELECT value FROM {schema}.{prefix}stats WHERE name='tables'") == [(3,)]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])

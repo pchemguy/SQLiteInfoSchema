@@ -87,31 +87,7 @@ static const struct {
         {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
         PRAGMA_COLUMNS},
     [INFOSCHEMA_STATS] = {
-        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)",
-         "WITH catalog(tables,views,indexes,triggers) AS ("
-         " SELECT count(iif(type='table' AND name NOT GLOB 'sqlite_*', 1)),"
-         "        count(iif(type='view', 1)),"
-         "        count(iif(type='index' AND name NOT GLOB 'sqlite_*', 1)),"
-         "        count(iif(type='trigger', 1))"
-         " FROM \"%w\".sqlite_schema"
-         "), measurements(position,name,value) AS (VALUES"
-         " (1,'sqlite_version',sqlite_version()),"
-         " (2,'source_id',sqlite_source_id()),"
-         " (3,'schema_version',?2),"
-         " (4,'application_id',?3),"
-         " (5,'user_version',?4),"
-         " (6,'journal_mode',?5),"
-         " (7,'databases',?6),"
-         " (8,'functions_distinct',(SELECT count(DISTINCT name) FROM pragma_function_list)),"
-         " (9,'collations',?7),"
-         " (10,'modules',?8),"
-         " (11,'pragmas',?9),"
-         " (12,'compile_options',?10),"
-         " (13,'tables',(SELECT tables FROM catalog)),"
-         " (14,'views',(SELECT views FROM catalog)),"
-         " (15,'indexes',(SELECT indexes FROM catalog)),"
-         " (16,'triggers',(SELECT triggers FROM catalog))"
-         ") SELECT name,+value AS value,?1 FROM measurements ORDER BY position"},
+        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)", 0},
         2},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
      PRAGMA_COLUMNS},
@@ -133,6 +109,35 @@ static const struct {
       "WHERE type='index'%s ORDER BY tbl_name,name"}, 3},
     {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
+};
+
+static const char infoschemaStatsStandaloneCatalog[] =
+    "catalog(tables,views,indexes,triggers) AS ("
+    " SELECT count(iif(type='table' AND name NOT GLOB 'sqlite_*', 1)),"
+    "        count(iif(type='view', 1)),"
+    "        count(iif(type='index' AND name NOT GLOB 'sqlite_*', 1)),"
+    "        count(iif(type='trigger', 1))"
+    " FROM \"%w\".sqlite_schema"
+    "), ";
+
+static const char infoschemaStatsMeasurements[] =
+    "measurements(position,name,value) AS (VALUES"
+    " (1,'sqlite_version',sqlite_version()),"
+    " (2,'source_id',sqlite_source_id()),"
+    " (3,'schema_version',?2),"
+    " (4,'application_id',?3),"
+    " (5,'user_version',?4),"
+    " (6,'journal_mode',?5),"
+    " (7,'databases',?6),"
+    " (8,'functions_distinct',(SELECT count(DISTINCT name) FROM pragma_function_list)),"
+    " (9,'collations',?7),"
+    " (10,'modules',?8),"
+    " (11,'pragmas',?9),"
+    " (12,'compile_options',?10)"
+    ") SELECT name,+value AS value,?1 FROM (SELECT * FROM measurements";
+
+static const char *const infoschemaStatsCatalogKeys[] = {
+    "tables", "views", "indexes", "triggers"
 };
 
 static const char *const infoschemaStatsHeaderPragmas[] = {
@@ -554,14 +559,30 @@ static int infoschemaStatsBindHeader(sqlite3 *db, sqlite3_stmt *result, int para
 
 
 static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
-                                 const char *schema) {
+                                 const char *schema, const InfoschemaActivation *companion) {
     sqlite3_int64 count;
-    char *sql = sqlite3_mprintf(tab->def->zSql, schema);
+    sqlite3_str *query = sqlite3_str_new(tab->db);
+    char *sql;
     int rc;
     size_t i;
+    sqlite3_str_appendall(query, "WITH ");
+    if (!companion) sqlite3_str_appendf(query, infoschemaStatsStandaloneCatalog, schema);
+    sqlite3_str_appendall(query, infoschemaStatsMeasurements);
+    for (i = 0; i < sizeof(infoschemaStatsCatalogKeys) / sizeof(*infoschemaStatsCatalogKeys); ++i) {
+        const char *key = infoschemaStatsCatalogKeys[i];
+        int position = 13 + (int)i;
+        if (companion) {
+            sqlite3_str_appendf(query, " UNION ALL SELECT %d,%Q,count(*) FROM \"%w\".\"~%w\"(?1)",
+                                position, key, companion->name, key);
+        } else {
+            sqlite3_str_appendf(query, " UNION ALL SELECT %d,%Q,%s FROM catalog",
+                                position, key, key);
+        }
+    }
+    sqlite3_str_appendall(query, ") ORDER BY position");
+    sql = sqlite3_str_finish(query);
     if (!sql) return SQLITE_NOMEM;
 
-    /* Preparing the qualified catalog also checks that the schema exists. */
     rc = sqlite3_prepare_v2(tab->db, sql, -1, &cur->stmt, 0);
     sqlite3_free(sql);
     if (rc == SQLITE_OK) rc = sqlite3_bind_text(cur->stmt, 1, schema, -1, SQLITE_TRANSIENT);
@@ -617,7 +638,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     }
 
     if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
-        return infoschemaStatsFilter(cur, tab, schema);
+        return infoschemaStatsFilter(cur, tab, schema, companion);
     }
     sql = sqlite3_mprintf(tab->def->zSql, schema, schema,
                           !companion || companion->hideSystem ? " AND name NOT GLOB 'sqlite_*'" : "");

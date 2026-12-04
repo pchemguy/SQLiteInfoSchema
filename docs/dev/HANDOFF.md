@@ -23,3 +23,5 @@ Campaign 028 changes the twelve companion helpers to the fixed `~` prefix. Gener
 Feature `029_68a8f23` covers live `hide_system` updates and helper-backed catalog statistics. All schema-aware public views continue to use `main`. The preparation branch `design-docs/029_68a8f23-live-hide-system` starts from `main` at `68a8f23fa88447d11a53b732eed3cf94dabc340b` and targets `main`.
 
 Preparation is integrated at `b52e7e5a8d531b2de97f8b6a1c363e3534619205` and its milestone is closed. Phase 1 runs on `feature/029_68a8f23-live-hide-system` with verified delivery milestone [52](https://github.com/pchemguy/SQLiteInfoSchema/milestone/52) and phase review milestone [53](https://github.com/pchemguy/SQLiteInfoSchema/milestone/53). The [feature tasks](FEATURE-TASKS.md) own implementation progress.
+
+The [delivery milestone review](features/029_68a8f23-live-hide-system/1.1.md) verified the live filter and stats counters. Close the delivery milestone before T-086 phase review.
