@@ -26,6 +26,4 @@ Campaign 031 adds numeric SQL configuration for the companion's system-object fi
 
 Revision 032 renames the SQL module and eponymous query source to `infoschema_helper`. The [revision report](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md) records the Linux suite and the stored-table migration checks.
 
-## Active revision 033
-
-The [revision plan](reviews/033_49a759c-schema-column/REVISION-PLAN.md) renames the hidden column to `schema`. Branch `revision/033_49a759c-schema-column` starts from `main` at `49a759c15add643819d8fdfee7a41e638fb117b2` and targets `main`. Execution is authorized.
+Revision 033 names the hidden selector column `schema` in the catalog and stats providers. The [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md) records the tests and stored SQL migration.
