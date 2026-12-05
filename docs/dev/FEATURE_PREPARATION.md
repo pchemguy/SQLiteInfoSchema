@@ -9,13 +9,13 @@
 
 ## Current control
 
-- Interactive onepass applies. The first feature brief requires acceptance before dependent design. Implementation follows accepted preparation and verified phase tracking.
+- The maintainer accepted the first feature brief and selected autodoc onepass with “OK. Switch to autodoc and implement”. This authorizes subsequent document approvals under autodoc, package QC and integration, and Phase 1 implementation after verified tracking.
 - Tracking is enabled. [Milestone 63](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63) and each of its nine issue associations were read back before branch setup. [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/245) records the opening checkpoint.
 
 ## Decisions and applicability
 
 - The requested output includes a relation name and the seven native `table_xinfo` columns. The public targets are fixed to `main`.
-- The supplied table query uses the view listing. The proposed brief uses `"~tables"` for table membership, consistent with the helper and result column names. The view query uses `"~views"`.
+- The supplied table query uses the view listing. The accepted brief uses `"~tables"` for table membership, consistent with the helper and result column names. The view query uses `"~views"`.
 - The baseline shell executed both correlated joins with `trusted_schema=0`. It returned a generated column for a main table and the attached view's own column when it had the same name as a main view.
 
 ## Stage evidence
@@ -23,8 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, branch target, feature scope, current document ownership, and nine hosted associations. Reused the [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `8b8d4aa6d62e6bcfd6f7bd5651396b3815e6b1a0`. Checked helper names, native projection, schema defaults, visibility, and the main view targets. Human acceptance pending. |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `8b8d4aa6d62e6bcfd6f7bd5651396b3815e6b1a0`. Checked helper names, native projection, schema defaults, visibility, and the main view targets. Accepted by the maintainer. |
 
 ## Pending transitions
 
-[FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/244) awaits acceptance of the feature brief.
+Assess reuse of the main architecture in FDOCS-003 after publication and closure of FDOCS-002.
