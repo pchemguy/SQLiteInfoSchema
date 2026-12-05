@@ -28,7 +28,8 @@
 | FDOCS-004 | [Feature decomposition](FEATURE_DECOMPOSITION.md) defines the same-module registration, two hidden inputs, cursor ownership, and native PRAGMA. Accepted under autodoc. |
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [readiness review](FEATURE-SPEC-REVIEW-REPORT.md) cover result parity, target selection, input validation and authorization. Accepted under autodoc. |
 | FDOCS-006 | [Delivery plan](FEATURE-PLAN.md) puts implementation and review in one phase with an explicit milestone dependency. Accepted under autodoc. |
+| FDOCS-007 | Compared the [existing layout](layout.md) with the affected source, tests and documentation. [Combined plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) passes. Accepted under autodoc. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-007 after publication and issue closure for FDOCS-006.
+Next checkpoint is FDOCS-008 after publication and issue closure for FDOCS-007.
