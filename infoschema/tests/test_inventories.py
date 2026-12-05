@@ -29,7 +29,7 @@ def test_temp_and_attachment_are_connection_local(omit_autoactivation, db, open_
 def test_named_native_database_inventory(omit_autoactivation, db, open_db, tmp_path):
     peer = open_db()
     for handle in (db, peer):
-        handle.execute("CREATE VIRTUAL TABLE main.db_inventory USING pragma_schema(NULL, 'database_list')")
+        handle.execute("CREATE VIRTUAL TABLE main.db_inventory USING infoschema_helper(NULL, 'database_list')")
         assert declarations(handle, "db_inventory") == [
             (column, "", 0) for column in ("seq", "name", "file")
         ]
@@ -94,7 +94,7 @@ def test_default_modules_view_exposes_the_full_registry(db):
 def test_named_native_inventory(omit_autoactivation, db, name, columns):
     pragma, _ = NATIVE_INVENTORIES[name]
     registry = rows(db, "PRAGMA module_list")
-    db.execute(f"CREATE VIRTUAL TABLE temp.inventory USING pragma_schema(NULL, '{pragma}')")
+    db.execute(f"CREATE VIRTUAL TABLE temp.inventory USING infoschema_helper(NULL, '{pragma}')")
     expected = native_inventory(db, name)
     cursor = db.execute("SELECT * FROM temp.inventory")
     assert tuple(field[0] for field in cursor.description) == columns

@@ -121,7 +121,7 @@ def test_database_view_reads_native_inventory_and_recovers(db, open_db, tmp_path
 def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, schema, prefix):
     db.execute(f"PRAGMA trusted_schema={trusted}")
     expected = sorted(rows(db, "PRAGMA module_list"))
-    assert ("pragma_schema",) in expected
+    assert ("infoschema_helper",) in expected
     assert ("pragma_module_list",) not in expected
     assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert sorted(rows(db, "PRAGMA module_list")) == expected
@@ -268,7 +268,7 @@ def test_system_object_filter_follows_companion_config(db, open_db):
         CREATE INDEX sqliteXcode ON sqliteXdemo(id);
     """)
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
-    db.execute("CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'tables')")
+    db.execute("CREATE VIRTUAL TABLE temp.independent USING infoschema_helper(NULL, 'tables')")
     peer = open_db()
     peer.execute("SELECT isa('metadata', 'app_')")
     config = 'SELECT value, typeof(value) FROM metadata."~config"'
@@ -333,14 +333,14 @@ def test_activation_view_and_directonly(db, trusted):
     assert rows(db, "SELECT isa('metadata', 'app_')") == [(0,)]
     cursor = db.execute("SELECT * FROM metadata.app_main_schema")
     assert [column[0] for column in cursor.description] == ["rowid", "type", "name", "tbl_name", "sql"]
-    expected_catalog = rows(db, "SELECT * FROM pragma_schema")
+    expected_catalog = rows(db, "SELECT * FROM infoschema_helper")
     assert cursor.fetchall() == expected_catalog
     assert rows(db, 'SELECT * FROM metadata."~catalog"') == expected_catalog
     db.executescript("ATTACH ':memory:' AS aux; CREATE TABLE aux.attached_widget(id)")
     assert rows(db, 'SELECT name FROM metadata."~catalog"(?)', ("aux",)) == [("attached_widget",)]
     assert rows(db, "SELECT * FROM metadata.app_main_schema") == expected_catalog
     assert rows(db, "SELECT sql FROM metadata.sqlite_schema WHERE name='~catalog'") == [
-        ('CREATE VIRTUAL TABLE "~catalog" USING pragma_schema',)
+        ('CREATE VIRTUAL TABLE "~catalog" USING infoschema_helper',)
     ]
     with pytest.raises(sqlite3.OperationalError, match="unsafe use"):
         rows(db, "SELECT * FROM deferred_activation")

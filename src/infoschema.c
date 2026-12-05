@@ -79,7 +79,7 @@ static const char infoschemaShowSystemSql[] =
     "(SELECT value FROM \"%w\".\"~config\" WHERE property='hide_system') IS 0 OR ";
 
 static const InfoschemaDef infoschemaCatalogDef = {
-    "pragma_schema",
+    "infoschema_helper",
     "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
     "SELECT rowid, type, name, tbl_name, sql, %Q "
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
@@ -431,7 +431,7 @@ static int infoschemaParseCatalogName(const char *arg, char **schema) {
 
 
 static int infoschemaCatalogError(char **error, const char *message) {
-    *error = sqlite3_mprintf("pragma_schema: %s", message);
+    *error = sqlite3_mprintf("%s: %s", infoschemaCatalogDef.zName, message);
     return *error ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
@@ -671,7 +671,8 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
 
 invalid:
     sqlite3_free(tab->base.zErrMsg);
-    tab->base.zErrMsg = sqlite3_mprintf("pragma_schema: expected a schema name as text or NULL");
+    tab->base.zErrMsg = sqlite3_mprintf("%s: expected a schema name as text or NULL",
+                                      infoschemaCatalogDef.zName);
     return tab->base.zErrMsg ? SQLITE_ERROR : SQLITE_NOMEM;
 }
 
@@ -752,8 +753,8 @@ static char *infoschemaCreateSchemaSql(sqlite3 *db, const char *name,
     size_t i;
     sqlite3_str_appendf(sql, infoschemaConfigSql, name, name);
     for (i = 0; i < sizeof(infoschemaInstances) / sizeof(*infoschemaInstances); ++i) {
-        sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".\"%w\" USING pragma_schema",
-                            name, infoschemaInstances[i].name);
+        sqlite3_str_appendf(sql, "CREATE VIRTUAL TABLE \"%w\".\"%w\" USING %s",
+                            name, infoschemaInstances[i].name, infoschemaCatalogDef.zName);
         if (infoschemaInstances[i].source) {
             sqlite3_str_appendf(sql, "(NULL, %Q", infoschemaInstances[i].source);
             if (infoschemaUsesCompanion(infoschemaInstances[i].source)) {

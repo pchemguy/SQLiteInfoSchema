@@ -1,18 +1,18 @@
 # SQLite Info Schema specification
 
-The custom SQLite build registers one read-only module, `pragma_schema`, and the three fixed arities of the activation function `isa` on each connection. All reflect the calling connection. Registration remains available under either startup policy.
+The custom SQLite build registers one read-only module, `infoschema_helper`, and the three fixed arities of the activation function `isa` on each connection. All reflect the calling connection. Registration remains available under either startup policy.
 
 ## Query and creation forms
 
 ```sql
 ATTACH ':memory:' AS aux;
 CREATE TABLE aux.sample(id);
-SELECT * FROM pragma_schema();
-SELECT * FROM pragma_schema('aux');
-CREATE VIRTUAL TABLE temp.aux_catalog USING pragma_schema(aux);
-CREATE VIRTUAL TABLE temp.aux_tables USING pragma_schema(aux, 'tables');
-CREATE VIRTUAL TABLE temp.module_inventory USING pragma_schema(NULL, 'module_list');
-CREATE VIRTUAL TABLE temp.aux_stats USING pragma_schema(aux, 'stats');
+SELECT * FROM infoschema_helper();
+SELECT * FROM infoschema_helper('aux');
+CREATE VIRTUAL TABLE temp.aux_catalog USING infoschema_helper(aux);
+CREATE VIRTUAL TABLE temp.aux_tables USING infoschema_helper(aux, 'tables');
+CREATE VIRTUAL TABLE temp.module_inventory USING infoschema_helper(NULL, 'module_list');
+CREATE VIRTUAL TABLE temp.aux_stats USING infoschema_helper(aux, 'stats');
 ```
 
 The eponymous query always selects the full catalog. Named instances use the full catalog when the second creation argument is omitted. Otherwise select one of the catalog, inventory, or statistics sources listed under [Companion views](#companion-views). An unquoted identifier or a quoted selector is accepted case-insensitively. A malformed schema argument, an unknown selector, or extra creation arguments cause a SQLite error. The instance's schema determines where its SQL object lives. Its effective schema argument determines which catalog it reads.

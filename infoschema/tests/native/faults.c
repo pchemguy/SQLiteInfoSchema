@@ -17,7 +17,7 @@ static int configure_table(sqlite3 *db, int option) {
 
 static int register_module(sqlite3 *db, const char *name, const sqlite3_module *mod,
                            void *data) {
-    assert(registrations == 0 && strcmp(name, "pragma_schema") == 0);
+    assert(registrations == 0 && strcmp(name, "infoschema_helper") == 0);
     if (++registrations == refuse_call) return SQLITE_BUSY;
     return sqlite3_create_module(db, name, mod, data);
 }

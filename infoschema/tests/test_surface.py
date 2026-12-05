@@ -73,10 +73,15 @@ def test_complete_surface_on_fresh_handles(omit_autoactivation, open_db):
     assert set(VIEWS) == set(REFERENCES)
     for db in (open_db(), open_db()):
         registered = {name for name, in db.execute("PRAGMA module_list")}
-        assert "pragma_schema" in registered
+        assert "infoschema_helper" in registered
+        assert "pragma_schema" not in registered
+        with pytest.raises(sqlite3.OperationalError, match="no such table: pragma_schema"):
+            db.execute("SELECT * FROM pragma_schema")
+        with pytest.raises(sqlite3.OperationalError, match="no such module: pragma_schema"):
+            db.execute("CREATE VIRTUAL TABLE temp.old_helper USING pragma_schema")
         for schema in ("main", "temp"):
             assert db.execute(f"SELECT count(*) FROM {schema}.sqlite_schema").fetchone() == (0,)
-        assert db.execute("SELECT * FROM pragma_schema").fetchall() == []
+        assert db.execute("SELECT * FROM infoschema_helper").fetchall() == []
         db.execute("SELECT isa()")
         for name in VIEWS:
             compare(db, companion(name))
@@ -111,7 +116,7 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
     reflection_sql = "SELECT * FROM reflection_input" + ordering.get(name, "")
     with closing(sqlite3.connect(path)) as setup:
         setup.execute(f"PRAGMA trusted_schema={trusted}")
-        setup.execute(f"CREATE VIRTUAL TABLE main.reflection_input USING pragma_schema{arguments}")
+        setup.execute(f"CREATE VIRTUAL TABLE main.reflection_input USING infoschema_helper{arguments}")
         columns = setup.execute("SELECT * FROM reflection_input LIMIT 0").description
         capture_columns = ", ".join(f"c{i}" for i in range(len(columns)))
         setup.executescript(f"""
