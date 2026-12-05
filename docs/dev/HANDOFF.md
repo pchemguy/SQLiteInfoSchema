@@ -33,3 +33,5 @@ Revision 033 names the hidden selector column `schema` in the catalog and stats 
 Campaign `034_d242f29` extends the companion `"~tables"` and `"~views"` helpers with table-list metadata. Preparation starts from `main` at `d242f29b6b929b210e3e4ddb577e21bfd9e75d1a` on `design-docs/034_d242f29-table-view-metadata` and targets `main`. The [preparation record](FEATURE_PREPARATION.md) records the first review boundary and verified [GitHub tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57).
 
 The feature package is Ready. Published preparation integration and verified tracking precede execution of T-089 and T-090.
+
+Milestone 1.1 is verified in both Linux builds. The [delivery report](features/034_d242f29-table-view-metadata/1.1.md) records the results. The next task is the phase review after the delivery issue and milestone close.

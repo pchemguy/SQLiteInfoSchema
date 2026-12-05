@@ -92,6 +92,107 @@ def test_main_views_and_transaction(catalog):
         assert compare(catalog, name) == expected[name]
 
 
+@pytest.mark.parametrize("trusted", [0, 1])
+@pytest.mark.parametrize("alias,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_companion_relation_metadata(omit_autoactivation, db, trusted, alias, prefix):
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    assert rows(db, "SELECT isa(?,?)", (alias, prefix)) == [(0,)]
+    db.executescript('''
+        CREATE TABLE main.t(id INTEGER PRIMARY KEY AUTOINCREMENT);
+        CREATE VIEW main.v AS SELECT id FROM t;
+        ATTACH ':memory:' AS "Aux ""quoted""";
+        CREATE TABLE "Aux ""quoted""".t(
+            id INTEGER PRIMARY KEY, label TEXT GENERATED ALWAYS AS (id)
+        ) STRICT, WITHOUT ROWID;
+        CREATE TABLE "Aux ""quoted""".auto(id INTEGER PRIMARY KEY AUTOINCREMENT);
+        CREATE VIEW "Aux ""quoted""".v AS SELECT id, label FROM t;
+        CREATE TABLE "Aux ""quoted"""."~config"(property, value);
+        INSERT INTO "Aux ""quoted"""."~config" VALUES ('hide_system', 0);
+        CREATE TABLE main.pragma_table_list(schema, name, type, ncol, wr, strict);
+        CREATE TEMP TABLE pragma_table_list(schema, name, type, ncol, wr, strict);
+        CREATE VIRTUAL TABLE temp.named_tables USING infoschema_helper(main, tables);
+        CREATE VIRTUAL TABLE temp.named_views USING infoschema_helper(main, views);
+    ''')
+    declaration = [("name", "TEXT", 0), ("type", "TEXT", 0)]
+    declaration += [(name, "INTEGER", 0) for name in ("ncol", "wr", "strict")]
+    declaration += [("sql", "TEXT", 0), ("schema", "TEXT", 1)]
+    tables = f'{alias}."~tables"'
+    views = f'{alias}."~views"'
+    assert declarations(db, f"{alias}.~tables") == declaration
+    assert declarations(db, f"{alias}.~views") == declaration
+    target = 'aux "quoted"'
+    catalog_sql = dict(rows(db, 'SELECT name, sql FROM "Aux ""quoted""".sqlite_schema'))
+    table_rows = [
+        ("auto", "table", 1, 0, 0, catalog_sql["auto"]),
+        ("t", "table", 2, 1, 1, catalog_sql["t"]),
+        ("~config", "table", 2, 0, 0, catalog_sql["~config"]),
+    ]
+    view_metadata = {
+        name: (kind, ncol, wr, strict)
+        for _, name, kind, ncol, wr, strict in rows(db, 'PRAGMA "Aux ""quoted""".table_list')
+        if kind == "view"
+    }
+    view_row = ("v", *view_metadata["v"], catalog_sql["v"])
+    assert rows(db, f"SELECT * FROM {tables}(?)", (target,)) == table_rows
+    assert rows(db, f"SELECT * FROM {views} WHERE schema=?", (target,)) == [view_row]
+    assert rows(db, f"SELECT DISTINCT schema FROM {views}(?)", (target,)) == [(target,)]
+    assert rows(db, f"SELECT * FROM {tables}(?) UNION ALL SELECT * FROM {views}(?)",
+                (target, target)) == table_rows + [view_row]
+
+    for name, helper in (("tables", tables), ("views", views)):
+        public = rows(db, f"SELECT * FROM {alias}.{prefix}{name}")
+        assert public == rows(db, f"SELECT name,sql FROM {helper} ORDER BY name")
+        assert rows(db, f"SELECT * FROM temp.named_{name}") == public
+
+    config = f'{alias}."~config"'
+    db.execute(f"INSERT INTO {config} VALUES ('hide_system', 0)")
+    assert rows(db, f"SELECT name FROM {tables}(?)", (target,)) == [
+        ("auto",), ("sqlite_sequence",), ("t",), ("~config",),
+    ]
+    counts = dict(rows(db, f'SELECT * FROM {alias}."~stats"(?)', (target,)))
+    assert (counts["tables"], counts["views"]) == (4, 1)
+    db.execute(f"DELETE FROM {config} WHERE property='hide_system'")
+    assert rows(db, f"SELECT * FROM {tables}(?)", (target,)) == table_rows
+
+    for denied in (sqlite3.SQLITE_PRAGMA, sqlite3.SQLITE_READ):
+        def authorizer(action, subject, column, schema, source):
+            if action == denied and (
+                (action == sqlite3.SQLITE_PRAGMA and subject == "table_list") or
+                (action == sqlite3.SQLITE_READ and schema == 'Aux "quoted"' and
+                 subject in {"sqlite_master", "sqlite_schema"})
+            ):
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        db.set_authorizer(authorizer)
+        try:
+            with pytest.raises(sqlite3.DatabaseError) as error:
+                rows(db, f"SELECT * FROM {views}(?)", (target,))
+            assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+        finally:
+            db.set_authorizer(None)
+        assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [view_row]
+
+    rows(db, 'SELECT * FROM "Aux ""quoted""".v LIMIT 0')
+    assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [("v", "view", 2, 0, 0, catalog_sql["v"])]
+
+
+def test_companion_reports_virtual_and_shadow_tables(db):
+    db.execute("SELECT isa()")
+    if ("fts5",) not in rows(db, "PRAGMA module_list"):
+        pytest.skip("FTS5 is unavailable in this SQLite build")
+    db.executescript("CREATE TABLE ordinary(value); CREATE VIRTUAL TABLE docs USING fts5(body);")
+    result = rows(db, 'SELECT type,name,ncol FROM information_schema."~tables"')
+    assert result == [
+        ("shadow", "docs_config", 2), ("shadow", "docs_content", 2),
+        ("shadow", "docs_data", 2), ("shadow", "docs_docsize", 2),
+        ("shadow", "docs_idx", 3), ("table", "ordinary", 1), ("virtual", "docs", 3),
+    ]
+    assert rows(db, "SELECT name FROM information_schema.tables") == sorted(
+        (name,) for _, name, _ in result
+    )
+
+
 def test_table_scan_positions(catalog):
     catalog.execute("SELECT isa()")
     sql = 'SELECT rowid,name FROM information_schema."~tables"'
