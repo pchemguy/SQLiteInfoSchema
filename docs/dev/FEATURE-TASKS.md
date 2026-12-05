@@ -5,8 +5,8 @@ Follow [FEATURE-PLAN](FEATURE-PLAN.md), [FEATURE-SPEC](FEATURE-SPEC.md), and the
 ## Phase 1 — Companion table xinfo
 
 - [ ] Phase 1 — Companion table xinfo
-    - [ ] Milestone 1.1 — Companion table xinfo
-        - [ ] T-091 — Deliver the companion table xinfo helper
+    - [x] Milestone 1.1 — Companion table xinfo
+        - [x] T-091 — Deliver the companion table xinfo helper
             Extend companion creation and the named provider. Verify native metadata, effective schema, both hidden arguments, trust settings, and authorization. Update README and SQL reference usage. Record focused checks and both rebuilt Linux suites in `docs/dev/features/035_7cc4ba4-table-xinfo/1.1.md`.
     - [ ] Milestone 1.2 — Phase review
         - [ ] T-092 — Verify and incorporate companion table xinfo

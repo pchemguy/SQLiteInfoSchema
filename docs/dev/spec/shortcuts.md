@@ -1,8 +1,17 @@
-# Companion view reference queries
+# Companion view and helper reference queries
 
 These independent comparison queries describe plain scans of the named companion views on the same connection. Run them with the same attachments and module registrations as the view query. SQLite can register a table-valued PRAGMA adapter when first prepared, so stabilize those registrations before comparing module rows or statistics. The inventory providers use native PRAGMA statements. The [specification](../SPEC.md) defines the sources, declarations, and argument rules.
 
 For a custom companion alias, substitute that alias for `information_schema` in config-table references. The reference queries use the current setting.
+
+## Companion column metadata
+
+Both statements return the same seven visible columns in the same order for an existing table named `example` in `aux`.
+
+```sql
+PRAGMA aux.table_xinfo('example');
+SELECT * FROM information_schema."~table_xinfo"('aux', 'example');
+```
 
 ## main_schema
 

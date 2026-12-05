@@ -32,7 +32,7 @@ INVENTORY_COLUMNS = {
 
 COMPANION_TABLES = (
     "~config", "~catalog", "~modules", "~collations", "~compile_options", "~functions", "~pragmas",
-    "~tables", "~views", "~indexes", "~triggers", "~databases", "~stats",
+    "~tables", "~views", "~indexes", "~triggers", "~databases", "~stats", "~table_xinfo",
 )
 
 
@@ -628,7 +628,8 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
 
 
 @pytest.mark.parametrize("denied", [
-    "~config", "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats", "compile_options",
+    "~config", "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats",
+    "~table_xinfo", "compile_options",
 ])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")

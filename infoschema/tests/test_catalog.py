@@ -205,6 +205,108 @@ def test_companion_reports_virtual_and_shadow_tables(db):
     )
 
 
+@pytest.mark.parametrize("trusted", [0, 1])
+@pytest.mark.parametrize("alias,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_companion_table_xinfo(omit_autoactivation, db, trusted, alias, prefix):
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    assert rows(db, "SELECT isa(?,?)", (alias, prefix)) == [(0,)]
+    db.executescript('''
+        CREATE TABLE main.widget(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL DEFAULT 'abc',
+            folded TEXT GENERATED ALWAYS AS (lower(code)),
+            size INT GENERATED ALWAYS AS (length(code)) STORED
+        );
+        CREATE TEMP TABLE widget(temp_col);
+        CREATE VIEW main.widget_view AS SELECT code FROM widget;
+        ATTACH ':memory:' AS "Aux ""quoted""";
+        CREATE TABLE "Aux ""quoted""".widget(aux_col, extra TEXT);
+        CREATE TABLE "Aux ""quoted"""."O'Brien ""table"""(quoted_col);
+    ''')
+
+    helper = f'{alias}."~table_xinfo"'
+    query = f"SELECT * FROM {helper}(?,?)"
+    columns = ("cid", "name", "type", "notnull", "dflt_value", "pk", "hidden")
+    cases = [
+        ("main", "widget", "PRAGMA main.table_xinfo('widget')"),
+        ("temp", "widget", "PRAGMA temp.table_xinfo('widget')"),
+        ('aux "quoted"', "widget", 'PRAGMA "Aux ""quoted""".table_xinfo(\'widget\')'),
+        ('Aux "quoted"', 'O\'Brien "table"', 'PRAGMA "Aux ""quoted""".table_xinfo(\'O\'\'Brien "table"\')'),
+        ("main", "widget_view", "PRAGMA main.table_xinfo('widget_view')"),
+        ("main", "sqlite_sequence", "PRAGMA main.table_xinfo('sqlite_sequence')"),
+        (alias, "~table_xinfo", f"PRAGMA {alias}.table_xinfo('~table_xinfo')"),
+        ("main", "absent", "PRAGMA main.table_xinfo('absent')"),
+    ]
+    if ("fts5",) in rows(db, "PRAGMA module_list"):
+        db.execute("CREATE VIRTUAL TABLE main.docs USING fts5(body)")
+        cases.append(("main", "docs", "PRAGMA main.table_xinfo('docs')"))
+
+    for schema, table, pragma in cases:
+        native = db.execute(pragma)
+        actual = db.execute(query, (schema, table))
+        assert tuple(field[0] for field in actual.description) == columns
+        assert tuple(field[0] for field in native.description) == columns
+        expected = native.fetchall()
+        result = actual.fetchall()
+        assert result == expected
+        assert [tuple(map(type, row)) for row in result] == [
+            tuple(map(type, row)) for row in expected
+        ]
+
+    assert [row[6] for row in rows(db, query, ("main", "widget"))] == [0, 0, 2, 3]
+    assert [row[6] for row in rows(db, query, (alias, "~table_xinfo"))][-2:] == [1, 1]
+
+    default = rows(db, "PRAGMA main.table_xinfo('widget')")
+    for arg in (None, "", " \t\n", "main"):
+        assert rows(db, query, (arg, "widget")) == default
+    assert rows(db, f'SELECT * FROM {helper} WHERE "table"=?', ("widget",)) == default
+    db.execute(f'CREATE VIEW {alias}.columns_for_widget AS SELECT * FROM "~table_xinfo"(NULL, \'widget\')')
+    assert rows(db, f"SELECT * FROM {alias}.columns_for_widget") == default
+
+    sql = f'''
+        WITH targets(pos, schema, tbl) AS (VALUES(1, 'main', 'widget'), (2, 'temp', 'widget'))
+        SELECT x.schema, x."table", x.name
+        FROM targets AS t JOIN {helper}(t.schema, t.tbl) AS x
+        ORDER BY t.pos, x.cid
+    '''
+    assert rows(db, sql) == [
+        ("main", "widget", "id"), ("main", "widget", "code"), ("main", "widget", "folded"),
+        ("main", "widget", "size"), ("temp", "widget", "temp_col"),
+    ]
+
+
+def test_table_xinfo_errors_and_authorizer(db):
+    db.execute("SELECT isa()")
+    db.execute("CREATE TABLE widget(id)")
+    helper = 'information_schema."~table_xinfo"'
+    query = f"SELECT * FROM {helper}(?,?)"
+    for args in ((0, "widget"), ("mai\0n", "widget"), ("missing", "widget"),
+                 ("main", None), ("main", 1), ("main", b"widget"), ("main", "wid\0get")):
+        with pytest.raises(sqlite3.DatabaseError):
+            rows(db, query, args)
+    for source in (helper, f"{helper}('main')"):
+        with pytest.raises(sqlite3.DatabaseError, match="expected a table name as text"):
+            rows(db, f"SELECT * FROM {source}")
+    with pytest.raises(sqlite3.OperationalError):
+        db.execute(f"INSERT INTO {helper}(name) VALUES ('modified')")
+
+    def authorize(action, subject, argument, database, source):
+        if (action, subject, argument, database) == (
+            sqlite3.SQLITE_PRAGMA, "table_xinfo", "widget", "main"
+        ):
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(authorize)
+    try:
+        with pytest.raises(sqlite3.DatabaseError) as error:
+            rows(db, query, ("main", "widget"))
+        assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    finally:
+        db.set_authorizer(None)
+    assert rows(db, query, ("main", "widget")) == rows(db, "PRAGMA main.table_xinfo('widget')")
+
+
 def test_table_scan_positions(catalog):
     catalog.execute("SELECT isa()")
     sql = 'SELECT rowid,name FROM information_schema."~tables"'
