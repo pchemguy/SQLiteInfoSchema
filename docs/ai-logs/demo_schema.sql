@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS main.tables_demo;
+
 DROP TABLE IF EXISTS main.functions_demo;
 DROP TABLE IF EXISTS main.pragmas_demo;
 DROP TABLE IF EXISTS main.collations_demo;
@@ -76,12 +78,29 @@ CREATE TABLE main.compile_options_demo (
 
 INSERT INTO main.compile_options_demo(id, name, value)
 SELECT
-	id,
-	iif(pos, substr(name, 1, pos - 1), name) AS name,
-	iif(pos, substr(name, pos + 1), NULL) AS value
+    id,
+    iif(pos, substr(name, 1, pos - 1), name) AS name,
+    iif(pos, substr(name, pos + 1), NULL) AS value
 FROM (
-	SELECT rowid AS id, compile_options AS name, instr(compile_options, '=') AS pos
-	FROM pragma_compile_options
+    SELECT rowid AS id, compile_options AS name, instr(compile_options, '=') AS pos
+    FROM pragma_compile_options
 ) AS raw;
 
--- 
+-- TABLES
+
+CREATE VIEW main.tables_demo AS
+    SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+    FROM pragma_table_list AS p
+    JOIN main.sqlite_schema AS s
+    ON p.name = s.name
+    WHERE p.schema = 'main'
+      AND s.type = 'table' 
+      AND (
+          EXISTS (
+              SELECT 1 FROM main.config_demo AS c
+              WHERE c.property = 'hide_system'
+                AND CAST (value AS INTEGER) = 0
+          )
+          OR s.name NOT GLOB 'sqlite_*'
+      )
+    ORDER BY p.type, p.name;
