@@ -71,7 +71,7 @@ Follow the delivery boundaries in [PLAN.md](PLAN.md), the acceptance contracts i
     - [ ] Milestone 3.2 — Activated information schema
         - [ ] T-078 — Create the complete companion schema
             Depends on T-077.
-            Create a private writable attachment with a config table, twelve local named providers and twelve matching views. Verify the mapping and view results, the metadata projection and ordering of the companion table and view helpers, fixed backing names and literal prefix behavior under both trust settings. [Companion mapping](SPEC.md#companion-views)
+            Create a private writable attachment with a config table, twelve view sources, a column metadata helper, and twelve public views. Verify view results, table and view metadata, native column metadata across schemas, fixed helper names, and literal view prefix behavior under both trust settings. [Companion mapping](SPEC.md#companion-views)
         - [ ] T-079 — Add manual and automatic activation
             Depends on T-078.
             Register the three DIRECTONLY isa arities, validate the inputs, and share the activator between SQL and connection open. Implement both startup opt-outs, verify that repeated activation on an owned attachment is a no-op, and ensure manual creation is available.

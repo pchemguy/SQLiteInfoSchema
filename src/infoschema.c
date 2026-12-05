@@ -44,6 +44,8 @@ typedef struct {
 typedef struct {
     sqlite3_vtab_cursor base;
     sqlite3_stmt *stmt;
+    char *schema;
+    char *table;
     sqlite3_int64 rowid;
     int eof;
 } InfoschemaCursor;
@@ -85,7 +87,7 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-enum { INFOSCHEMA_COMPILE_OPTIONS = 0, INFOSCHEMA_STATS = 1 };
+enum { INFOSCHEMA_COMPILE_OPTIONS, INFOSCHEMA_STATS, INFOSCHEMA_TABLE_XINFO };
 #define PRAGMA_COLUMNS -1
 
 static const struct {
@@ -98,6 +100,12 @@ static const struct {
     [INFOSCHEMA_STATS] = {
         {"stats", "CREATE TABLE x(name,value,schema TEXT HIDDEN)", 0},
         2},
+    [INFOSCHEMA_TABLE_XINFO] = {
+        {"table_xinfo",
+         "CREATE TABLE x(cid INTEGER,name TEXT,type TEXT,\"notnull\" INTEGER,"
+         "dflt_value TEXT,pk INTEGER,hidden INTEGER,schema TEXT HIDDEN,\"table\" TEXT HIDDEN)",
+         "PRAGMA \"%w\".table_xinfo(%Q)"},
+        7},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
      PRAGMA_COLUMNS},
     {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
@@ -221,6 +229,7 @@ static const struct {
     {"~triggers", "triggers"},
     {"~databases", "database_list"},
     {"~stats", "stats"},
+    {"~table_xinfo", "table_xinfo"},
 };
 
 /* Catalog virtual table callbacks. */
@@ -320,7 +329,11 @@ static int infoschemaOpen(sqlite3_vtab *tab, sqlite3_vtab_cursor **out) {
 
 static void infoschemaReset(InfoschemaCursor *cur) {
     sqlite3_finalize(cur->stmt);
+    sqlite3_free(cur->schema);
+    sqlite3_free(cur->table);
     cur->stmt = 0;
+    cur->schema = 0;
+    cur->table = 0;
     cur->rowid = 0;
     cur->eof = 1;
 }
@@ -522,7 +535,8 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
         }
         if (def == &infoschemaCatalogDef) {
             return infoschemaCatalogError(error, "expected tables, views, indexes, triggers, stats, "
-                "module_list, collation_list, compile_options, function_list, pragma_list or database_list");
+                "module_list, collation_list, compile_options, function_list, pragma_list, "
+                "database_list or table_xinfo");
         }
     }
     if (argc >= 4) {
@@ -547,11 +561,40 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
 }
 
 
+static int infoschemaTableXinfoBestIndex(int schemaColumn, sqlite3_index_info *plan) {
+    int selected[2] = {-1, -1};
+    int supplied[2] = {0, 0};
+    int i, arg, argvIndex = 0;
+    for (i = 0; i < plan->nConstraint; ++i) {
+        const struct sqlite3_index_constraint *constraint = &plan->aConstraint[i];
+        arg = constraint->iColumn - schemaColumn;
+        if (arg < 0 || arg >= 2 || constraint->op != SQLITE_INDEX_CONSTRAINT_EQ) continue;
+        supplied[arg] = 1;
+        if (constraint->usable && selected[arg] < 0) selected[arg] = i;
+    }
+    /* Wait until both supplied inputs of a correlated call can be evaluated. */
+    for (arg = 0; arg < 2; ++arg) {
+        if (supplied[arg] && selected[arg] < 0) return SQLITE_CONSTRAINT;
+    }
+    if (selected[1] < 0) return SQLITE_OK; /* xFilter reports the missing table. */
+    for (arg = 0; arg < 2; ++arg) {
+        if (selected[arg] < 0) continue;
+        plan->aConstraintUsage[selected[arg]].argvIndex = ++argvIndex;
+        plan->aConstraintUsage[selected[arg]].omit = 1;
+    }
+    return SQLITE_OK;
+}
+
+
 static int infoschemaCatalogBestIndex(sqlite3_vtab *tab, sqlite3_index_info *plan) {
-    int schemaColumn = ((InfoschemaVtab *)tab)->schemaColumn;
+    InfoschemaVtab *vtab = (InfoschemaVtab *)tab;
+    int schemaColumn = vtab->schemaColumn;
     int i, hasSchemaArgument = 0;
     if (schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaBestIndex(tab, plan);
+    }
+    if (vtab->def == &infoschemaNamedDefs[INFOSCHEMA_TABLE_XINFO].def) {
+        return infoschemaTableXinfoBestIndex(schemaColumn, plan);
     }
     for (i = 0; i < plan->nConstraint; ++i) {
         const struct sqlite3_index_constraint *constraint = &plan->aConstraint[i];
@@ -653,6 +696,34 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
 }
 
 
+static int infoschemaTableXinfoFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
+                                      const char *schema, sqlite3_value *value) {
+    const char *table;
+    char *sql;
+    int rc;
+    if (!value || sqlite3_value_type(value) != SQLITE_TEXT) goto invalid;
+    table = (const char *)sqlite3_value_text(value);
+    if (!table) return SQLITE_NOMEM;
+    if (memchr(table, 0, (size_t)sqlite3_value_bytes(value))) goto invalid;
+
+    sql = sqlite3_mprintf(tab->def->zSql, schema, table);
+    if (!sql) return SQLITE_NOMEM;
+    rc = infoschemaScan(cur, tab->db, sql);
+    sqlite3_free(sql);
+    if (rc != SQLITE_OK || cur->eof) return rc;
+
+    cur->schema = sqlite3_mprintf("%s", schema);
+    cur->table = sqlite3_mprintf("%s", table);
+    if (cur->schema && cur->table) return SQLITE_OK;
+    infoschemaReset(cur);
+    return SQLITE_NOMEM;
+
+invalid:
+    sqlite3_free(tab->base.zErrMsg);
+    return infoschemaCatalogError(&tab->base.zErrMsg, "table_xinfo: expected a table name as text");
+}
+
+
 static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
                                    const char *idxStr, int argc, sqlite3_value **argv) {
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
@@ -660,6 +731,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     const InfoschemaActivation *companion = 0;
     char *sql, *showSystem = 0;
+    int tableXinfo = tab->def == &infoschemaNamedDefs[INFOSCHEMA_TABLE_XINFO].def;
     int expanded, rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
@@ -667,7 +739,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     (void)idxNum;
     (void)idxStr;
     infoschemaReset(cur);
-    if (argc) {
+    if (argc && (!tableXinfo || argc == 2)) {
         int type = sqlite3_value_type(argv[0]);
         schema = "main";
         if (type != SQLITE_NULL) {
@@ -679,6 +751,9 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
         }
     }
 
+    if (tableXinfo) {
+        return infoschemaTableXinfoFilter(cur, tab, schema, argc ? argv[argc - 1] : 0);
+    }
     if (*tab->companionToken) {
         const InfoschemaActivation *state = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
         if (state && strcmp(tab->companionToken, state->token) == 0) companion = state;
@@ -717,6 +792,11 @@ static int infoschemaCatalogColumn(sqlite3_vtab_cursor *cursor, sqlite3_context 
     InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
     InfoschemaCursor *cur = (InfoschemaCursor *)cursor;
     const char *option, *equals;
+    if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_TABLE_XINFO].def && col >= tab->schemaColumn) {
+        const char *input = col == tab->schemaColumn ? cur->schema : cur->table;
+        sqlite3_result_text(ctx, input, -1, SQLITE_TRANSIENT);
+        return SQLITE_OK;
+    }
     if (tab->def != &infoschemaNamedDefs[INFOSCHEMA_COMPILE_OPTIONS].def) {
         return infoschemaColumn(cursor, ctx, col);
     }
