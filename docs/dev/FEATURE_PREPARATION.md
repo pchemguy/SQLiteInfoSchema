@@ -9,9 +9,9 @@
 
 ## Current control
 
-- Interactive single-pass preparation covers companion table and view metadata. Delivery uses strict scope.
+- The maintainer accepted the revised brief and directed autodoc onepass and implementation on 5 December 2026. Delivery uses strict scope. The implementation direction includes package QC and integration after the pass.
 - Tracking is enabled. Verified [milestone 57 and all nine stage issues](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57), including each issue's campaign and task markers and milestone association, before branch setup.
-- The next checkpoint is acceptance of the [feature brief](FEATURE.md) in [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/222).
+- Technical review applies to each preapproved preparation stage. The execution boundary is the accepted feature implementation and phase exit.
 
 ## Decisions and applicability
 
@@ -23,8 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, preparation branch and scope, and tracking projection. Reused the existing [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `f06bdb0c4a19a5670d61d89b9bd4cfe4999d766c`. Verified the shared column order, view row type, and existing schema, ordering and visibility requirements. Human acceptance pending. |
+| FDOCS-002 | Revised FEATURE blob f06bdb0c4a19a5670d61d89b9bd4cfe4999d766c accepted by the maintainer. Both projections include type. The maintainer selected autodoc and directed implementation. |
 
 ## Pending transitions
 
-The preparation context is published and [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/221) is closed. The brief awaits review before architectural assessment or specification.
+Assess reuse of the existing architecture.
