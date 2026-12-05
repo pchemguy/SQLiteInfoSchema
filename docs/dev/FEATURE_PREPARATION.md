@@ -28,7 +28,8 @@
 | FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) describes companion ownership, qualified provider calls, schema projection and view activation. Accepted under autodoc. |
 | FDOCS-005 | The [specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) define both source pairings, output columns, schema defaults, and visibility and authority behavior. Accepted under autodoc. |
 | FDOCS-006 | The [plan](FEATURE-PLAN.md) defines one phase with an explicit implementation and verification dependency. Accepted under autodoc. |
+| FDOCS-007 | Compared the [existing layout](layout.md) with the affected source, tests and references. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) passes. Accepted under autodoc. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-007 after publication and issue closure for FDOCS-006.
+Next checkpoint is FDOCS-008 after publication and issue closure for FDOCS-007.
