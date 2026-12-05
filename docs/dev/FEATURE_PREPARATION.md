@@ -27,7 +27,8 @@
 | FDOCS-003 | Existing [architecture](ARCHITECTURE.md) supplies activation, helper, cursor, and stats boundaries. The change adds metadata within those boundaries. |
 | FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) reuses the token and cursor lifecycle and records metadata source, target selector and configuration ownership. Accepted under autodoc. |
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) cover exact shapes, row membership, compatibility and acceptance. Ready under autodoc. |
+| FDOCS-006 | [Delivery plan](FEATURE-PLAN.md) defines one bounded phase and two milestones with observable exits. Accepted under autodoc. |
 
 ## Pending transitions
 
-Plan the bounded feature phase.
+Verify physical ownership and combined plan/layout readiness.
