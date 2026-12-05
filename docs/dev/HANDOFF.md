@@ -25,3 +25,5 @@ Campaign 030 removes the visibility option and restores fixed filtering for SQLi
 Campaign 031 adds numeric SQL configuration for the companion's system-object filter. A plain insert into `"~config"` sets or replaces `hide_system`, and stats count the filtered helper rows. The [feature archive](features/031_7f9b494-companion-config/README.md) records verification and incorporation for return to `main`.
 
 Revision 032 renames the SQL module and eponymous query source to `infoschema_helper`. The [revision report](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md) records the Linux suite and the stored-table migration checks.
+
+Revision 033 names the hidden selector column `schema` in the catalog and stats providers. The [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md) records the tests and stored SQL migration.

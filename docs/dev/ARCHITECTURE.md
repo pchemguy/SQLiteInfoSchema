@@ -12,7 +12,7 @@ The initializer registers the `infoschema_helper` module, then three `SQLITE_DIR
 
 | Client entry point | Provider | Data source |
 | --- | --- | --- |
-| `infoschema_helper([schema_name])` | Eponymous full catalog | The selected schema's `sqlite_schema` |
+| `infoschema_helper([schema])` | Eponymous full catalog | The selected schema's `sqlite_schema` |
 | Named full or typed catalog | Schema-aware `infoschema_helper` instance | The selected schema's `sqlite_schema` |
 | Named inventory | Fixed-source `infoschema_helper` instance | One native connection or build PRAGMA |
 | Named statistics | Schema-aware `infoschema_helper` instance | Selected schema's headers, journal mode and catalog, plus SQLite identity and native inventories |

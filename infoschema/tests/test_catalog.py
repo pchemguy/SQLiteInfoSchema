@@ -246,6 +246,8 @@ def test_catalog_query_arguments(omit_autoactivation, catalog, source):
     main = rows(catalog, reference.format("main"))
     aux = rows(catalog, reference.format("aux"))
     assert rows(catalog, f"SELECT * FROM {source}()") == main
+    assert declarations(catalog, source.replace('"', ""))[-1] == ("schema", "TEXT", 1)
+    assert rows(catalog, f"SELECT * FROM {source} WHERE schema = ?", ("aux",)) == aux
     for argument, expected in [
         (None, main), ("", main), (" \t\n", main), ("aux", aux),
         (' spaced " name ', rows(catalog, reference.format('" spaced "" name "'))),
@@ -267,12 +269,12 @@ def test_catalog_query_arguments(omit_autoactivation, catalog, source):
     assert aux_cursor.fetchone() == aux[0]
     main_cursor.close()
     assert aux_cursor.fetchall() == aux[1:]
-    assert rows(catalog, f"SELECT DISTINCT schema_name FROM {source}('aux')") == [("aux",)]
+    assert rows(catalog, f"SELECT DISTINCT schema FROM {source}('aux')") == [("aux",)]
     assert rows(catalog, f"""
-        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
-        SELECT requested.schema_name, count(*)
-        FROM requested JOIN {source}(requested.schema_name)
-        GROUP BY requested.schema_name ORDER BY requested.schema_name
+        WITH requested(schema) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema, count(*)
+        FROM requested JOIN {source}(requested.schema)
+        GROUP BY requested.schema ORDER BY requested.schema
     """) == [("aux", len(aux)), ("main", len(main))]
 
 
@@ -287,7 +289,7 @@ def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
     catalog.execute(f"CREATE VIRTUAL TABLE temp.typed USING infoschema_helper(NULL, '{selector}')")
     catalog.execute(f"CREATE VIRTUAL TABLE temp.aux_typed USING infoschema_helper(aux, '{selector}')")
     assert declarations(catalog, "typed") == [
-        *((name, "TEXT", 0) for name in columns), ("schema_name", "TEXT", 1)
+        *((name, "TEXT", 0) for name in columns), ("schema", "TEXT", 1)
     ]
     catalog.executescript("""
         ATTACH ':memory:' AS " a""b ";
@@ -314,6 +316,7 @@ def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
         assert cursor.fetchall() == expected(selected)
     assert rows(catalog, "SELECT * FROM temp.aux_typed()") == expected("aux")
     assert rows(catalog, "SELECT * FROM temp.aux_typed(NULL)") == main
+    assert rows(catalog, "SELECT * FROM temp.typed WHERE schema = ?", ("aux",)) == expected("aux")
 
     for invalid in ("missing_schema", "aux\x00main", 1, b"aux"):
         with pytest.raises(sqlite3.OperationalError):
@@ -322,10 +325,10 @@ def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
         rows(catalog, "SELECT * FROM temp.typed('main', 'aux')")
 
     assert rows(catalog, """
-        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
-        SELECT requested.schema_name, count(*)
-        FROM requested JOIN temp.typed(requested.schema_name)
-        GROUP BY requested.schema_name ORDER BY requested.schema_name
+        WITH requested(schema) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema, count(*)
+        FROM requested JOIN temp.typed(requested.schema)
+        GROUP BY requested.schema ORDER BY requested.schema
     """) == [("aux", len(expected("aux"))), ("main", len(main))]
 
     def authorizer(action, table, column, database, source):

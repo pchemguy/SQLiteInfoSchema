@@ -16,7 +16,7 @@ OBJECTS = {"tables": "information_schema.tables", "views": "information_schema.v
 def test_statistics_schema_rows_and_types(db):
     db.execute("SELECT isa()")
     assert declarations(db, "information_schema.~stats") == [
-        ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1),
+        ("name", "", 0), ("value", "", 0), ("schema", "TEXT", 1),
     ]
     measured = compare(db, "information_schema.stats")
     assert tuple(key for key, _ in measured) == KEYS
@@ -202,16 +202,18 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         assert cursor.fetchall() == expected(schema)
     assert rows(db, "SELECT * FROM main.aux_stats()") == expected("aux")
     assert rows(db, "SELECT * FROM main.aux_stats(NULL)") == main
+    assert rows(db, "SELECT * FROM main.named_stats WHERE schema = ?", ("aux",)) == expected("aux")
+    assert rows(db, "SELECT DISTINCT schema FROM main.named_stats('aux')") == [("aux",)]
     assert set(rows(db, "PRAGMA module_list")) == registry
     assert declarations(db, "named_stats") == [
-        ("name", "", 0), ("value", "", 0), ("schema_name", "TEXT", 1)
+        ("name", "", 0), ("value", "", 0), ("schema", "TEXT", 1)
     ]
 
     assert rows(db, """
-        WITH requested(schema_name) AS (VALUES ('main'), ('aux'))
-        SELECT requested.schema_name, stats.value
-        FROM requested JOIN main.named_stats(requested.schema_name) AS stats
-        WHERE stats.name='user_version' ORDER BY requested.schema_name
+        WITH requested(schema) AS (VALUES ('main'), ('aux'))
+        SELECT requested.schema, stats.value
+        FROM requested JOIN main.named_stats(requested.schema) AS stats
+        WHERE stats.name='user_version' ORDER BY requested.schema
     """) == [("aux", 202), ("main", 201)]
     for invalid in ("missing_schema", "aux\x00main", 1, b"aux"):
         with pytest.raises(sqlite3.OperationalError):

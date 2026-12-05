@@ -23,3 +23,7 @@ Ready. Reviewed [SPEC](SPEC.md) at blob `5d1da7b507d44968ef3bcb37636e3949af70c28
 ## Revision 5
 
 Ready. Reviewed [SPEC](SPEC.md) at blob `22992031aa7f08a8a50aa9eb41149833b8b605f9`. The module name, named and eponymous usage, and current architecture agree with the implementation. Activation, surface, and native cursor checks passed in both Linux builds. See the [revision evidence](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md).
+
+## Revision 6
+
+Ready. Reviewed [SPEC](SPEC.md) at blob `c61a9997253ec88221604360f861369bfdd56e83`. The schema-aware providers expose the documented hidden name, and both Linux builds pass the focused catalog, stats, and surface checks. See the [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md).
