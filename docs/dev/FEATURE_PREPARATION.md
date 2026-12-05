@@ -11,20 +11,20 @@
 
 - Interactive single-pass preparation covers companion table and view metadata. Delivery uses strict scope.
 - Tracking is enabled. Verified [milestone 57 and all nine stage issues](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57), including each issue's campaign and task markers and milestone association, before branch setup.
-- The next document checkpoint is review of the feature brief in [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/222).
+- The next checkpoint is acceptance of the [feature brief](FEATURE.md) in [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/222).
 
 ## Decisions and applicability
 
 - The request provides the visible field lists, ordering, schema restriction, and `hide_system` predicate for both helpers.
-- The brief will propose applying the projection change to the two companion helpers, with the public views retaining their current `name, sql` projections. Direct consumers of the helpers receive a wider row shape.
+- The brief proposes applying the projection change to the two companion helpers, with the public views retaining their current `name, sql` projections. Direct consumers of the helpers receive a wider row shape.
 
 ## Stage evidence
 
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, preparation branch and scope, and tracking projection. Reused the existing [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | First proposal pending. |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `9d42dff7e3cf225b3245c1046ea883da34c05287`. Checked both projections, ordering, schema selection, filter behavior, and the proposed public-view boundary against the request and baseline. Human acceptance pending. |
 
 ## Pending transitions
 
-Verify publication of the preparation context and close [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/221). Publish the feature brief for review before dependent design work.
+The preparation context is published and [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/221) is closed. The brief awaits review before architectural assessment or specification.
