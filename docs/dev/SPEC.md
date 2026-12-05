@@ -25,7 +25,7 @@ The eponymous query always selects the full catalog. Named instances use the ful
 | Nonblank schema | After removing any enclosing quotes, the identifier must match `[A-Za-z_][A-Za-z0-9_]*`. Quoted `'NULL'` is a literal schema name. | Pass TEXT, including a bound parameter. Preserve its characters, including leading and trailing spaces. The text `'NULL'` is a literal schema name. |
 | Invalid input | Reject malformed syntax. | Reject non-TEXT values other than SQL NULL and embedded NUL bytes. |
 
-The full catalog, typed catalogs, and stats expose one hidden `schema_name TEXT` column. A caller can supply one argument or use an equality on that column. The scan reports a SQLite error if the effective schema is unavailable. An inventory instance validates the first creation argument by the same grammar and then ignores it. Inventory instances have no hidden input and accept zero query arguments.
+The full catalog, typed catalogs, and stats expose one hidden `schema TEXT` column. A caller can supply one argument or use an equality on that column. The scan reports a SQLite error if the effective schema is unavailable. An inventory instance validates the first creation argument by the same grammar and then ignores it. Inventory instances have no hidden input and accept zero query arguments.
 
 ## Providers and result behavior
 

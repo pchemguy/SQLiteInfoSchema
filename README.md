@@ -66,6 +66,7 @@ Query `infoschema_helper` directly for a catalog or use the companion's `~catalo
 ATTACH ':memory:' AS aux;
 CREATE TABLE aux.example(id);
 SELECT * FROM infoschema_helper('aux');
+SELECT * FROM infoschema_helper WHERE schema = 'aux';
 SELECT * FROM information_schema."~tables"('aux');
 SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journal_mode', 'tables');
 DETACH aux;
@@ -103,6 +104,8 @@ Set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening a connection to opt out of a
 ## Upgrade to `infoschema_helper`
 
 Replace `pragma_schema` with `infoschema_helper` in direct queries and in stored views or triggers that query the module by name. For a persistent virtual table declared with `USING pragma_schema`, save its definition and drop the table with a build that still registers the old module. After upgrading, recreate it with `USING infoschema_helper`, keeping its table name and arguments so dependent views and triggers can resolve it again.
+
+Use `schema` in direct queries and stored SQL that refer to the hidden column by its former name, `schema_name`.
 
 ## Upgrade from legacy shortcuts
 

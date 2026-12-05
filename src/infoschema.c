@@ -80,7 +80,7 @@ static const char infoschemaShowSystemSql[] =
 
 static const InfoschemaDef infoschemaCatalogDef = {
     "infoschema_helper",
-    "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    "CREATE TABLE x(rowid INTEGER,type TEXT,name TEXT,tbl_name TEXT,sql TEXT,schema TEXT HIDDEN)",
     "SELECT rowid, type, name, tbl_name, sql, %Q "
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
@@ -96,7 +96,7 @@ static const struct {
         {"compile_options", "CREATE TABLE x(name,value)", "PRAGMA compile_options"},
         PRAGMA_COLUMNS},
     [INFOSCHEMA_STATS] = {
-        {"stats", "CREATE TABLE x(name,value,schema_name TEXT HIDDEN)", 0},
+        {"stats", "CREATE TABLE x(name,value,schema TEXT HIDDEN)", 0},
         2},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
      PRAGMA_COLUMNS},
@@ -108,15 +108,15 @@ static const struct {
      PRAGMA_COLUMNS},
     {{"database_list", "CREATE TABLE x(seq,name,file)", "PRAGMA database_list"},
      PRAGMA_COLUMNS},
-    {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    {{"tables", "CREATE TABLE x(name TEXT,sql TEXT,schema TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema "
       "WHERE type='table' AND (%sname NOT GLOB 'sqlite_*') ORDER BY name"}, 2},
-    {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    {{"views", "CREATE TABLE x(name TEXT,sql TEXT,schema TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='view' ORDER BY name"}, 2},
-    {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    {{"indexes", "CREATE TABLE x(name TEXT,tbl_name TEXT,sql TEXT,schema TEXT HIDDEN)",
       "SELECT name,tbl_name,sql,%Q FROM \"%w\".sqlite_schema "
       "WHERE type='index' AND (%sname NOT GLOB 'sqlite_*') ORDER BY tbl_name,name"}, 3},
-    {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema_name TEXT HIDDEN)",
+    {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
 };
 
@@ -469,7 +469,7 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
     const InfoschemaDef *def = aux;
     const char *token = argc == 6 ? infoschemaConnectToken(db, argv[1], argv[5]) : 0;
     char *schema = 0;
-    int schemaColumn = 5; /* Hidden schema_name follows the five visible catalog columns. */
+    int schemaColumn = 5; /* Hidden schema follows the five visible catalog columns. */
     int rc;
     *out = 0;
     if (argc > 5 && !token) {
