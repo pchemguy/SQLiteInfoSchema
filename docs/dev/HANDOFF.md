@@ -37,3 +37,5 @@ Campaign 035 delivers the companion `"~table_xinfo"(schema, table)` helper with 
 Campaign `036_307b2a2` adds schema-aware table and view column helpers and public views for `main`. Preparation starts from `307b2a2f34acc0516a1620631d3ce9e201e3da45` on `design-docs/036_307b2a2-relation-columns`. See the [preparation record](FEATURE_PREPARATION.md) and [tracking milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63).
 
 Feature 036 preparation checkpoint FDOCS-009. Integrate the preparation on the default branch and verify phase tracking before implementation.
+
+T-093 delivers the two relation column helpers and public views. See the [delivery report](features/036_307b2a2-relation-columns/1.1.md) and [milestone 64](https://github.com/pchemguy/SQLiteInfoSchema/milestone/64). Phase review follows verified tracking closure.

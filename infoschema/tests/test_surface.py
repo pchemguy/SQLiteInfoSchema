@@ -13,7 +13,7 @@ from contracts import REFERENCES, assert_rows, compare, declarations
 
 INVENTORIES = ("databases", "functions", "collations", "pragmas", "modules", "compile_options")
 CATALOGS = ("tables", "views", "indexes", "triggers")
-VIEWS = ("main_schema",) + INVENTORIES + CATALOGS + ("stats",)
+VIEWS = ("main_schema",) + INVENTORIES + CATALOGS + ("stats", "tables_columns", "views_columns")
 NAMED_SELECTORS = {
     "main_schema": None, "databases": "database_list", "functions": "function_list",
     "collations": "collation_list", "pragmas": "pragma_list", "modules": "module_list",
@@ -106,7 +106,7 @@ def test_companion_view_and_backing_table_are_read_only(db, name):
     compare(db, companion(name))
 
 
-@pytest.mark.parametrize("name", VIEWS)
+@pytest.mark.parametrize("name", NAMED_SELECTORS)
 @pytest.mark.parametrize("trusted", [0, 1], ids=["trust_off", "trust_on"])
 def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted):
     path = tmp_path / "reflection.db"

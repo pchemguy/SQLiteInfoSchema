@@ -37,6 +37,8 @@ SELECT name FROM information_schema.modules WHERE name = 'infoschema_helper';
 | `databases` | `~databases` | `seq, name, file` |
 | `tables` | `~tables` | `name, type, ncol, wr, strict, sql` |
 | `views` | `~views` | `name, type, ncol, wr, strict, sql` |
+| `tables_columns` | `~tables_columns` | `table_name, cid, name, type, notnull, dflt_value, pk, hidden` |
+| `views_columns` | `~views_columns` | `view_name, cid, name, type, notnull, dflt_value, pk, hidden` |
 | `indexes` | `~indexes` | `name, tbl_name, sql` |
 | `triggers` | `~triggers` | `name, sql` |
 | `functions` | `~functions` | `name, builtin, type, enc, narg, flags` |
@@ -73,6 +75,8 @@ SELECT * FROM infoschema_helper WHERE schema = 'aux';
 SELECT * FROM information_schema."~tables"('aux');
 SELECT * FROM information_schema."~views"('aux');
 SELECT * FROM information_schema."~table_xinfo"('aux', 'example');
+SELECT * FROM information_schema."~tables_columns"('aux');
+SELECT * FROM information_schema."~views_columns"('aux');
 SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journal_mode', 'tables');
 DETACH aux;
 ```
@@ -82,6 +86,8 @@ The `tables` and `views` views and their backing helpers return `name, type, nco
 SQLite can report `ncol = 0` for a view whose columns it has yet to resolve, such as when another schema has a view of the same name. The helper returns that native value.
 
 Use `"~table_xinfo"(schema, table)` for individual column metadata. It returns `cid, name, type, notnull, dflt_value, pk, hidden` in native `PRAGMA schema.table_xinfo(table)` order, including generated and hidden columns. Omit an argument or pass SQL NULL or blank text to use its default, `main` for the schema and `sqlite_schema` for the table. A one-argument call such as `"~table_xinfo"('aux')` reads `aux.sqlite_schema`. Both arguments can be bound. The helper reads tables, views, and virtual tables with either `trusted_schema` setting, independently of `hide_system`. See the [native comparison queries](docs/dev/spec/shortcuts.md#companion-column-metadata).
+
+Use `"~tables_columns"(schema)` and `"~views_columns"(schema)` to read columns of all listed tables or views in one database. Each row starts with the table or view name and includes the seven `table_xinfo` fields. The listing follows the companion's `hide_system` setting. An omitted, NULL, or blank schema selects `main`, as do the public `tables_columns` and `views_columns` views.
 
 The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count excludes names matching `pragma_*`. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 

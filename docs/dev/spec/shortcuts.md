@@ -61,6 +61,22 @@ WHERE p.schema = 'main' COLLATE NOCASE
 ORDER BY p.name;
 ```
 
+## tables_columns
+
+```sql
+SELECT t.name AS table_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk, c.hidden
+FROM information_schema."~tables"('main') AS t
+JOIN pragma_table_xinfo(t.name, 'main') AS c;
+```
+
+## views_columns
+
+```sql
+SELECT v.name AS view_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk, c.hidden
+FROM information_schema."~views"('main') AS v
+JOIN pragma_table_xinfo(v.name, 'main') AS c;
+```
+
 ## indexes
 
 ```sql
