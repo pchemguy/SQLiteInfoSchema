@@ -134,9 +134,9 @@ int main(void) {
         int count = 0, saw_application_module = 0;
         assert(sqlite3_prepare_v2(db, "PRAGMA module_list", -1, &modules, 0) == SQLITE_OK);
         while ((rc = sqlite3_step(modules)) == SQLITE_ROW) {
-            ++count;
-            saw_application_module |= strcmp((const char *)sqlite3_column_text(modules, 0),
-                                             "application_probe") == 0;
+            const char *name = (const char *)sqlite3_column_text(modules, 0);
+            if (strncmp(name, "pragma_", sizeof("pragma_") - 1) != 0) ++count;
+            saw_application_module |= strcmp(name, "application_probe") == 0;
         }
         assert(rc == SQLITE_DONE && saw_application_module);
         assert(sqlite3_column_int(healthy, 0) == count);

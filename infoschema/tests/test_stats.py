@@ -55,7 +55,8 @@ def test_main_headers_and_connection_local_counts(omit_autoactivation, open_db, 
                                     "journal_mode", "databases")) == header
         assert (m["sqlite_version"], m["source_id"]) == handle.execute(
             "SELECT sqlite_version(),sqlite_source_id()").fetchone()
-        assert m["modules"] == handle.execute("SELECT count(*) FROM information_schema.modules").fetchone()[0]
+        assert m["modules"] == handle.execute(
+            "SELECT count(*) FROM information_schema.modules WHERE name NOT GLOB 'pragma_*'").fetchone()[0]
         assert m["functions_distinct"] == handle.execute(
             "SELECT count(DISTINCT name) FROM information_schema.functions").fetchone()[0]
     assert actual["functions_distinct"] == before["functions_distinct"] + 1
@@ -174,7 +175,7 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         "databases": len(rows(db, "PRAGMA database_list")),
         "functions_distinct": len({row[0] for row in rows(db, "PRAGMA function_list")}),
         "collations": len(rows(db, "PRAGMA collation_list")),
-        "modules": len(registry),
+        "modules": sum(not name.startswith("pragma_") for name, in registry),
         "pragmas": len(rows(db, "PRAGMA pragma_list")),
         "compile_options": len(rows(db, "PRAGMA compile_options")),
     }

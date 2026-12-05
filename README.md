@@ -72,7 +72,7 @@ SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journ
 DETACH aux;
 ```
 
-The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count includes every registered module, including the table-valued PRAGMAs registered while preparing the statistics query. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
+The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count excludes names matching `pragma_*`. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 
 ## Show SQLite system objects
 
@@ -109,7 +109,7 @@ Use `schema` in direct queries and stored SQL that refer to the hidden column by
 
 ## Upgrade from legacy shortcuts
 
-Version 0.18.0 removes the twelve built-in shortcut modules. For client queries and TEMP views, use the following qualified views after activating the companion. An application object with a matching old name follows ordinary SQLite name resolution. The new `modules` view and `stats` module count include the complete native registry.
+Version 0.18.0 removes the twelve built-in shortcut modules. For client queries and TEMP views, use the following qualified views after activating the companion. An application object with a matching old name follows ordinary SQLite name resolution. The `modules` view lists the complete native registry.
 
 | Retired module | Default companion view | Selector for a same-schema named instance |
 | --- | --- | --- |

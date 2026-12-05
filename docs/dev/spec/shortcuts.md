@@ -121,7 +121,7 @@ WITH measurements(position, name, value) AS (
         (7,  'databases',           (SELECT count(*) FROM pragma_database_list)),
         (8,  'functions_distinct',  (SELECT count(DISTINCT name) FROM pragma_function_list)),
         (9,  'collations',          (SELECT count(*) FROM pragma_collation_list)),
-        (10, 'modules',             (SELECT count(*) FROM pragma_module_list)),
+        (10, 'modules',             (SELECT count(*) FROM pragma_module_list WHERE name NOT GLOB 'pragma_*')),
         (11, 'pragmas',             (SELECT count(*) FROM pragma_pragma_list)),
         (12, 'compile_options',     (SELECT count(*) FROM pragma_compile_options)),
         (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table'

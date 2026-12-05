@@ -190,13 +190,18 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
     assert registry.isdisjoint(STATS_SQL_MODULES)
     default = rows(catalog, "SELECT * FROM metadata.app_stats")
     registry.update(STATS_SQL_MODULES)
-    assert dict(default)["modules"] == len(registry)
+    assert dict(default)["modules"] == sum(not name.startswith("pragma_") for name, in registry)
     assert default == rows(catalog, 'SELECT * FROM metadata."~stats"()')
     assert len(default) == 16 and dict(default)["user_version"] == 11
     for arg in (None, "", "main"):
         assert rows(catalog, 'SELECT * FROM metadata."~stats"(?)', (arg,)) == default
     assert dict(rows(catalog, "SELECT * FROM metadata.aux_stats"))["user_version"] == 22
     assert set(rows(catalog, "PRAGMA module_list")) == registry
+
+    assert ("pragma_page_count",) not in registry
+    rows(catalog, "SELECT * FROM pragma_page_count LIMIT 0")
+    assert set(rows(catalog, "SELECT name FROM metadata.app_modules")) == registry | {("pragma_page_count",)}
+    assert rows(catalog, "SELECT * FROM metadata.app_stats") == default
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
