@@ -28,12 +28,6 @@ Revision 032 renames the SQL module and eponymous query source to `infoschema_he
 
 Revision 033 names the hidden selector column `schema` in the catalog and stats providers. The [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md) records the tests and stored SQL migration.
 
-Campaign 034 delivers table and view metadata through the companion helpers. Both helpers share six visible columns and use the companion configuration for system names. The [feature archive](features/034_d242f29-table-view-metadata/README.md) records accepted design and [phase verification](features/034_d242f29-table-view-metadata/PHASE-REPORT.md). The verified phase is ready for default-branch integration after review closure, followed by the release from the integrated source.
+Campaign 034 delivers table and view metadata through the companion helpers. Both helpers share six visible columns and use the companion configuration for system names. The [feature archive](features/034_d242f29-table-view-metadata/README.md) records accepted design and [phase verification](features/034_d242f29-table-view-metadata/PHASE-REPORT.md). The verified phase shipped in [v0.21.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.21.0).
 
-## Active feature 035
-
-Campaign `035_7cc4ba4` adds the schema-aware `"~table_xinfo"` companion helper. Preparation starts from `main` at `7cc4ba479bf579e1889899d081b27563fa054cf1` on `design-docs/035_7cc4ba4-table-xinfo` and targets `main`. See the [preparation record](FEATURE_PREPARATION.md) for the autodoc checkpoint and [tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/60).
-
-Feature 035 preparation checkpoint FDOCS-009. Integrate the accepted preparation package on the default branch, then verify hosting and activate Phase 1.
-
-The feature branch delivers table xinfo in T-091. See the [milestone report](features/035_7cc4ba4-table-xinfo/1.1.md) and [milestone 61](https://github.com/pchemguy/SQLiteInfoSchema/milestone/61). Phase review follows verified publication and milestone closure.
+Campaign 035 delivers the companion `"~table_xinfo"(schema, table)` helper with native column metadata. See the [feature archive](features/035_7cc4ba4-table-xinfo/README.md) and [phase review](features/035_7cc4ba4-table-xinfo/PHASE-REPORT.md). The verified phase is ready for integration after review closure.
