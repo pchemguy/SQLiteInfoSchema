@@ -31,3 +31,9 @@ Revision 033 names the hidden selector column `schema` in the catalog and stats 
 Campaign 034 delivers table and view metadata through the companion helpers. Both helpers share six visible columns and use the companion configuration for system names. The [feature archive](features/034_d242f29-table-view-metadata/README.md) records accepted design and [phase verification](features/034_d242f29-table-view-metadata/PHASE-REPORT.md). The verified phase shipped in [v0.21.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.21.0).
 
 Campaign 035 delivers the companion `"~table_xinfo"(schema, table)` helper with native column metadata. See the [feature archive](features/035_7cc4ba4-table-xinfo/README.md) and [phase review](features/035_7cc4ba4-table-xinfo/PHASE-REPORT.md). The phase was integrated at `e1cd346821f0ffd592ce4219ee4d2922b4090970` on `main` with both tracked milestones closed. See the [v0.22.0 release notes](../../RELEASE-NOTES.md).
+
+## Active feature 036
+
+Campaign `036_307b2a2` adds schema-aware table and view column helpers and public views for `main`. Preparation starts from `307b2a2f34acc0516a1620631d3ce9e201e3da45` on `design-docs/036_307b2a2-relation-columns`. See the [preparation record](FEATURE_PREPARATION.md) and [tracking milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63).
+
+Feature 036 preparation checkpoint FDOCS-009. Integrate the preparation on the default branch and verify phase tracking before implementation.
