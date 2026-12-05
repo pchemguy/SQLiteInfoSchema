@@ -30,7 +30,8 @@
 | FDOCS-006 | [Delivery plan](FEATURE-PLAN.md) puts implementation and review in one phase with an explicit milestone dependency. Accepted under autodoc. |
 | FDOCS-007 | Compared the [existing layout](layout.md) with the affected source, tests and documentation. [Combined plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) passes. Accepted under autodoc. |
 | FDOCS-008 | [Feature tasks](FEATURE-TASKS.md) and [task review](FEATURE-TASKS-REVIEW-REPORT.md) map the acceptance cases to T-091 and T-092. Autodoc pass complete. The maintainer authorized the advance to package QC. |
+| FDOCS-009 | [Package QC](FEATURE-QC-REPORT.md) confirms readiness for preparation integration. Default-branch integration and phase tracking remain pending. |
 
 ## Pending transitions
 
-The authorized next step is the whole-package review.
+Integrate the accepted preparation package on the default branch, then verify hosting and activate Phase 1.

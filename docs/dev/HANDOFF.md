@@ -34,4 +34,4 @@ Campaign 034 delivers table and view metadata through the companion helpers. Bot
 
 Campaign `035_7cc4ba4` adds the schema-aware `"~table_xinfo"` companion helper. Preparation starts from `main` at `7cc4ba479bf579e1889899d081b27563fa054cf1` on `design-docs/035_7cc4ba4-table-xinfo` and targets `main`. See the [preparation record](FEATURE_PREPARATION.md) for the autodoc checkpoint and [tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/60).
 
-Feature 035 preparation checkpoint FDOCS-008. The authorized next step is the whole-package review.
+Feature 035 preparation checkpoint FDOCS-009. Integrate the accepted preparation package on the default branch, then verify hosting and activate Phase 1.
