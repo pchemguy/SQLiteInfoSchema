@@ -29,7 +29,8 @@
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) cover exact shapes, row membership, compatibility and acceptance. Ready under autodoc. |
 | FDOCS-006 | [Delivery plan](FEATURE-PLAN.md) defines one bounded phase and two milestones with observable exits. Accepted under autodoc. |
 | FDOCS-007 | The [layout](layout.md) supplies the source, test and consumer-document owners. The combined [plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready under autodoc. |
+| FDOCS-008 | [Implementation tasks](FEATURE-TASKS.md) and [review](FEATURE-TASKS-REVIEW-REPORT.md) establish T-089 then T-090. The autodoc pass is complete. The request to implement authorizes the dependent package QC and preparation integration. |
 
 ## Pending transitions
 
-Derive and verify the implementation tasks.
+The authorized implementation includes the whole-package QC stage after issue closure.

@@ -31,3 +31,5 @@ Revision 033 names the hidden selector column `schema` in the catalog and stats 
 ## Active feature 034
 
 Campaign `034_d242f29` extends the companion `"~tables"` and `"~views"` helpers with table-list metadata. Preparation starts from `main` at `d242f29b6b929b210e3e4ddb577e21bfd9e75d1a` on `design-docs/034_d242f29-table-view-metadata` and targets `main`. The [preparation record](FEATURE_PREPARATION.md) records the first review boundary and verified [GitHub tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57).
+
+The autodoc pass is complete and the authorized next stage is package QC.
