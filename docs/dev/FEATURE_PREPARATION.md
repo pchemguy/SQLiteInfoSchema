@@ -30,7 +30,8 @@
 | FDOCS-006 | The [plan](FEATURE-PLAN.md) defines one phase with an explicit implementation and verification dependency. Accepted under autodoc. |
 | FDOCS-007 | Compared the [existing layout](layout.md) with the affected source, tests and references. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) passes. Accepted under autodoc. |
 | FDOCS-008 | [T-093 and T-094](FEATURE-TASKS.md) cover implementation and review. The [task review](FEATURE-TASKS-REVIEW-REPORT.md) passes. The maintainer authorized advancing to package QC and implementation. |
+| FDOCS-009 | [Whole-package QC](FEATURE-QC-REPORT.md) passes. Published preparation integration and phase activation remain pending. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-009 after publication and issue closure for FDOCS-008.
+Integrate the preparation on the default branch and verify phase tracking before implementation.
