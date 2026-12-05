@@ -1,6 +1,6 @@
 # Companion view reference queries
 
-These independent comparison queries describe plain scans of the named companion views on the same connection. Run them with the same attachments and module registrations as the view query. SQLite can register a table-valued PRAGMA adapter when first prepared, so stabilize those registrations before comparing module rows or statistics. Production providers use native PRAGMA statements. The [specification](../SPEC.md) defines the sources, declarations, and argument rules.
+These independent comparison queries describe plain scans of the named companion views on the same connection. Run them with the same attachments and module registrations as the view query. SQLite can register a table-valued PRAGMA adapter when first prepared, so stabilize those registrations before comparing module rows or statistics. The inventory providers use native PRAGMA statements. The [specification](../SPEC.md) defines the sources, declarations, and argument rules.
 
 For a custom companion alias, substitute that alias for `information_schema` in config-table references. The reference queries use the current setting.
 
@@ -37,6 +37,8 @@ ORDER BY name;
 SELECT name, sql
 FROM main.sqlite_schema
 WHERE type = 'view'
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+       OR name NOT GLOB 'sqlite_*')
 ORDER BY name;
 ```
 
@@ -128,7 +130,9 @@ WITH measurements(position, name, value) AS (
         (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table'
              AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
                   OR name NOT GLOB 'sqlite_*'))),
-        (14, 'views',               (SELECT count(*) FROM main.sqlite_schema WHERE type='view')),
+        (14, 'views',               (SELECT count(*) FROM main.sqlite_schema WHERE type='view'
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+                  OR name NOT GLOB 'sqlite_*'))),
         (15, 'indexes',             (SELECT count(*) FROM main.sqlite_schema WHERE type='index'
              AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
                   OR name NOT GLOB 'sqlite_*'))),
@@ -137,4 +141,28 @@ WITH measurements(position, name, value) AS (
 SELECT name, +value AS value
 FROM measurements
 ORDER BY position;
+```
+
+## Companion relation helpers
+
+These queries illustrate the visible columns for `"~tables"('main')` and `"~views"('main')`. To select an attached schema, change both the catalog qualifier and the `p.schema` value. The metadata adapter and configuration lookup use the owning companion alias.
+
+```sql
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM information_schema.pragma_table_list() AS p
+JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('table', p.name)
+WHERE p.schema = 'main' COLLATE NOCASE
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+       OR p.name NOT GLOB 'sqlite_*')
+ORDER BY p.type, p.name;
+```
+
+```sql
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM information_schema.pragma_table_list() AS p
+JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('view', p.name)
+WHERE p.schema = 'main' COLLATE NOCASE
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+       OR p.name NOT GLOB 'sqlite_*')
+ORDER BY p.name;
 ```

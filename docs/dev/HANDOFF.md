@@ -28,8 +28,4 @@ Revision 032 renames the SQL module and eponymous query source to `infoschema_he
 
 Revision 033 names the hidden selector column `schema` in the catalog and stats providers. The [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md) records the tests and stored SQL migration.
 
-## Active feature 034
-
-Campaign `034_d242f29` extends the companion `"~tables"` and `"~views"` helpers with table-list metadata. Preparation starts from `main` at `d242f29b6b929b210e3e4ddb577e21bfd9e75d1a` on `design-docs/034_d242f29-table-view-metadata` and targets `main`. The [preparation record](FEATURE_PREPARATION.md) records the first review boundary and verified [GitHub tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57).
-
-The feature package is Ready. Published preparation integration and verified tracking precede execution of T-089 and T-090.
+Campaign 034 delivers table and view metadata through the companion helpers. Both helpers share six visible columns and use the companion configuration for system names. The [feature archive](features/034_d242f29-table-view-metadata/README.md) records accepted design and [phase verification](features/034_d242f29-table-view-metadata/PHASE-REPORT.md). The verified phase is ready for default-branch integration after review closure, followed by the release from the integrated source.

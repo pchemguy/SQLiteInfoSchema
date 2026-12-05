@@ -120,6 +120,28 @@ static const struct {
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
 };
 
+static const char infoschemaRelationDecl[] =
+    "CREATE TABLE x(name TEXT,type TEXT,ncol INTEGER,wr INTEGER,strict INTEGER,"
+    "sql TEXT,schema TEXT HIDDEN)";
+
+#define INFOSCHEMA_RELATION_QUERY(kind, order) \
+    "WITH target(schema) AS (VALUES(%Q))" \
+    " SELECT p.name,p.type,p.ncol,p.wr,p.strict,s.sql,target.schema" \
+    " FROM target, \"%w\".pragma_table_list() AS p" \
+    " JOIN \"%w\".sqlite_schema AS s ON (s.type,s.name)=('" kind "',p.name)" \
+    " WHERE p.schema=target.schema COLLATE NOCASE" \
+    " AND (%sp.name NOT GLOB 'sqlite_*') ORDER BY " order
+
+static const InfoschemaDef infoschemaCompanionTablesDef = {
+    "tables", infoschemaRelationDecl, INFOSCHEMA_RELATION_QUERY("table", "p.type,p.name")
+};
+
+static const InfoschemaDef infoschemaCompanionViewsDef = {
+    "views", infoschemaRelationDecl, INFOSCHEMA_RELATION_QUERY("view", "p.name")
+};
+
+#undef INFOSCHEMA_RELATION_QUERY
+
 static const char infoschemaStatsStandaloneCatalog[] =
     "catalog(tables,views,indexes,triggers) AS ("
     " SELECT count(iif(type='table' AND name NOT GLOB 'sqlite_*', 1)),"
@@ -434,8 +456,8 @@ static int infoschemaCatalogError(char **error, const char *message) {
 
 
 static int infoschemaUsesCompanion(const char *source) {
-    return strcmp(source, "tables") == 0 || strcmp(source, "indexes") == 0 ||
-           strcmp(source, "stats") == 0;
+    return strcmp(source, "tables") == 0 || strcmp(source, "views") == 0 ||
+           strcmp(source, "indexes") == 0 || strcmp(source, "stats") == 0;
 }
 
 
@@ -485,9 +507,18 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
             }
         }
         sqlite3_free(source);
-        if (token && (!infoschemaUsesCompanion(def->zName) ||
-                      argv[2][0] != '~' || strcmp(argv[2] + 1, def->zName) != 0)) {
-            return infoschemaCatalogError(error, "unexpected companion token");
+        if (token) {
+            if (!infoschemaUsesCompanion(def->zName) ||
+                argv[2][0] != '~' || strcmp(argv[2] + 1, def->zName) != 0) {
+                return infoschemaCatalogError(error, "unexpected companion token");
+            }
+            if (strcmp(def->zName, "tables") == 0) {
+                def = &infoschemaCompanionTablesDef;
+                schemaColumn = 6;
+            } else if (strcmp(def->zName, "views") == 0) {
+                def = &infoschemaCompanionViewsDef;
+                schemaColumn = 6;
+            }
         }
         if (def == &infoschemaCatalogDef) {
             return infoschemaCatalogError(error, "expected tables, views, indexes, triggers, stats, "
@@ -629,7 +660,7 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     const InfoschemaActivation *companion = 0;
     char *sql, *showSystem = 0;
-    int rc;
+    int expanded, rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
@@ -655,11 +686,18 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
         return infoschemaStatsFilter(cur, tab, schema, companion);
     }
+    expanded = tab->def == &infoschemaCompanionTablesDef ||
+               tab->def == &infoschemaCompanionViewsDef;
+    if (expanded && !companion) return SQLITE_ERROR;
     if (companion) {
         showSystem = sqlite3_mprintf(infoschemaShowSystemSql, companion->name);
         if (!showSystem) return SQLITE_NOMEM;
     }
-    sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
+    if (expanded) {
+        sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, schema, showSystem);
+    } else {
+        sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
+    }
     sqlite3_free(showSystem);
     if (!sql) return SQLITE_NOMEM;
     rc = infoschemaScan(cur, tab->db, sql);

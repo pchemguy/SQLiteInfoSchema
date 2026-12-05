@@ -197,6 +197,7 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
     assert registry.isdisjoint(STATS_SQL_MODULES)
     default = rows(catalog, "SELECT * FROM metadata.app_stats")
     registry.update(STATS_SQL_MODULES)
+    registry.add(("pragma_table_list",))
     assert dict(default)["modules"] == sum(not name.startswith("pragma_") for name, in registry)
     assert default == rows(catalog, 'SELECT * FROM metadata."~stats"()')
     assert len(default) == 16 and dict(default)["user_version"] == 11
@@ -224,9 +225,10 @@ def test_companion_typed_catalog_helpers_in_views(omit_autoactivation, catalog, 
 
         main = rows(catalog, REFERENCES[name].replace("information_schema.", "metadata."))
         assert rows(catalog, f"SELECT * FROM {view}") == main
-        assert rows(catalog, f"SELECT * FROM {helper}()") == main
+        columns = ", ".join(CATALOG_AND_STATS_COLUMNS[name])
+        assert rows(catalog, f"SELECT {columns} FROM {helper}()") == main
         for argument in (None, "", "main"):
-            assert rows(catalog, f"SELECT * FROM {helper}(?)", (argument,)) == main
+            assert rows(catalog, f"SELECT {columns} FROM {helper}(?)", (argument,)) == main
 
         catalog.execute(f"""CREATE VIEW metadata.aux_{name} AS SELECT * FROM "~{name}"('aux')""")
         aux = rows(catalog, f"SELECT * FROM {helper}('aux')")
