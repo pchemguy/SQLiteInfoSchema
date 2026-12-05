@@ -9,7 +9,7 @@
 
 ## Current control
 
-- The maintainer accepted the first feature brief and selected autodoc onepass with “OK. Switch to autodoc and implement”. This authorizes subsequent document approvals under autodoc, package QC and integration, and Phase 1 implementation after verified tracking.
+- The maintainer accepted the first feature brief and selected autodoc onepass with “OK. Switch to autodoc and implement”. The maintainer subsequently directed “Do not implement” and “Stop at next checkpoint”. Preparation is paused at the published and closed FDOCS-004 decomposition checkpoint. Autodoc remains selected for documentation.
 - Tracking is enabled. [Milestone 63](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63) and each of its nine issue associations were read back before branch setup. [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/245) records the opening checkpoint.
 
 ## Decisions and applicability
@@ -29,4 +29,4 @@
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-005 after publication and issue closure for FDOCS-004.
+Resume at FDOCS-005 on the maintainer’s direction. Phase 1 remains outside the current scope.
