@@ -26,7 +26,8 @@
 | FDOCS-002 | [FEATURE.md](FEATURE.md), blob `b27c8b809d637abedf62f5cca894f14989655201`. Checked signature, native output, schema and table arguments, and existing trust and error contracts. Accepted by the maintainer. |
 | FDOCS-003 | Compared the module, activation, trust and cursor boundaries in [ARCHITECTURE.md](ARCHITECTURE.md) with the delta. Reuse is sufficient under the selected autodoc mode. |
 | FDOCS-004 | [Feature decomposition](FEATURE_DECOMPOSITION.md) defines the same-module registration, two hidden inputs, cursor ownership, and native PRAGMA. Accepted under autodoc. |
+| FDOCS-005 | [Specification](FEATURE-SPEC.md) and [readiness review](FEATURE-SPEC-REVIEW-REPORT.md) cover result parity, target selection, input validation and authorization. Accepted under autodoc. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-005 after publication and issue closure for FDOCS-004.
+Next checkpoint is FDOCS-006 after publication and issue closure for FDOCS-005.
