@@ -25,7 +25,8 @@
 | FDOCS-001 | Verified the published baseline, preparation branch and scope, and tracking projection. Reused the existing [manual provenance directory](../ai-logs/AGENTS.md). |
 | FDOCS-002 | Revised FEATURE blob f06bdb0c4a19a5670d61d89b9bd4cfe4999d766c accepted by the maintainer. Both projections include type. The maintainer selected autodoc and directed implementation. |
 | FDOCS-003 | Existing [architecture](ARCHITECTURE.md) supplies activation, helper, cursor, and stats boundaries. The change adds metadata within those boundaries. |
+| FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) reuses the token and cursor lifecycle and records metadata source, target selector and configuration ownership. Accepted under autodoc. |
 
 ## Pending transitions
 
-Assess the affected provider design.
+Prepare the behavioral contract and review.
