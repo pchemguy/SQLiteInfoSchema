@@ -77,7 +77,7 @@ Follow the delivery boundaries in [PLAN.md](PLAN.md), the acceptance contracts i
             Register the three DIRECTONLY isa arities, validate the inputs, and share the activator between SQL and connection open. Implement both startup opt-outs, verify that repeated activation on an owned attachment is a no-op, and ensure manual creation is available.
         - [ ] T-080 — Qualify attachment lifecycle and recovery
             Depends on T-078, T-079.
-            Exercise read-only main, alias conflicts, external detachment, open caller transactions and savepoints, setup failure, and failed cleanup. Verify the caller's attachments and transaction boundaries. Verify config validation and replacement, transactional table, view and index filtering, and stats counts from the four catalog helpers. Verify that public schema-aware views use main. [Activation tests](../../infoschema/tests/test_activation.py)
+            Exercise read-only main, alias conflicts, external detachment, open caller transactions and savepoints, setup failure, and failed cleanup. Verify the caller's attachments and transaction boundaries. Verify config validation and replacement, transactional table and index system-name filtering, and stats counts from the four catalog helpers. Verify that public schema-aware views use main. [Activation tests](../../infoschema/tests/test_activation.py)
             Review the whole milestone implementation, run its exit checks and repair blockers. Commit its report at `docs/dev/reports/phases/3/3.2.md` and the updated [handoff](HANDOFF.md) with completion.
     - [ ] Milestone 3.3 — Consumer and release candidate verification
         - [ ] T-081 — Verify shell and persistent application consumers

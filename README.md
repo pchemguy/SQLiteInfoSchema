@@ -87,13 +87,13 @@ SQLite can report `ncol = 0` for a view whose columns it has yet to resolve, suc
 
 Use `"~table_xinfo"(schema, table)` for individual column metadata. It returns `cid, name, type, notnull, dflt_value, pk, hidden` in native `PRAGMA schema.table_xinfo(table)` order, including generated and hidden columns. Omit an argument or pass SQL NULL or blank text to use its default, `main` for the schema and `sqlite_schema` for the table. A one-argument call such as `"~table_xinfo"('aux')` reads `aux.sqlite_schema`. Both arguments can be bound. The helper reads tables, views, and virtual tables with either `trusted_schema` setting, independently of `hide_system`. See the [native comparison queries](docs/dev/spec/shortcuts.md#companion-column-metadata).
 
-Use `"~tables_columns"(schema)` and `"~views_columns"(schema)` to read columns of all listed tables or views in one database. Each row starts with the table or view name and includes the seven `table_xinfo` fields. The listing follows the companion's `hide_system` setting. An omitted, NULL, or blank schema selects `main`, as do the public `tables_columns` and `views_columns` views.
+Use `"~tables_columns"(schema)` and `"~views_columns"(schema)` to read columns of all listed tables or views in one database. Each row starts with the table or view name and includes the seven `table_xinfo` fields. Table column listings follow the companion's `hide_system` setting. View column listings include every listed view. An omitted, NULL, or blank schema selects `main`, as do the public `tables_columns` and `views_columns` views.
 
 The statistics rows cover SQLite version and source ID, database header values and journal mode, the connection and build inventories, and catalog counts. Catalog counts come from the corresponding helpers for the effective schema. `functions_distinct` counts unique function names. The module count excludes names matching `pragma_*`. The text or integer storage class of each value is preserved. All schema-aware public views, including `stats`, use `main`. See the [statistics query](docs/dev/spec/shortcuts.md#stats) for all sixteen keys.
 
 ## Show SQLite system objects
 
-Activation inserts `hide_system` with integer `1`. Set it to numeric `0` or text `'0'` to include names matching `sqlite_*` in the companion table, view, and index listings and their stats counts. Numeric `1` and text `'1'` both hide them. Other values and an absent property use that same default. Each plain insert replaces the previous value for this property.
+Activation inserts `hide_system` with integer `1`. Set it to numeric `0` or text `'0'` to include names matching `sqlite_*` in the companion table and index listings and their stats counts. Numeric `1` and text `'1'` both hide them. Other values and an absent property use that same default. Each plain insert replaces the previous value for this property.
 
 ```sql
 INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 0);
@@ -101,9 +101,9 @@ SELECT name FROM information_schema.indexes;
 INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 1);
 ```
 
-At the start of a `"~tables"`, `"~views"`, or `"~indexes"` scan, `infoschemaCatalogFilter()` matches the helper's token against the active companion recorded on the connection. It uses `sqlite3_mprintf()` to qualify `"~config"` with that companion's alias and inserts the lookup into the scan's filter. For example, `metadata."~tables"('aux')` reads `hide_system` from `metadata."~config"` and scans `aux.sqlite_schema`. See the [helper reference queries](docs/dev/spec/shortcuts.md#companion-relation-helpers).
+At the start of a `"~tables"` or `"~indexes"` scan, `infoschemaCatalogFilter()` matches the helper's token against the active companion recorded on the connection. It uses `sqlite3_mprintf()` to qualify `"~config"` with that companion's alias and inserts the lookup into the scan's filter. For example, `metadata."~tables"('aux')` reads `hide_system` from `metadata."~config"` and scans `aux.sqlite_schema`. See the [helper reference queries](docs/dev/spec/shortcuts.md#companion-relation-helpers).
 
-SQLite reads the setting when the scan executes. Companion stats count rows returned by these helpers, so the same filter applies to the totals. Independently created table, index, and stats helpers use a fixed `sqlite_*` exclusion.
+SQLite reads the setting when the scan executes. Companion stats count rows returned by the catalog helpers. Table and index totals follow the filter, and the view total counts every view. Independently created table, index, and stats helpers use a fixed `sqlite_*` exclusion.
 
 Configuration writes follow SQLite transactions. A fresh companion starts with the default value. Commit or roll back pending configuration writes before detaching.
 

@@ -165,6 +165,8 @@ def test_companion_relation_metadata(omit_autoactivation, db, trusted, alias, pr
     assert (counts["tables"], counts["views"]) == (4, 1)
     db.execute(f"DELETE FROM {config} WHERE property='hide_system'")
     assert rows(db, f"SELECT * FROM {tables}(?)", (target,)) == table_rows
+    counts = dict(rows(db, f'SELECT * FROM {alias}."~stats"(?)', (target,)))
+    assert (counts["tables"], counts["views"]) == (3, 1)
 
     for denied in (sqlite3.SQLITE_PRAGMA, sqlite3.SQLITE_READ):
         def authorizer(action, subject, column, schema, source):
@@ -186,7 +188,28 @@ def test_companion_relation_metadata(omit_autoactivation, db, trusted, alias, pr
         assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [view_row]
 
     rows(db, 'SELECT * FROM "Aux ""quoted""".v LIMIT 0')
-    assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [("v", "view", 2, 0, 0, catalog_sql["v"])]
+    resolved_view_row = ("v", "view", 2, 0, 0, catalog_sql["v"])
+    assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [resolved_view_row]
+
+    def deny_config(action, subject, column, schema, source):
+        if action == sqlite3.SQLITE_READ and subject == "~config" and schema == alias:
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    # View metadata and view column listings can run without reading the config table.
+    db.set_authorizer(deny_config)
+    try:
+        assert rows(db, f"SELECT * FROM {views}(?)", (target,)) == [resolved_view_row]
+        assert rows(db, f'SELECT view_name FROM {alias}."~views_columns"(?)', (target,)) == [
+            ("v",), ("v",),
+        ]
+        assert rows(db, f"SELECT name FROM {alias}.{prefix}views") == [("v",)]
+        assert rows(db, f"SELECT view_name FROM {alias}.{prefix}views_columns") == [("v",)]
+        with pytest.raises(sqlite3.DatabaseError) as error:
+            rows(db, f"SELECT * FROM {tables}(?)", (target,))
+        assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+    finally:
+        db.set_authorizer(None)
 
 
 def test_companion_reports_virtual_and_shadow_tables(db):

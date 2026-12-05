@@ -154,20 +154,20 @@ static const char infoschemaRelationDecl[] =
     "CREATE TABLE x(name TEXT,type TEXT,ncol INTEGER,wr INTEGER,strict INTEGER,"
     "sql TEXT,schema TEXT HIDDEN)";
 
-#define INFOSCHEMA_RELATION_QUERY(kind, order) \
+#define INFOSCHEMA_RELATION_QUERY(kind, filter, order) \
     "WITH target(schema) AS (VALUES(%Q))" \
     " SELECT p.name,p.type,p.ncol,p.wr,p.strict,s.sql,target.schema" \
     " FROM target, \"%w\".pragma_table_list() AS p" \
     " JOIN \"%w\".sqlite_schema AS s ON (s.type,s.name)=('" kind "',p.name)" \
-    " WHERE p.schema=target.schema COLLATE NOCASE" \
-    " AND (%sp.name NOT GLOB 'sqlite_*') ORDER BY " order
+    " WHERE p.schema=target.schema COLLATE NOCASE" filter " ORDER BY " order
 
 static const InfoschemaDef infoschemaCompanionTablesDef = {
-    "tables", infoschemaRelationDecl, INFOSCHEMA_RELATION_QUERY("table", "p.type,p.name")
+    "tables", infoschemaRelationDecl,
+    INFOSCHEMA_RELATION_QUERY("table", " AND (%sp.name NOT GLOB 'sqlite_*')", "p.type,p.name")
 };
 
 static const InfoschemaDef infoschemaCompanionViewsDef = {
-    "views", infoschemaRelationDecl, INFOSCHEMA_RELATION_QUERY("view", "p.name")
+    "views", infoschemaRelationDecl, INFOSCHEMA_RELATION_QUERY("view", "", "p.name")
 };
 
 #undef INFOSCHEMA_RELATION_QUERY
@@ -804,16 +804,18 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     if (infoschemaIsRelationColumns(tab->def)) {
         if (!companion) return SQLITE_ERROR;
         sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, companion->name);
+    } else if (tab->def == &infoschemaCompanionViewsDef) {
+        if (!companion) return SQLITE_ERROR;
+        sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, schema);
     } else {
         char *showSystem = 0;
-        int expanded = tab->def == &infoschemaCompanionTablesDef ||
-                       tab->def == &infoschemaCompanionViewsDef;
-        if (expanded && !companion) return SQLITE_ERROR;
+        int companionTables = tab->def == &infoschemaCompanionTablesDef;
+        if (companionTables && !companion) return SQLITE_ERROR;
         if (companion) {
             showSystem = sqlite3_mprintf(infoschemaShowSystemSql, companion->name);
             if (!showSystem) return SQLITE_NOMEM;
         }
-        if (expanded) {
+        if (companionTables) {
             sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, schema, showSystem);
         } else {
             sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
