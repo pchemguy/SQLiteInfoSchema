@@ -256,6 +256,30 @@ def test_companion_table_xinfo(omit_autoactivation, db, trusted, alias, prefix):
     assert [row[6] for row in rows(db, query, ("main", "widget"))] == [0, 0, 2, 3]
     assert [row[6] for row in rows(db, query, (alias, "~table_xinfo"))][-2:] == [1, 1]
 
+    main_schema = rows(db, "PRAGMA main.table_xinfo('sqlite_schema')")
+    temp_schema = rows(db, "PRAGMA temp.table_xinfo('sqlite_schema')")
+    assert rows(db, f"SELECT * FROM {helper}") == main_schema
+    assert rows(db, f"SELECT * FROM {helper}()") == main_schema
+    assert rows(db, f"SELECT * FROM {helper}(?)", ("temp",)) == temp_schema
+    assert rows(db, f'SELECT DISTINCT schema, "table" FROM {helper}(?)', ("temp",)) == [
+        ("temp", "sqlite_schema"),
+    ]
+    for arg in (None, "", " \t\n"):
+        assert rows(db, f"SELECT * FROM {helper}(?)", (arg,)) == main_schema
+        assert rows(db, query, (arg, arg)) == main_schema
+        assert rows(db, query, ("temp", arg)) == temp_schema
+    assert rows(db, f"SELECT * FROM {helper} WHERE schema=?", ("temp",)) == temp_schema
+    assert rows(db, f'SELECT * FROM {helper} WHERE "table"=?', ("",)) == main_schema
+    assert rows(db, f'SELECT DISTINCT schema, "table" FROM {helper}(NULL, \'\')') == [
+        ("main", "sqlite_schema"),
+    ]
+    db.execute(
+        "CREATE VIRTUAL TABLE temp.temp_columns USING infoschema_helper(temp, 'table_xinfo')"
+    )
+    assert rows(db, "SELECT DISTINCT schema, \"table\" FROM temp.temp_columns") == [
+        ("temp", "sqlite_schema"),
+    ]
+
     default = rows(db, "PRAGMA main.table_xinfo('widget')")
     for arg in (None, "", " \t\n", "main"):
         assert rows(db, query, (arg, "widget")) == default
@@ -281,12 +305,11 @@ def test_table_xinfo_errors_and_authorizer(db):
     helper = 'information_schema."~table_xinfo"'
     query = f"SELECT * FROM {helper}(?,?)"
     for args in ((0, "widget"), ("mai\0n", "widget"), ("missing", "widget"),
-                 ("main", None), ("main", 1), ("main", b"widget"), ("main", "wid\0get")):
+                 ("main", 1), ("main", b"widget"), ("main", "wid\0get")):
         with pytest.raises(sqlite3.DatabaseError):
             rows(db, query, args)
-    for source in (helper, f"{helper}('main')"):
-        with pytest.raises(sqlite3.DatabaseError, match="expected a table name as text"):
-            rows(db, f"SELECT * FROM {source}")
+    with pytest.raises(sqlite3.DatabaseError):
+        rows(db, f"SELECT * FROM {helper}('missing')")
     with pytest.raises(sqlite3.OperationalError):
         db.execute(f"INSERT INTO {helper}(name) VALUES ('modified')")
 

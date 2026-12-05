@@ -13,6 +13,14 @@ PRAGMA aux.table_xinfo('example');
 SELECT * FROM information_schema."~table_xinfo"('aux', 'example');
 ```
 
+Omitted arguments, SQL NULL and blank text use the schema and table defaults.
+
+```sql
+PRAGMA main.table_xinfo('sqlite_schema');
+SELECT * FROM information_schema."~table_xinfo"();
+SELECT * FROM information_schema."~table_xinfo"(NULL, '');
+```
+
 ## main_schema
 
 ```sql
