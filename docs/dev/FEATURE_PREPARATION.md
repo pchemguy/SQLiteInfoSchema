@@ -25,7 +25,8 @@
 | FDOCS-001 | Verified the published baseline, branch target, feature scope, current document ownership, and nine hosted associations. Reused the [manual provenance directory](../ai-logs/AGENTS.md). |
 | FDOCS-002 | [FEATURE.md](FEATURE.md), blob `8b8d4aa6d62e6bcfd6f7bd5651396b3815e6b1a0`. Checked helper names, native projection, schema defaults, visibility, and the main view targets. Accepted by the maintainer. |
 | FDOCS-003 | Compared [ARCHITECTURE.md](ARCHITECTURE.md) with the accepted delta. The current companion token, named module, pragma and cursor boundaries accommodate both helpers. Reuse is accepted under autodoc. |
+| FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) describes companion ownership, qualified provider calls, schema projection and view activation. Accepted under autodoc. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-004 after publication and issue closure for FDOCS-003.
+Next checkpoint is FDOCS-005 after publication and issue closure for FDOCS-004.
