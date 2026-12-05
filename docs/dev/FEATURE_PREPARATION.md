@@ -29,7 +29,8 @@
 | FDOCS-005 | The [specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) define both source pairings, output columns, schema defaults, and visibility and authority behavior. Accepted under autodoc. |
 | FDOCS-006 | The [plan](FEATURE-PLAN.md) defines one phase with an explicit implementation and verification dependency. Accepted under autodoc. |
 | FDOCS-007 | Compared the [existing layout](layout.md) with the affected source, tests and references. The [combined review](FEATURE-PLAN-REVIEW-REPORT.md) passes. Accepted under autodoc. |
+| FDOCS-008 | [T-093 and T-094](FEATURE-TASKS.md) cover implementation and review. The [task review](FEATURE-TASKS-REVIEW-REPORT.md) passes. The maintainer authorized advancing to package QC and implementation. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-008 after publication and issue closure for FDOCS-007.
+Next checkpoint is FDOCS-009 after publication and issue closure for FDOCS-008.
