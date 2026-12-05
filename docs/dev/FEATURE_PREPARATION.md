@@ -27,7 +27,8 @@
 | FDOCS-003 | Compared [ARCHITECTURE.md](ARCHITECTURE.md) with the accepted delta. The current companion token, named module, pragma and cursor boundaries accommodate both helpers. Reuse is accepted under autodoc. |
 | FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) describes companion ownership, qualified provider calls, schema projection and view activation. Accepted under autodoc. |
 | FDOCS-005 | The [specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) define both source pairings, output columns, schema defaults, and visibility and authority behavior. Accepted under autodoc. |
+| FDOCS-006 | The [plan](FEATURE-PLAN.md) defines one phase with an explicit implementation and verification dependency. Accepted under autodoc. |
 
 ## Pending transitions
 
-Next checkpoint is FDOCS-006 after publication and issue closure for FDOCS-005.
+Next checkpoint is FDOCS-007 after publication and issue closure for FDOCS-006.
