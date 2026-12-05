@@ -46,7 +46,7 @@ SELECT name FROM information_schema.modules WHERE name = 'infoschema_helper';
 | `compile_options` | `~compile_options` | `name, value` |
 | `stats` | `~stats` | `name, value` |
 
-The companion views work with either `trusted_schema` setting. The database list includes the companion and other attachments. It includes `temp` when the connection has opened it. The module list includes every registered module on the calling connection. Preparing SQL that uses a table-valued PRAGMA can add a module to that registry. Compile options split at the first equals sign. A bare option or an empty suffix has value `''`. See the [reference queries](docs/dev/spec/shortcuts.md) for row membership and ordering.
+The companion views work with either `trusted_schema` setting. The database list includes the companion and other attachments. It includes `temp` when the connection has opened it. The `modules` view excludes names matching `pragma_*`. Its backing table `"~modules"` lists the full registry on the calling connection. Preparing SQL that uses a table-valued PRAGMA can add a module to that registry. Compile options split at the first equals sign. A bare option or an empty suffix has value `''`. See the [reference queries](docs/dev/spec/shortcuts.md) for row membership and ordering.
 
 SQLite accepts a view definition over a table-valued PRAGMA with either `trusted_schema` setting. Reading that view can fail with `unsafe use of virtual table` when `trusted_schema` is off, even though the same table-valued PRAGMA works in a top-level query. The [native PRAGMA trust tests](infoschema/tests/test_trusted_schema_pragmas.py) demonstrate this for 16 PRAGMAs using views in an attached in-memory database. The Info Schema views use local `infoschema_helper` instances declared `SQLITE_VTAB_INNOCUOUS` so they can be queried with either setting.
 
@@ -109,7 +109,7 @@ Use `schema` in direct queries and stored SQL that refer to the hidden column by
 
 ## Upgrade from legacy shortcuts
 
-Version 0.18.0 removes the twelve built-in shortcut modules. For client queries and TEMP views, use the following qualified views after activating the companion. An application object with a matching old name follows ordinary SQLite name resolution. The `modules` view lists the complete native registry.
+Version 0.18.0 removes the twelve built-in shortcut modules. For client queries and TEMP views, use the following qualified views after activating the companion. An application object with a matching old name follows ordinary SQLite name resolution.
 
 | Retired module | Default companion view | Selector for a same-schema named instance |
 | --- | --- | --- |

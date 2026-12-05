@@ -76,7 +76,7 @@ Each row names one view, its same-schema backing instance, and the source it sel
 | `compile_options` | `~compile_options` | `compile_options` | `name, value` | `name` |
 | `stats` | `~stats` | `stats` | `name, value` | Measurement order |
 
-Order keys are ascending. Ties may appear in either order. The functions view keeps every native registration, including overloads. The database view includes the companion and `temp` when open. SQLite evaluates outer predicates, joins, aggregates, limits, and explicit ordering. The [reference SQL](spec/shortcuts.md) provides the independent view comparisons.
+Order keys are ascending. Ties may appear in either order. The functions view keeps every native registration, including overloads. The database view includes the companion and `temp` when open. The modules view excludes names matching the case-sensitive glob `pragma_*`. The `"~modules"` backing instance returns every registered module. SQLite evaluates outer predicates, joins, aggregates, limits, and explicit ordering. The [reference SQL](spec/shortcuts.md) provides the independent view comparisons.
 
 ## Acceptance
 
@@ -84,7 +84,7 @@ Order keys are ascending. Ties may appear in either order. The functions view ke
 | --- | --- |
 | Initialization and scan ownership | Verify the actual built library and dispatcher. Exercise empty, restarted and independent scans, early close, and allocation, configuration, prepare and step failures. |
 | Catalogs | Compare full and typed rows, declared columns, source rowids, schema defaults and overrides with SQLite. Include internal objects, quoted identifiers, transaction changes, and denied reads. |
-| Inventories and statistics | Compare every provider against native results under the same registration state. Check connection-local metadata, the complete module inventory, the filtered statistics count, value types, partial or failed reads, and schema-specific measurements. |
+| Inventories and statistics | Compare every provider against native results under the same registration state. Check connection-local metadata, complete registry results from the module helper, filtered results from the modules view and statistics count, value types, partial or failed reads, and schema-specific measurements. |
 | Lifecycle and views | Exercise manual and startup activation, custom aliases and literal prefixes, read-only main, detachment, open caller transactions, blocked creation, and cleanup. Check twelve local mappings and their results under both trust settings. Verify repeated activation, rejection of a third argument, config replacement and storage classes, NULL rejection, filtering under both trust settings, rollback and reset, and parity between object counts and helper rows. |
 | Consumers | Read persistent views and fire persistent triggers over local named providers after reopen under both trust settings. Reject row writes and run the cross-interface shell and Python comparisons. |
 

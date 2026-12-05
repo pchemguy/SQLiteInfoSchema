@@ -68,7 +68,8 @@ def test_inventory_views_use_live_metadata(db, open_db, trusted):
         for name, columns in INVENTORY_COLUMNS.items():
             reference = REFERENCES[name]
             if name == "modules":
-                expected = sorted(rows(handle, "PRAGMA module_list"))
+                expected = sorted((module,) for module, in rows(handle, "PRAGMA module_list")
+                                  if not module.startswith("pragma_"))
             elif name in NATIVE_INVENTORIES:
                 expected = native_inventory(handle, name)
             else:
@@ -120,16 +121,22 @@ def test_database_view_reads_native_inventory_and_recovers(db, open_db, tmp_path
 
 @pytest.mark.parametrize("trusted", [0, 1])
 @pytest.mark.parametrize("schema,prefix", [("information_schema", ""), ("metadata", "app_")])
-def test_module_inventory_view_uses_unfiltered_native_registry(db, trusted, schema, prefix):
+def test_module_inventory_view_filters_pragma_names(db, trusted, schema, prefix):
     db.execute(f"PRAGMA trusted_schema={trusted}")
     expected = sorted(rows(db, "PRAGMA module_list"))
+    visible = [(name,) for name, in expected if not name.startswith("pragma_")]
     assert ("infoschema_helper",) in expected
     assert ("pragma_module_list",) not in expected
     assert rows(db, "SELECT isa(?, ?)", (schema, prefix)) == [(0,)]
     assert sorted(rows(db, "PRAGMA module_list")) == expected
     assert rows(db, f'SELECT * FROM {schema}."~modules" ORDER BY name') == expected
-    assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == expected
+    assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == visible
     assert sorted(rows(db, "PRAGMA module_list")) == expected
+
+    rows(db, "SELECT * FROM pragma_module_list LIMIT 0")
+    registry = sorted([*expected, ("pragma_module_list",)])
+    assert rows(db, f'SELECT * FROM {schema}."~modules" ORDER BY name') == registry
+    assert rows(db, f"SELECT * FROM {schema}.{prefix}modules") == visible
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
@@ -200,7 +207,8 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
 
     assert ("pragma_page_count",) not in registry
     rows(catalog, "SELECT * FROM pragma_page_count LIMIT 0")
-    assert set(rows(catalog, "SELECT name FROM metadata.app_modules")) == registry | {("pragma_page_count",)}
+    assert set(rows(catalog, 'SELECT name FROM metadata."~modules"')) == registry | {("pragma_page_count",)}
+    assert rows(catalog, "SELECT count(*) FROM metadata.app_modules") == [(dict(default)["modules"],)]
     assert rows(catalog, "SELECT * FROM metadata.app_stats") == default
 
 

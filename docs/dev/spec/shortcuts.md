@@ -81,6 +81,7 @@ ORDER BY seq;
 ```sql
 SELECT name
 FROM pragma_module_list
+WHERE name NOT GLOB 'pragma_*'
 ORDER BY name;
 ```
 

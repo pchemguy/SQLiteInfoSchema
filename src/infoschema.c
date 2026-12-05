@@ -171,7 +171,7 @@ static const struct {
     const char *query;
 } infoschemaViews[] = {
     {"functions", "SELECT * FROM \"~functions\" ORDER BY builtin, name, narg"},
-    {"modules", "SELECT name FROM \"~modules\" ORDER BY name"},
+    {"modules", "SELECT name FROM \"~modules\" WHERE name NOT GLOB 'pragma_*' ORDER BY name"},
     {"collations", "SELECT * FROM \"~collations\" ORDER BY seq"},
     {"pragmas", "SELECT * FROM \"~pragmas\" ORDER BY name"},
     {"databases", "SELECT * FROM \"~databases\" ORDER BY seq"},
