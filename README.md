@@ -84,7 +84,11 @@ SELECT name FROM information_schema.indexes;
 INSERT INTO information_schema."~config"(property, value) VALUES ('hide_system', 1);
 ```
 
-The setting applies to the current companion, including direct helper queries for an attached target schema. It follows SQLite transactions and resets when a fresh companion is activated after detachment. Commit or roll back pending configuration writes before detaching.
+At the start of a `"~tables"` or `"~indexes"` scan, `infoschemaCatalogFilter()` matches the helper's token against the active companion recorded on the connection. It uses `sqlite3_mprintf()` to qualify `"~config"` with that companion's alias and inserts the lookup into the scan's filter. For example, `metadata."~tables"('aux')` reads `hide_system` from `metadata."~config"` and scans `aux.sqlite_schema`. See the [reference predicates for tables and indexes](docs/dev/spec/shortcuts.md#tables).
+
+SQLite reads the setting when the scan executes. Companion stats count rows returned by these helpers, so the same filter applies to the totals. Independently created table, index, and stats helpers use a fixed `sqlite_*` exclusion.
+
+Configuration writes follow SQLite transactions. A fresh companion starts with the default value. Commit or roll back pending configuration writes before detaching.
 
 ## Activation and custom names
 
