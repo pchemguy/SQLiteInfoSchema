@@ -1,0 +1,29 @@
+# Feature preparation record
+
+## Identity and request
+
+- Campaign `036_307b2a2` starts from `307b2a2f34acc0516a1620631d3ce9e201e3da45` on `main`.
+- Preparation branch `design-docs/036_307b2a2-relation-columns` targets `main`. The intended implementation branch is `feature/036_307b2a2-relation-columns`, from the published preparation baseline.
+- The maintainer requested `"~tables_columns"(schema)` and `"~views_columns"(schema)` built from the catalog listings and `"~table_xinfo"`, with corresponding public views for `main`.
+- The [architecture](ARCHITECTURE.md), [decomposition](DECOMPOSITION.md), [specification](SPEC.md), [plan](PLAN.md), and [implementation tasks](TASKS.md) supply the baseline. The [feature documentation tasks](FEATURE_DOCS_TASKS.md) record the preparation checkoffs.
+
+## Current control
+
+- Interactive onepass applies. The first feature brief requires acceptance before dependent design. Implementation follows accepted preparation and verified phase tracking.
+- Tracking is enabled. [Milestone 63](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63) and each of its nine issue associations were read back before branch setup. [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/245) records the opening checkpoint.
+
+## Decisions and applicability
+
+- The requested output includes a relation name and the seven native `table_xinfo` columns. The public targets are fixed to `main`.
+- The supplied table query uses the view listing. The proposed brief uses `"~tables"` for table membership, consistent with the helper and result column names. The view query uses `"~views"`.
+- The baseline shell executed both correlated joins with `trusted_schema=0`. It returned a generated column for a main table and the attached view's own column when it had the same name as a main view.
+
+## Stage evidence
+
+| Stage | Source and evidence |
+| --- | --- |
+| FDOCS-001 | Verified the published baseline, branch target, feature scope, current document ownership, and nine hosted associations. Reused the [manual provenance directory](../ai-logs/AGENTS.md). |
+
+## Pending transitions
+
+Publish the first feature brief after the context checkpoint is published and the corresponding issue is closed.
