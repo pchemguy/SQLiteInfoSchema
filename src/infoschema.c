@@ -136,13 +136,13 @@ static const char infoschemaStatsMeasurements[] =
     " (3,'schema_version',?2),"
     " (4,'application_id',?3),"
     " (5,'user_version',?4),"
-    " (6,'journal_mode',?5),"
-    " (7,'databases',?6),"
+    " (6,'journal_mode',(SELECT journal_mode FROM pragma_journal_mode(?1))),"
+    " (7,'databases',(SELECT count(*) FROM pragma_database_list)),"
     " (8,'functions_distinct',(SELECT count(DISTINCT name) FROM pragma_function_list)),"
-    " (9,'collations',?7),"
-    " (10,'modules',?8),"
-    " (11,'pragmas',?9),"
-    " (12,'compile_options',?10)"
+    " (9,'collations',(SELECT count(*) FROM pragma_collation_list)),"
+    " (10,'modules',(SELECT count(*) FROM pragma_module_list)),"
+    " (11,'pragmas',?5),"
+    " (12,'compile_options',?6)"
     ") SELECT name,+value AS value,?1 FROM (SELECT * FROM measurements";
 
 static const char *const infoschemaStatsCatalogKeys[] = {
@@ -150,18 +150,15 @@ static const char *const infoschemaStatsCatalogKeys[] = {
 };
 
 static const char *const infoschemaStatsHeaderPragmas[] = {
-    "schema_version", "application_id", "user_version", "journal_mode"
+    "schema_version", "application_id", "user_version"
 };
 
 static const struct {
     const char *sql;
     int parameter;
 } infoschemaStatsInventoryPragmas[] = {
-    {"PRAGMA database_list", 6},
-    {"PRAGMA collation_list", 7},
-    {"PRAGMA module_list", 8},
-    {"PRAGMA pragma_list", 9},
-    {"PRAGMA compile_options", 10}
+    {"PRAGMA pragma_list", 5},
+    {"PRAGMA compile_options", 6}
 };
 
 static const char infoschemaMainViewSql[] =

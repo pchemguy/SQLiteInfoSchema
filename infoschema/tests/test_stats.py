@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from contracts import compare, declarations, rows
+from contracts import STATS_SQL_MODULES, compare, declarations, rows
 
 
 KEYS = (
@@ -166,9 +166,9 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         db.create_function("stats_overload", narg, lambda *args: len(args))
 
     registry = set(rows(db, "PRAGMA module_list"))
-    assert ("pragma_function_list",) not in registry
+    assert registry.isdisjoint(STATS_SQL_MODULES)
     initial_stats = rows(db, "SELECT * FROM main.named_stats")
-    registry.add(("pragma_function_list",))
+    registry.update(STATS_SQL_MODULES)
     assert set(rows(db, "PRAGMA module_list")) == registry
     inventory = {
         "databases": len(rows(db, "PRAGMA database_list")),
@@ -227,17 +227,18 @@ def test_native_stats_read_errors_and_rollback(omit_autoactivation, catalog):
     sql = "SELECT * FROM main.native_stats('aux')"
     original = dict(rows(catalog, sql))
 
-    def authorizer(action, name, argument, database, source):
-        if action == sqlite3.SQLITE_PRAGMA and name == "user_version" and database == "aux":
-            return sqlite3.SQLITE_DENY
-        return sqlite3.SQLITE_OK
+    for denied in ("user_version", "journal_mode"):
+        def authorizer(action, name, argument, database, source):
+            if action == sqlite3.SQLITE_PRAGMA and name == denied and database == "aux":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
 
-    catalog.set_authorizer(authorizer)
-    with pytest.raises(sqlite3.DatabaseError) as error:
-        rows(catalog, sql)
-    assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
-    catalog.set_authorizer(None)
-    assert dict(rows(catalog, sql)) == original
+        catalog.set_authorizer(authorizer)
+        with pytest.raises(sqlite3.DatabaseError) as error:
+            rows(catalog, sql)
+        assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+        catalog.set_authorizer(None)
+        assert dict(rows(catalog, sql)) == original
 
     catalog.execute("SAVEPOINT stats")
     catalog.execute("CREATE TABLE aux.staged(value)")

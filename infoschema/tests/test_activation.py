@@ -6,7 +6,9 @@ import sys
 
 import pytest
 
-from contracts import NATIVE_INVENTORIES, REFERENCES, assert_rows, compare, native_inventory, rows
+from contracts import (
+    NATIVE_INVENTORIES, REFERENCES, STATS_SQL_MODULES, assert_rows, compare, native_inventory, rows,
+)
 
 
 @pytest.fixture
@@ -185,9 +187,9 @@ def test_companion_stats_view_uses_local_schema_helper(omit_autoactivation, cata
         CREATE VIEW metadata.aux_stats AS SELECT * FROM "~stats"('aux');
     """)
     registry = set(rows(catalog, "PRAGMA module_list"))
-    assert ("pragma_function_list",) not in registry
+    assert registry.isdisjoint(STATS_SQL_MODULES)
     default = rows(catalog, "SELECT * FROM metadata.app_stats")
-    registry.add(("pragma_function_list",))
+    registry.update(STATS_SQL_MODULES)
     assert dict(default)["modules"] == len(registry)
     assert default == rows(catalog, 'SELECT * FROM metadata."~stats"()')
     assert len(default) == 16 and dict(default)["user_version"] == 11

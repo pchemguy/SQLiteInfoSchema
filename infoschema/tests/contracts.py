@@ -23,6 +23,14 @@ NATIVE_INVENTORIES = {
     "pragmas": ("pragma_list", (0,)),
 }
 
+STATS_SQL_MODULES = {
+    ("pragma_journal_mode",),
+    ("pragma_database_list",),
+    ("pragma_function_list",),
+    ("pragma_collation_list",),
+    ("pragma_module_list",),
+}
+
 
 def native_inventory(db, name):
     pragma, keys = NATIVE_INVENTORIES[name]
