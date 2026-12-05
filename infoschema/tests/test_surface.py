@@ -136,6 +136,8 @@ def test_stored_reflection(omit_autoactivation, open_db, tmp_path, name, trusted
     if name == "modules":
         db.execute("SELECT * FROM pragma_module_list LIMIT 0")
         expected = sorted(db.execute("PRAGMA module_list"))
+    elif name in ("tables", "views"):
+        expected = db.execute(f"SELECT name, sql FROM {companion(name)}").fetchall()
     else:
         expected = compare(db, companion(name))
     expected_types = [tuple(map(type, row)) for row in expected]

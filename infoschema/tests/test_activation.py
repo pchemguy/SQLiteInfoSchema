@@ -37,8 +37,8 @@ COMPANION_TABLES = (
 
 
 CATALOG_AND_STATS_COLUMNS = {
-    "tables": ("name", "sql"),
-    "views": ("name", "sql"),
+    "tables": ("name", "type", "ncol", "wr", "strict", "sql"),
+    "views": ("name", "type", "ncol", "wr", "strict", "sql"),
     "indexes": ("name", "tbl_name", "sql"),
     "triggers": ("name", "sql"),
     "stats": ("name", "value"),

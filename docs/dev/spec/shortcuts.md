@@ -23,23 +23,25 @@ ORDER BY seq;
 ## tables
 
 ```sql
-SELECT name, sql
-FROM main.sqlite_schema
-WHERE type = 'table'
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM information_schema.pragma_table_list() AS p
+JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('table', p.name)
+WHERE p.schema = 'main' COLLATE NOCASE
   AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
-       OR name NOT GLOB 'sqlite_*')
-ORDER BY name;
+       OR p.name NOT GLOB 'sqlite_*')
+ORDER BY p.name;
 ```
 
 ## views
 
 ```sql
-SELECT name, sql
-FROM main.sqlite_schema
-WHERE type = 'view'
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM information_schema.pragma_table_list() AS p
+JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('view', p.name)
+WHERE p.schema = 'main' COLLATE NOCASE
   AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
-       OR name NOT GLOB 'sqlite_*')
-ORDER BY name;
+       OR p.name NOT GLOB 'sqlite_*')
+ORDER BY p.name;
 ```
 
 ## indexes
@@ -145,24 +147,4 @@ ORDER BY position;
 
 ## Companion relation helpers
 
-These queries illustrate the visible columns for `"~tables"('main')` and `"~views"('main')`. To select an attached schema, change both the catalog qualifier and the `p.schema` value. The metadata adapter and configuration lookup use the owning companion alias.
-
-```sql
-SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
-FROM information_schema.pragma_table_list() AS p
-JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('table', p.name)
-WHERE p.schema = 'main' COLLATE NOCASE
-  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
-       OR p.name NOT GLOB 'sqlite_*')
-ORDER BY p.type, p.name;
-```
-
-```sql
-SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
-FROM information_schema.pragma_table_list() AS p
-JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('view', p.name)
-WHERE p.schema = 'main' COLLATE NOCASE
-  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
-       OR p.name NOT GLOB 'sqlite_*')
-ORDER BY p.name;
-```
+The [tables](#tables) and [views](#views) queries show the columns of `"~tables"` and `"~views"`. To compare a helper scan of an attached schema, change both the catalog qualifier and the `p.schema` value. Qualify the PRAGMA adapter and the config table with the alias of the owning companion. Compare the table helper with `ORDER BY p.type, p.name` and the view helper with `ORDER BY p.name`.

@@ -5,6 +5,12 @@ import pytest
 from contracts import compare, declarations, rows
 
 
+RELATION_DECLARATIONS = [
+    ("name", "TEXT", 0), ("type", "TEXT", 0), ("ncol", "INTEGER", 0),
+    ("wr", "INTEGER", 0), ("strict", "INTEGER", 0), ("sql", "TEXT", 0),
+]
+
+
 def test_main_catalog_projection_and_rowids(catalog):
     catalog.execute("SELECT isa()")
     names = ("rowid", "type", "name", "tbl_name", "sql")
@@ -68,26 +74,33 @@ def test_empty_tables(db):
 
 def test_main_tables(catalog):
     catalog.execute("SELECT isa()")
-    assert declarations(catalog, "information_schema.tables") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    assert declarations(catalog, "information_schema.tables") == RELATION_DECLARATIONS
     listed = compare(catalog, "information_schema.tables")
     assert [r[0] for r in listed] == ["sqliteXdemo", "widget"]
-    assert listed[1][1] == "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)"
+    assert listed[1] == (
+        "widget", "table", 2, 0, 0, "CREATE TABLE widget(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE)",
+    )
     assert rows(catalog, "SELECT name FROM main.sqlite_schema WHERE name='sqlite_sequence'")
 
 
 def test_main_views_and_transaction(catalog):
     catalog.execute("SELECT isa()")
-    assert declarations(catalog, "information_schema.views") == [("name", "TEXT", 0), ("sql", "TEXT", 0)]
+    catalog.execute("SELECT * FROM main.widget_view LIMIT 0")
+    assert declarations(catalog, "information_schema.views") == RELATION_DECLARATIONS
     expected = {name: compare(catalog, name) for name in ("information_schema.tables", "information_schema.views")}
-    assert expected["information_schema.views"] == [("widget_view", "CREATE VIEW widget_view AS SELECT code FROM widget")]
+    assert expected["information_schema.views"] == [
+        ("widget_view", "view", 1, 0, 0, "CREATE VIEW widget_view AS SELECT code FROM widget"),
+    ]
     assert "temp_code" not in repr(expected) and "aux_code" not in repr(expected)
     catalog.execute("SAVEPOINT ddl")
     catalog.execute("CREATE TABLE main.pending(id)")
     catalog.execute("CREATE VIEW main.pending_view AS SELECT id FROM pending")
-    assert "pending" in dict(compare(catalog, "information_schema.tables"))
-    assert "pending_view" in dict(compare(catalog, "information_schema.views"))
+    assert "pending" in [row[0] for row in compare(catalog, "information_schema.tables")]
+    assert "pending_view" in [row[0] for row in compare(catalog, "information_schema.views")]
     catalog.execute("ROLLBACK TO ddl")
     catalog.execute("RELEASE ddl")
+    # Resolve the main view again after rollback clears its cached columns.
+    catalog.execute("SELECT * FROM main.widget_view LIMIT 0")
     for name in expected:
         assert compare(catalog, name) == expected[name]
 
@@ -113,9 +126,7 @@ def test_companion_relation_metadata(omit_autoactivation, db, trusted, alias, pr
         CREATE VIRTUAL TABLE temp.named_tables USING infoschema_helper(main, tables);
         CREATE VIRTUAL TABLE temp.named_views USING infoschema_helper(main, views);
     ''')
-    declaration = [("name", "TEXT", 0), ("type", "TEXT", 0)]
-    declaration += [(name, "INTEGER", 0) for name in ("ncol", "wr", "strict")]
-    declaration += [("sql", "TEXT", 0), ("schema", "TEXT", 1)]
+    declaration = RELATION_DECLARATIONS + [("schema", "TEXT", 1)]
     tables = f'{alias}."~tables"'
     views = f'{alias}."~views"'
     assert declarations(db, f"{alias}.~tables") == declaration
@@ -140,9 +151,10 @@ def test_companion_relation_metadata(omit_autoactivation, db, trusted, alias, pr
                 (target, target)) == table_rows + [view_row]
 
     for name, helper in (("tables", tables), ("views", views)):
-        public = rows(db, f"SELECT * FROM {alias}.{prefix}{name}")
-        assert public == rows(db, f"SELECT name,sql FROM {helper} ORDER BY name")
-        assert rows(db, f"SELECT * FROM temp.named_{name}") == public
+        public = f"{alias}.{prefix}{name}"
+        assert declarations(db, public) == RELATION_DECLARATIONS
+        assert rows(db, f"SELECT * FROM {public}") == rows(db, f"SELECT * FROM {helper} ORDER BY name")
+        assert rows(db, f"SELECT * FROM temp.named_{name}") == rows(db, f"SELECT name,sql FROM {public}")
 
     config = f'{alias}."~config"'
     db.execute(f"INSERT INTO {config} VALUES ('hide_system', 0)")
@@ -188,8 +200,8 @@ def test_companion_reports_virtual_and_shadow_tables(db):
         ("shadow", "docs_data", 2), ("shadow", "docs_docsize", 2),
         ("shadow", "docs_idx", 3), ("table", "ordinary", 1), ("virtual", "docs", 3),
     ]
-    assert rows(db, "SELECT name FROM information_schema.tables") == sorted(
-        (name,) for _, name, _ in result
+    assert rows(db, "SELECT type,name,ncol FROM information_schema.tables") == sorted(
+        result, key=lambda row: row[1]
     )
 
 

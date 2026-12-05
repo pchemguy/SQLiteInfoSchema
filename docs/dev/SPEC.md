@@ -65,8 +65,8 @@ Each row names one view, its same-schema backing instance, and the source it sel
 | Base view | Backing table | Source selector | Visible columns | Plain scan order |
 | --- | --- | --- | --- | --- |
 | `main_schema` | `~catalog` | Omitted | `rowid, type, name, tbl_name, sql` | `type, tbl_name, name` |
-| `tables` | `~tables` | `tables` | `name, sql` | `name` |
-| `views` | `~views` | `views` | `name, sql` | `name` |
+| `tables` | `~tables` | `tables` | `name, type, ncol, wr, strict, sql` | `name` |
+| `views` | `~views` | `views` | `name, type, ncol, wr, strict, sql` | `name` |
 | `indexes` | `~indexes` | `indexes` | `name, tbl_name, sql` | `tbl_name, name` |
 | `triggers` | `~triggers` | `triggers` | `name, sql` | `name` |
 | `databases` | `~databases` | `database_list` | `seq, name, file` | `seq` |

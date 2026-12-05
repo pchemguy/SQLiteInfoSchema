@@ -35,8 +35,8 @@ SELECT name FROM information_schema.modules WHERE name = 'infoschema_helper';
 | --- | --- | --- |
 | `main_schema` | `~catalog` | `rowid, type, name, tbl_name, sql` |
 | `databases` | `~databases` | `seq, name, file` |
-| `tables` | `~tables` | `name, sql` |
-| `views` | `~views` | `name, sql` |
+| `tables` | `~tables` | `name, type, ncol, wr, strict, sql` |
+| `views` | `~views` | `name, type, ncol, wr, strict, sql` |
 | `indexes` | `~indexes` | `name, tbl_name, sql` |
 | `triggers` | `~triggers` | `name, sql` |
 | `functions` | `~functions` | `name, builtin, type, enc, narg, flags` |
@@ -54,7 +54,9 @@ SQLite accepts a view definition over a table-valued PRAGMA with either `trusted
 SELECT seq, name, file FROM information_schema.databases;
 SELECT name, value FROM information_schema.compile_options WHERE name IN ('EXTRA_AUTOEXT', 'THREADSAFE');
 CREATE TABLE main.widget(id INTEGER PRIMARY KEY, code TEXT UNIQUE);
-SELECT name, sql FROM information_schema.tables WHERE name = 'widget';
+CREATE VIEW main.widget_view AS SELECT code FROM widget;
+SELECT name, type, ncol FROM information_schema.tables WHERE name = 'widget';
+SELECT name, type, ncol FROM information_schema.views WHERE name = 'widget_view';
 SELECT rowid, name, sql FROM information_schema.main_schema;
 ```
 
@@ -74,7 +76,7 @@ SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journ
 DETACH aux;
 ```
 
-The `"~tables"` and `"~views"` helpers return `name, type, ncol, wr, strict, sql`. SQLite supplies the table-list classification, column count including generated and hidden columns, and the WITHOUT ROWID and STRICT flags. The selected schema's catalog supplies `sql`. A view's type is `'view'`. The table helper includes ordinary, virtual and shadow tables and sorts by type and name. The view helper sorts by name. The public `tables` and `views` views expose `name, sql` for `main`. See the [helper reference queries](docs/dev/spec/shortcuts.md#companion-relation-helpers).
+The `tables` and `views` views and their backing helpers return `name, type, ncol, wr, strict, sql`. SQLite supplies the table-list classification, column count including generated and hidden columns, and the WITHOUT ROWID and STRICT flags. The selected schema's catalog supplies `sql`. A view's type is `'view'`. The table helper includes ordinary, virtual and shadow tables and sorts by type and name. The view helper sorts by name. The public views read `main` and sort by name. See the [helper reference queries](docs/dev/spec/shortcuts.md#companion-relation-helpers).
 
 SQLite can report `ncol = 0` for a view whose columns it has yet to resolve, such as when another schema has a view of the same name. The helper returns that native value.
 
