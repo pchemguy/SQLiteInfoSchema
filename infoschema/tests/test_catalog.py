@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from contracts import compare, declarations, rows
+from contracts import assert_rows, compare, declarations, rows
 
 
 RELATION_DECLARATIONS = [
@@ -328,6 +328,117 @@ def test_table_xinfo_errors_and_authorizer(db):
     finally:
         db.set_authorizer(None)
     assert rows(db, query, ("main", "widget")) == rows(db, "PRAGMA main.table_xinfo('widget')")
+
+
+@pytest.mark.parametrize("trusted", [0, 1])
+@pytest.mark.parametrize("alias,prefix", [("information_schema", ""), ("metadata", "app_")])
+def test_companion_relation_columns(omit_autoactivation, db, trusted, alias, prefix):
+    db.execute(f"PRAGMA trusted_schema={trusted}")
+    db.execute("SELECT isa(?,?)", (alias, prefix))
+    listings = ("tables", "views")
+    for listing in listings:
+        assert rows(db, f'SELECT * FROM {alias}."~{listing}_columns"()') == []
+
+    db.executescript('''
+        CREATE TABLE main.widget(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            generated TEXT AS (id || '_value') STORED
+        );
+        CREATE VIEW main.projection AS SELECT id FROM widget;
+        CREATE TEMP TABLE widget(temp_col TEXT DEFAULT 'temp');
+        CREATE TEMP VIEW projection AS SELECT temp_col FROM widget;
+        CREATE TEMP TABLE "~tables"(other);
+        CREATE TEMP TABLE "~views"(other);
+        CREATE TEMP TABLE "~table_xinfo"(other);
+        ATTACH ':memory:' AS "Aux ""quoted""";
+        CREATE TABLE "Aux ""quoted""".widget(aux_col TEXT NOT NULL DEFAULT 'aux');
+        CREATE TABLE "Aux ""quoted"""."O'Brien"(quoted_col);
+        CREATE VIEW "Aux ""quoted""".projection AS SELECT aux_col FROM widget;
+    ''')
+    has_fts5 = ("fts5",) in rows(db, "PRAGMA module_list")
+    if has_fts5:
+        db.execute("CREATE VIRTUAL TABLE main.docs USING fts5(body)")
+
+    def native_columns(listing, schema):
+        qualified = '"' + schema.replace('"', '""') + '"'
+        relation_names = rows(db, f'SELECT name FROM {alias}."~{listing}"(?)', (schema,))
+        expected = []
+        for name, in relation_names:
+            literal = "'" + name.replace("'", "''") + "'"
+            metadata = rows(db, f"PRAGMA {qualified}.table_xinfo({literal})")
+            expected.extend((name, *column) for column in metadata)
+        return expected
+
+    for listing in listings:
+        name = listing + "_columns"
+        helper = f'{alias}."~{name}"'
+        owner = listing[:-1] + "_name"
+        columns = (owner, "cid", "name", "type", "notnull", "dflt_value", "pk", "hidden")
+        assert declarations(db, f"{alias}.~{name}") == [
+            (column, kind, 0) for column, kind in zip(columns, (
+                "TEXT", "INTEGER", "TEXT", "TEXT", "INTEGER", "TEXT", "INTEGER", "INTEGER"
+            ))
+        ] + [("schema", "TEXT", 1)]
+        for schema in ("main", "temp", 'aux "quoted"'):
+            result = db.execute(f"SELECT * FROM {helper}(?)", (schema,))
+            assert tuple(field[0] for field in result.description) == columns
+            actual = result.fetchall()
+            expected = native_columns(listing, schema)
+            assert actual
+            assert_rows(name, actual, expected)
+            assert sorted((r[0], r[1], tuple(map(type, r))) for r in actual) == sorted(
+                (r[0], r[1], tuple(map(type, r))) for r in expected
+            )
+            assert rows(db, f"SELECT DISTINCT schema FROM {helper} WHERE schema=?", (schema,)) == [
+                (schema,),
+            ]
+        expected = native_columns(listing, "main")
+        assert_rows(name, rows(db, f"SELECT * FROM {helper}"), expected)
+        for arg in (None, "", " \t"):
+            assert_rows(name, rows(db, f"SELECT * FROM {helper}(?)", (arg,)), expected)
+        assert_rows(name, rows(db, f"SELECT * FROM {alias}.{prefix}{name}"), expected)
+
+    tables = f'{alias}."~tables_columns"'
+    assert rows(db, f"SELECT hidden FROM {tables} WHERE table_name='widget' AND name='generated'") == [(3,)]
+    if has_fts5:
+        assert rows(db, f"SELECT DISTINCT hidden FROM {tables} WHERE table_name='docs' AND hidden=1") == [(1,)]
+    assert rows(db, f"SELECT * FROM {tables} WHERE table_name='sqlite_sequence'") == []
+    db.execute(f"UPDATE {alias}.\"~config\" SET value=0 WHERE property='hide_system'")
+    assert [row[2] for row in rows(
+        db, f"SELECT * FROM {tables} WHERE table_name='sqlite_sequence' ORDER BY cid"
+    )] == ["name", "seq"]
+    for listing in listings:
+        name = listing + "_columns"
+        assert_rows(name, rows(db, f"SELECT * FROM {alias}.{prefix}{name}"), native_columns(listing, "main"))
+
+
+def test_relation_column_listing_errors_and_recovery(db):
+    db.execute("SELECT isa()")
+    db.executescript("CREATE TABLE widget(id); CREATE VIEW projection AS SELECT id FROM widget;")
+
+    for listing, relation in (("tables", "widget"), ("views", "projection")):
+        helper = f'information_schema."~{listing}_columns"'
+        for schema in ("missing", "mai\0n", 1):
+            with pytest.raises(sqlite3.DatabaseError):
+                rows(db, f"SELECT * FROM {helper}(?)", (schema,))
+        with pytest.raises(sqlite3.DatabaseError, match="require the active companion"):
+            db.execute(f"CREATE VIRTUAL TABLE temp.bad USING infoschema_helper(NULL, '{listing}_columns')")
+
+        def authorize(action, subject, argument, database, source):
+            if (action, subject, argument, database) == (
+                sqlite3.SQLITE_PRAGMA, "table_xinfo", relation, "main"
+            ):
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        db.set_authorizer(authorize)
+        try:
+            with pytest.raises(sqlite3.DatabaseError) as error:
+                rows(db, f"SELECT * FROM {helper}")
+            assert error.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+        finally:
+            db.set_authorizer(None)
+        assert rows(db, f"SELECT name FROM {helper}") == [("id",)]
 
 
 def test_table_scan_positions(catalog):

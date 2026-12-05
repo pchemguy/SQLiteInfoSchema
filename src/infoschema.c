@@ -87,8 +87,21 @@ static const InfoschemaDef infoschemaCatalogDef = {
     "FROM \"%w\".sqlite_schema ORDER BY type, tbl_name, name"
 };
 
-enum { INFOSCHEMA_COMPILE_OPTIONS, INFOSCHEMA_STATS, INFOSCHEMA_TABLE_XINFO };
+enum {
+    INFOSCHEMA_COMPILE_OPTIONS, INFOSCHEMA_STATS, INFOSCHEMA_TABLE_XINFO,
+    INFOSCHEMA_TABLES_COLUMNS, INFOSCHEMA_VIEWS_COLUMNS
+};
 #define PRAGMA_COLUMNS -1
+
+#define INFOSCHEMA_COLUMNS_DECL(owner) \
+    "CREATE TABLE x(" owner " TEXT,cid INTEGER,name TEXT,type TEXT,\"notnull\" INTEGER," \
+    "dflt_value TEXT,pk INTEGER,hidden INTEGER,schema TEXT HIDDEN)"
+
+#define INFOSCHEMA_COLUMNS_QUERY(listing) \
+    "WITH target(schema) AS (VALUES(%Q))" \
+    " SELECT r.name,c.cid,c.name,c.type,c.\"notnull\",c.dflt_value,c.pk,c.hidden,target.schema" \
+    " FROM target JOIN \"%w\".\"" listing "\"(target.schema) AS r" \
+    " JOIN \"%w\".\"~table_xinfo\"(target.schema,r.name) AS c"
 
 static const struct {
     InfoschemaDef def;
@@ -106,6 +119,12 @@ static const struct {
          "dflt_value TEXT,pk INTEGER,hidden INTEGER,schema TEXT HIDDEN,\"table\" TEXT HIDDEN)",
          "PRAGMA \"%w\".table_xinfo(%Q)"},
         7},
+    [INFOSCHEMA_TABLES_COLUMNS] = {
+        {"tables_columns", INFOSCHEMA_COLUMNS_DECL("table_name"), INFOSCHEMA_COLUMNS_QUERY("~tables")},
+        8},
+    [INFOSCHEMA_VIEWS_COLUMNS] = {
+        {"views_columns", INFOSCHEMA_COLUMNS_DECL("view_name"), INFOSCHEMA_COLUMNS_QUERY("~views")},
+        8},
     {{"module_list", "CREATE TABLE x(name TEXT)", "PRAGMA module_list"},
      PRAGMA_COLUMNS},
     {{"collation_list", "CREATE TABLE x(seq,name)", "PRAGMA collation_list"},
@@ -127,6 +146,9 @@ static const struct {
     {{"triggers", "CREATE TABLE x(name TEXT,sql TEXT,schema TEXT HIDDEN)",
       "SELECT name,sql,%Q FROM \"%w\".sqlite_schema WHERE type='trigger' ORDER BY name"}, 2},
 };
+
+#undef INFOSCHEMA_COLUMNS_DECL
+#undef INFOSCHEMA_COLUMNS_QUERY
 
 static const char infoschemaRelationDecl[] =
     "CREATE TABLE x(name TEXT,type TEXT,ncol INTEGER,wr INTEGER,strict INTEGER,"
@@ -208,6 +230,8 @@ static const struct {
     {"compile_options", "SELECT * FROM \"~compile_options\" ORDER BY name"},
     {"tables", "SELECT name, type, ncol, wr, strict, sql FROM \"~tables\" ORDER BY name"},
     {"views", "SELECT name, type, ncol, wr, strict, sql FROM \"~views\" ORDER BY name"},
+    {"tables_columns", "SELECT * FROM \"~tables_columns\"('main')"},
+    {"views_columns", "SELECT * FROM \"~views_columns\"('main')"},
     {"indexes", "SELECT name, tbl_name, sql FROM \"~indexes\" ORDER BY tbl_name, name"},
     {"triggers", "SELECT name, sql FROM \"~triggers\" ORDER BY name"},
     {"stats", "SELECT name, value FROM \"~stats\""},
@@ -230,6 +254,8 @@ static const struct {
     {"~databases", "database_list"},
     {"~stats", "stats"},
     {"~table_xinfo", "table_xinfo"},
+    {"~tables_columns", "tables_columns"},
+    {"~views_columns", "views_columns"},
 };
 
 /* Catalog virtual table callbacks. */
@@ -468,9 +494,16 @@ static int infoschemaCatalogError(char **error, const char *message) {
 }
 
 
+static int infoschemaIsRelationColumns(const InfoschemaDef *def) {
+    return def == &infoschemaNamedDefs[INFOSCHEMA_TABLES_COLUMNS].def ||
+           def == &infoschemaNamedDefs[INFOSCHEMA_VIEWS_COLUMNS].def;
+}
+
+
 static int infoschemaUsesCompanion(const char *source) {
     return strcmp(source, "tables") == 0 || strcmp(source, "views") == 0 ||
-           strcmp(source, "indexes") == 0 || strcmp(source, "stats") == 0;
+           strcmp(source, "indexes") == 0 || strcmp(source, "stats") == 0 ||
+           strcmp(source, "tables_columns") == 0 || strcmp(source, "views_columns") == 0;
 }
 
 
@@ -520,6 +553,9 @@ static int infoschemaCatalogConnect(sqlite3 *db, void *aux, int argc,
             }
         }
         sqlite3_free(source);
+        if (!token && infoschemaIsRelationColumns(def)) {
+            return infoschemaCatalogError(error, "column listings require the active companion");
+        }
         if (token) {
             if (!infoschemaUsesCompanion(def->zName) ||
                 argv[2][0] != '~' || strcmp(argv[2] + 1, def->zName) != 0) {
@@ -733,10 +769,10 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     InfoschemaVtab *tab = (InfoschemaVtab *)cursor->pVtab;
     const char *schema = tab->catalogSchema ? tab->catalogSchema : "main";
     const InfoschemaActivation *companion = 0;
-    char *sql, *showSystem = 0;
+    char *sql;
     int tableXinfo = tab->def == &infoschemaNamedDefs[INFOSCHEMA_TABLE_XINFO].def;
     int schemaArgs = tableXinfo ? idxNum : argc;
-    int expanded, rc;
+    int rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
@@ -765,19 +801,25 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     if (tab->def == &infoschemaNamedDefs[INFOSCHEMA_STATS].def) {
         return infoschemaStatsFilter(cur, tab, schema, companion);
     }
-    expanded = tab->def == &infoschemaCompanionTablesDef ||
-               tab->def == &infoschemaCompanionViewsDef;
-    if (expanded && !companion) return SQLITE_ERROR;
-    if (companion) {
-        showSystem = sqlite3_mprintf(infoschemaShowSystemSql, companion->name);
-        if (!showSystem) return SQLITE_NOMEM;
-    }
-    if (expanded) {
-        sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, schema, showSystem);
+    if (infoschemaIsRelationColumns(tab->def)) {
+        if (!companion) return SQLITE_ERROR;
+        sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, companion->name);
     } else {
-        sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
+        char *showSystem = 0;
+        int expanded = tab->def == &infoschemaCompanionTablesDef ||
+                       tab->def == &infoschemaCompanionViewsDef;
+        if (expanded && !companion) return SQLITE_ERROR;
+        if (companion) {
+            showSystem = sqlite3_mprintf(infoschemaShowSystemSql, companion->name);
+            if (!showSystem) return SQLITE_NOMEM;
+        }
+        if (expanded) {
+            sql = sqlite3_mprintf(tab->def->zSql, schema, companion->name, schema, showSystem);
+        } else {
+            sql = sqlite3_mprintf(tab->def->zSql, schema, schema, showSystem ? showSystem : "");
+        }
+        sqlite3_free(showSystem);
     }
-    sqlite3_free(showSystem);
     if (!sql) return SQLITE_NOMEM;
     rc = infoschemaScan(cur, tab->db, sql);
     sqlite3_free(sql);

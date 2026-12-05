@@ -33,12 +33,15 @@ INVENTORY_COLUMNS = {
 COMPANION_TABLES = (
     "~config", "~catalog", "~modules", "~collations", "~compile_options", "~functions", "~pragmas",
     "~tables", "~views", "~indexes", "~triggers", "~databases", "~stats", "~table_xinfo",
+    "~tables_columns", "~views_columns",
 )
 
 
 CATALOG_AND_STATS_COLUMNS = {
     "tables": ("name", "type", "ncol", "wr", "strict", "sql"),
     "views": ("name", "type", "ncol", "wr", "strict", "sql"),
+    "tables_columns": ("table_name", "cid", "name", "type", "notnull", "dflt_value", "pk", "hidden"),
+    "views_columns": ("view_name", "cid", "name", "type", "notnull", "dflt_value", "pk", "hidden"),
     "indexes": ("name", "tbl_name", "sql"),
     "triggers": ("name", "sql"),
     "stats": ("name", "value"),
@@ -169,7 +172,7 @@ def test_catalog_and_stats_companion_views(omit_autoactivation, catalog, trusted
         expected = rows(catalog, reference)
         cursor = catalog.execute(f"SELECT * FROM {schema}.{prefix}{name}")
         assert tuple(field[0] for field in cursor.description) == columns
-        assert cursor.fetchall() == expected
+        assert_rows(name, cursor.fetchall(), expected)
     assert rows(catalog, f"SELECT name FROM {schema}.{prefix}stats WHERE name GLOB '*_count'") == []
     catalog.execute("SAVEPOINT catalog_changes")
     catalog.execute("CREATE TABLE main.pending(id)")
@@ -629,7 +632,7 @@ def test_activation_after_detach_with_caller_transaction(db, outer, finish):
 
 @pytest.mark.parametrize("denied", [
     "~config", "~catalog", "~modules", "~pragmas", "~databases", "~indexes", "~stats",
-    "~table_xinfo", "compile_options",
+    "~table_xinfo", "~tables_columns", "~views_columns", "compile_options",
 ])
 def test_new_attachment_creation_failure_inside_savepoint(db, denied):
     db.execute("CREATE TABLE example(x)")

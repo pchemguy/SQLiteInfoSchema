@@ -59,9 +59,12 @@ def compare(db, name):
 
 
 def assert_rows(name, actual, expected):
-    if name.rsplit(".", 1)[-1] == "functions":
+    name = name.rsplit(".", 1)[-1]
+    if name == "functions":
         assert Counter(actual) == Counter(expected)
         keys = [(row[1], row[0], row[4]) for row in actual]
         assert keys == sorted(keys)
+    elif name in ("tables_columns", "views_columns"):
+        assert Counter(actual) == Counter(expected)
     else:
         assert actual == expected
