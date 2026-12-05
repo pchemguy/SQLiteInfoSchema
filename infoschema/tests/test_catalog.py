@@ -167,7 +167,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
     catalog.execute("""ATTACH ':memory:' AS "NULL" """)
     catalog.execute('CREATE TABLE "NULL".literal_name(id)')
     modules = rows(catalog, "PRAGMA module_list")
-    assert modules.count(("pragma_schema",)) == 1
+    assert modules.count(("infoschema_helper",)) == 1
     reference = "SELECT rowid, type, name, tbl_name, sql FROM {}.sqlite_schema ORDER BY type, tbl_name, name"
     for arguments, source in [
         ("", "main"), ("()", "main"), ("(nUlL)", "main"), ("('')", "main"),
@@ -175,22 +175,22 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
         ("(_aux2)", "_aux2"), ("('_aux2')", "_aux2"), ('("_aux2")', "_aux2"),
         ("(`_aux2`)", "_aux2"), ("([_aux2])", "_aux2"), ("('NULL')", '"NULL"'),
     ]:
-        catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema{arguments}")
+        catalog.execute(f"CREATE VIRTUAL TABLE temp.named_catalog USING infoschema_helper{arguments}")
         assert declarations(catalog, "named_catalog") == [
-            *declarations(catalog, "pragma_schema"),
+            *declarations(catalog, "infoschema_helper"),
         ]
         assert rows(catalog, "SELECT * FROM temp.named_catalog") == rows(catalog, reference.format(source))
         catalog.execute("DROP TABLE temp.named_catalog")
-    assert rows(catalog, "PRAGMA module_list").count(("pragma_schema",)) == 1
+    assert rows(catalog, "PRAGMA module_list").count(("infoschema_helper",)) == 1
 
     for arguments in (
         "(main + aux)", "('main' 'aux')", "(123)", "(aux$1)", "(caf\u00e9)",
         "('aux-db')", '("aux-db")', "(`aux-db`)", "([aux-db])", '("a""b")', "('123')", "(' aux ')",
     ):
         with pytest.raises(sqlite3.OperationalError, match="expected an optional schema name"):
-            catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING pragma_schema{arguments}")
+            catalog.execute(f"CREATE VIRTUAL TABLE temp.rejected USING infoschema_helper{arguments}")
 
-    catalog.execute("CREATE VIRTUAL TABLE temp.late_catalog USING pragma_schema(late)")
+    catalog.execute("CREATE VIRTUAL TABLE temp.late_catalog USING infoschema_helper(late)")
     with pytest.raises(sqlite3.DatabaseError):
         rows(catalog, "SELECT * FROM temp.late_catalog")
     catalog.execute("ATTACH ':memory:' AS late")
@@ -200,7 +200,7 @@ def test_named_catalog_arguments(omit_autoactivation, catalog):
 
 def test_named_module_inventory(omit_autoactivation, db, open_db):
     expected = rows(db, "PRAGMA module_list")
-    db.execute("CREATE VIRTUAL TABLE temp.module_inventory USING pragma_schema(NULL, 'module_list')")
+    db.execute("CREATE VIRTUAL TABLE temp.module_inventory USING infoschema_helper(NULL, 'module_list')")
     assert rows(db, "PRAGMA module_list") == expected
     assert rows(db, "SELECT name FROM temp.module_inventory ORDER BY name") == sorted(expected)
     assert rows(db, "PRAGMA module_list") == expected
@@ -213,7 +213,7 @@ def test_named_module_inventory(omit_autoactivation, db, open_db):
     assert ("pragma_module_list",) not in rows(open_db(), "PRAGMA module_list")
 
     with pytest.raises(sqlite3.OperationalError, match="module_list"):
-        db.execute("CREATE VIRTUAL TABLE temp.rejected USING pragma_schema(main, aux)")
+        db.execute("CREATE VIRTUAL TABLE temp.rejected USING infoschema_helper(main, aux)")
     with pytest.raises(sqlite3.OperationalError, match="too many arguments"):
         rows(db, "SELECT * FROM temp.module_inventory('main')")
 
@@ -232,7 +232,7 @@ def test_named_module_inventory(omit_autoactivation, db, open_db):
     )
 
 
-@pytest.mark.parametrize("source", ["pragma_schema", 'information_schema."~catalog"'])
+@pytest.mark.parametrize("source", ["infoschema_helper", 'information_schema."~catalog"'])
 def test_catalog_query_arguments(omit_autoactivation, catalog, source):
     if source == 'information_schema."~catalog"':
         assert rows(catalog, "SELECT isa()") == [(0,)]
@@ -284,8 +284,8 @@ def test_catalog_query_arguments(omit_autoactivation, catalog, source):
 ])
 def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
                                  columns, ordering, exclude_internal):
-    catalog.execute(f"CREATE VIRTUAL TABLE temp.typed USING pragma_schema(NULL, '{selector}')")
-    catalog.execute(f"CREATE VIRTUAL TABLE temp.aux_typed USING pragma_schema(aux, '{selector}')")
+    catalog.execute(f"CREATE VIRTUAL TABLE temp.typed USING infoschema_helper(NULL, '{selector}')")
+    catalog.execute(f"CREATE VIRTUAL TABLE temp.aux_typed USING infoschema_helper(aux, '{selector}')")
     assert declarations(catalog, "typed") == [
         *((name, "TEXT", 0) for name in columns), ("schema_name", "TEXT", 1)
     ]
@@ -341,9 +341,9 @@ def test_typed_catalog_arguments(omit_autoactivation, catalog, selector, kind,
 
 
 def test_catalog_query_argument_overrides_creation_default(omit_autoactivation, catalog):
-    catalog.execute("CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(aux)")
-    main = rows(catalog, "SELECT * FROM pragma_schema('main')")
-    aux = rows(catalog, "SELECT * FROM pragma_schema('aux')")
+    catalog.execute("CREATE VIRTUAL TABLE temp.named_catalog USING infoschema_helper(aux)")
+    main = rows(catalog, "SELECT * FROM infoschema_helper('main')")
+    aux = rows(catalog, "SELECT * FROM infoschema_helper('aux')")
     assert main != aux
     assert rows(catalog, "SELECT * FROM temp.named_catalog") == aux
     assert rows(catalog, "SELECT * FROM temp.named_catalog()") == aux
@@ -354,7 +354,7 @@ def test_catalog_query_argument_overrides_creation_default(omit_autoactivation, 
 @pytest.mark.parametrize("trusted", [0, 1], ids=["untrusted", "trusted"])
 @pytest.mark.parametrize(
     "source",
-    ["pragma_schema", "pragma_schema('')", "pragma_schema(NULL)", "pragma_schema('main')"],
+    ["infoschema_helper", "infoschema_helper('')", "infoschema_helper(NULL)", "infoschema_helper('main')"],
     ids=["omitted", "empty", "null", "main"],
 )
 def test_direct_catalog_source_in_stored_views(omit_autoactivation, catalog, trusted, source):
@@ -377,7 +377,7 @@ def test_named_catalog_live_scans_and_authorizer(catalog, trusted):
     catalog.execute("SELECT isa()")
     catalog.execute(f"PRAGMA trusted_schema={trusted}")
     catalog.executescript("""
-        CREATE VIRTUAL TABLE temp.named_catalog USING pragma_schema(main);
+        CREATE VIRTUAL TABLE temp.named_catalog USING infoschema_helper(main);
         CREATE VIEW temp.named_view AS SELECT * FROM named_catalog;
     """)
     assert rows(catalog, "SELECT * FROM temp.named_view") == compare(catalog, "information_schema.main_schema")

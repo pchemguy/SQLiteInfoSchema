@@ -23,3 +23,5 @@ Campaign 029 delivers live `hide_system` updates and helper-backed catalog stati
 Campaign 030 removes the visibility option and restores fixed filtering for SQLite system tables and indexes. The `isa()` function accepts zero, one, or two arguments, and stats still count the corresponding catalog helpers. The [revision result](reviews/030_c0f54a1-remove-hide-system/REVISION-REPORT.md) records the verified implementation and the Linux crash-reproduction limit.
 
 Campaign 031 adds numeric SQL configuration for the companion's system-object filter. A plain insert into `"~config"` sets or replaces `hide_system`, and stats count the filtered helper rows. The [feature archive](features/031_7f9b494-companion-config/README.md) records verification and incorporation for return to `main`.
+
+Revision 032 renames the SQL module and eponymous query source to `infoschema_helper`. The [revision report](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md) records the Linux suite and the stored-table migration checks.

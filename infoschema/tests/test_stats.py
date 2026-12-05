@@ -106,7 +106,7 @@ def test_companion_stats_count_live_helpers(omit_autoactivation, catalog, truste
         CREATE INDEX aux.extra_index ON extra(value);
         CREATE TABLE aux."~config"(property, value);
         INSERT INTO aux."~config" VALUES ('hide_system', 0);
-        CREATE VIRTUAL TABLE temp.independent USING pragma_schema(NULL, 'stats');
+        CREATE VIRTUAL TABLE temp.independent USING infoschema_helper(NULL, 'stats');
     """)
     public = "SELECT * FROM metadata.app_stats"
     helper = 'SELECT * FROM metadata."~stats"(?)'
@@ -158,8 +158,8 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
         PRAGMA " quoted "" schema ".user_version=203;
         PRAGMA main.journal_mode=wal;
         PRAGMA aux.journal_mode=persist;
-        CREATE VIRTUAL TABLE main.named_stats USING pragma_schema(NULL, 'stats');
-        CREATE VIRTUAL TABLE main.aux_stats USING pragma_schema(aux, 'stats');
+        CREATE VIRTUAL TABLE main.named_stats USING infoschema_helper(NULL, 'stats');
+        CREATE VIRTUAL TABLE main.aux_stats USING infoschema_helper(aux, 'stats');
     """)
     db.create_collation("STATS_LOCAL", lambda a, b: (a > b) - (a < b))
     for narg in (1, 2):
@@ -221,7 +221,7 @@ def test_named_stats_schema_arguments_and_native_measurements(omit_autoactivatio
 
 
 def test_native_stats_read_errors_and_rollback(omit_autoactivation, catalog):
-    catalog.execute("CREATE VIRTUAL TABLE main.native_stats USING pragma_schema(NULL, 'stats')")
+    catalog.execute("CREATE VIRTUAL TABLE main.native_stats USING infoschema_helper(NULL, 'stats')")
     sql = "SELECT * FROM main.native_stats('aux')"
     original = dict(rows(catalog, sql))
 

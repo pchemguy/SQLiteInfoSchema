@@ -19,3 +19,7 @@ Ready. Reviewed [SPEC](SPEC.md) at blob `0608c8c9e76c0f87fb5e4b47aef7f4e6deceea2
 ## Revision 4
 
 Ready. Reviewed [SPEC](SPEC.md) at blob `5d1da7b507d44968ef3bcb37636e3949af70c283`. Verified storage-class preservation and numeric-zero filter behavior with integer, real, text and blob values. NULL still violates the declared column constraint. All 201 tests passed at both pytest roots with Linux startup activation enabled and compiled out.
+
+## Revision 5
+
+Ready. Reviewed [SPEC](SPEC.md) at blob `22992031aa7f08a8a50aa9eb41149833b8b605f9`. The module name, named and eponymous usage, and current architecture agree with the implementation. Activation, surface, and native cursor checks passed in both Linux builds. See the [revision evidence](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md).

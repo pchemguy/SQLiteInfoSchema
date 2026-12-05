@@ -44,7 +44,7 @@ def sqlite_runtime(build_root):
             "SELECT sqlite_source_id(), sqlite_compileoption_used('EXTRA_AUTOEXT')"
         ).fetchone()
         assert dispatcher == 1
-        db.execute("SELECT 1 FROM pragma_schema LIMIT 1").fetchone()
+        db.execute("SELECT 1 FROM infoschema_helper LIMIT 1").fetchone()
     finally:
         db.close()
     return mapped, source_id

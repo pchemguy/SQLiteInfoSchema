@@ -7,7 +7,7 @@ urls:
 
 # SQLite Info Schema Extension
 
-SQLite Info Schema exposes live database structure, connection registries, build options, and statistics as read-only views. The extension is built into a custom SQLite library. It registers the SQL interfaces `pragma_schema` and `isa()` on each connection. A default build also attaches the in-memory `information_schema` database when a connection opens.
+SQLite Info Schema exposes live database structure, connection registries, build options, and statistics as read-only views. The extension is built into a custom SQLite library. It registers the SQL interfaces `infoschema_helper` and `isa()` on each connection. A default build also attaches the in-memory `information_schema` database when a connection opens.
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
 
@@ -26,7 +26,7 @@ On Linux, follow the [GCC build instructions](tool/README.md) and open `"$GCC_HA
 SELECT isa();
 SELECT name, narg FROM information_schema.functions WHERE name = 'abs';
 SELECT sqlite_compileoption_used('EXTRA_AUTOEXT') AS dispatcher;
-SELECT name FROM information_schema.modules WHERE name = 'pragma_schema';
+SELECT name FROM information_schema.modules WHERE name = 'infoschema_helper';
 ```
 
 ## Companion views and helpers
@@ -48,7 +48,7 @@ SELECT name FROM information_schema.modules WHERE name = 'pragma_schema';
 
 The companion views work with either `trusted_schema` setting. The database list includes the companion and other attachments. It includes `temp` when the connection has opened it. The module list includes every registered module on the calling connection. Preparing SQL that uses a table-valued PRAGMA can add a module to that registry. Compile options split at the first equals sign. A bare option or an empty suffix has value `''`. See the [reference queries](docs/dev/spec/shortcuts.md) for row membership and ordering.
 
-SQLite accepts a view definition over a table-valued PRAGMA with either `trusted_schema` setting. Reading that view can fail with `unsafe use of virtual table` when `trusted_schema` is off, even though the same table-valued PRAGMA works in a top-level query. The [native PRAGMA trust tests](infoschema/tests/test_trusted_schema_pragmas.py) demonstrate this for 16 PRAGMAs using views in an attached in-memory database. The Info Schema views use local `pragma_schema` instances declared `SQLITE_VTAB_INNOCUOUS` so they can be queried with either setting.
+SQLite accepts a view definition over a table-valued PRAGMA with either `trusted_schema` setting. Reading that view can fail with `unsafe use of virtual table` when `trusted_schema` is off, even though the same table-valued PRAGMA works in a top-level query. The [native PRAGMA trust tests](infoschema/tests/test_trusted_schema_pragmas.py) demonstrate this for 16 PRAGMAs using views in an attached in-memory database. The Info Schema views use local `infoschema_helper` instances declared `SQLITE_VTAB_INNOCUOUS` so they can be queried with either setting.
 
 ```sql
 SELECT seq, name, file FROM information_schema.databases;
@@ -60,12 +60,12 @@ SELECT rowid, name, sql FROM information_schema.main_schema;
 
 The catalog and typed listings read the metadata visible in the caller's transaction. The mixed catalog includes SQLite-internal entries and preserves their original catalog rowids. An automatic index can have SQL NULL in the `sql` column. Table and index listings exclude names matching `GLOB 'sqlite_*'` by default.
 
-Query `pragma_schema` directly for a catalog or use the companion's `~catalog`, `~tables`, `~views`, `~indexes`, `~triggers`, and `~stats` helpers for a selected schema. Double-quote helper identifiers in SQL. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `pragma_schema` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
+Query `infoschema_helper` directly for a catalog or use the companion's `~catalog`, `~tables`, `~views`, `~indexes`, `~triggers`, and `~stats` helpers for a selected schema. Double-quote helper identifiers in SQL. An omitted argument, SQL NULL, or blank text selects `main` in the companion and the eponymous `infoschema_helper` form. A supplied argument can be a bound parameter. The text `'NULL'` selects an attachment literally named `NULL`.
 
 ```sql
 ATTACH ':memory:' AS aux;
 CREATE TABLE aux.example(id);
-SELECT * FROM pragma_schema('aux');
+SELECT * FROM infoschema_helper('aux');
 SELECT * FROM information_schema."~tables"('aux');
 SELECT name, value FROM information_schema."~stats"('aux') WHERE name IN ('journal_mode', 'tables');
 DETACH aux;
@@ -100,6 +100,10 @@ The companion consumes one attachment slot and can be created with a read-only m
 
 Set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` before opening a connection to opt out of automatic activation. Any nonempty value opts out. Define `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time to omit automatic activation. Either policy leaves `isa()` available. See [build and launch examples](tool/README.md#choose-the-autoactivation-policy).
 
+## Upgrade to `infoschema_helper`
+
+Replace `pragma_schema` with `infoschema_helper` in direct queries and in stored views or triggers that query the module by name. For a persistent virtual table declared with `USING pragma_schema`, save its definition and drop the table with a build that still registers the old module. After upgrading, recreate it with `USING infoschema_helper`, keeping its table name and arguments so dependent views and triggers can resolve it again.
+
 ## Upgrade from legacy shortcuts
 
 Version 0.18.0 removes the twelve built-in shortcut modules. For client queries and TEMP views, use the following qualified views after activating the companion. An application object with a matching old name follows ordinary SQLite name resolution. The new `modules` view and `stats` module count include the complete native registry.
@@ -119,14 +123,14 @@ Version 0.18.0 removes the twelve built-in shortcut modules. For client queries 
 | `is__compile_options` | `information_schema.compile_options` | `compile_options` |
 | `is__stats` | `information_schema.stats` | `stats` |
 
-For persistent views and triggers, inspect their stored definitions and recreate the affected objects in a transaction. SQLite requires a persistent view's sources to reside in its own schema or be available as eponymous modules. Create a named `pragma_schema` instance in the same schema for the source you need. The optional schema creation argument sets the default for catalog and statistics scans and leaves inventory selectors connection-wide. For full catalog reads, the eponymous `pragma_schema` is also available. Apply an explicit `ORDER BY` when a stored query depends on row order.
+For persistent views and triggers, inspect their stored definitions and recreate the affected objects in a transaction. SQLite requires a persistent view's sources to reside in its own schema or be available as eponymous modules. Create a named `infoschema_helper` instance in the same schema for the source you need. The optional schema creation argument sets the default for catalog and statistics scans and leaves inventory selectors connection-wide. For full catalog reads, the eponymous `infoschema_helper` is also available. Apply an explicit `ORDER BY` when a stored query depends on row order.
 
 ```sql
 PRAGMA trusted_schema = OFF;
 SELECT type, name, sql FROM main.sqlite_schema
 WHERE type IN ('view', 'trigger') ORDER BY type, name;
 
-CREATE VIRTUAL TABLE main.reflection_functions USING pragma_schema(NULL, 'function_list');
+CREATE VIRTUAL TABLE main.reflection_functions USING infoschema_helper(NULL, 'function_list');
 CREATE VIEW main.app_functions AS
   SELECT name, narg FROM reflection_functions ORDER BY builtin, name, narg;
 SELECT * FROM main.app_functions WHERE name = 'abs';
