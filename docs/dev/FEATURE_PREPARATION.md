@@ -28,7 +28,8 @@
 | FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) reuses the token and cursor lifecycle and records metadata source, target selector and configuration ownership. Accepted under autodoc. |
 | FDOCS-005 | [Specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) cover exact shapes, row membership, compatibility and acceptance. Ready under autodoc. |
 | FDOCS-006 | [Delivery plan](FEATURE-PLAN.md) defines one bounded phase and two milestones with observable exits. Accepted under autodoc. |
+| FDOCS-007 | The [layout](layout.md) supplies the source, test and consumer-document owners. The combined [plan and layout review](FEATURE-PLAN-REVIEW-REPORT.md) is Ready under autodoc. |
 
 ## Pending transitions
 
-Verify physical ownership and combined plan/layout readiness.
+Derive and verify the implementation tasks.
