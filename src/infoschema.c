@@ -576,7 +576,7 @@ static int infoschemaTableXinfoBestIndex(int schemaColumn, sqlite3_index_info *p
     for (arg = 0; arg < 2; ++arg) {
         if (supplied[arg] && selected[arg] < 0) return SQLITE_CONSTRAINT;
     }
-    if (selected[1] < 0) return SQLITE_OK; /* xFilter reports the missing table. */
+    plan->idxNum = selected[0] >= 0; /* Number of schema arguments before the table argument. */
     for (arg = 0; arg < 2; ++arg) {
         if (selected[arg] < 0) continue;
         plan->aConstraintUsage[selected[arg]].argvIndex = ++argvIndex;
@@ -698,13 +698,16 @@ static int infoschemaStatsFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
 
 static int infoschemaTableXinfoFilter(InfoschemaCursor *cur, InfoschemaVtab *tab,
                                       const char *schema, sqlite3_value *value) {
-    const char *table;
+    const char *table = 0;
     char *sql;
-    int rc;
-    if (!value || sqlite3_value_type(value) != SQLITE_TEXT) goto invalid;
-    table = (const char *)sqlite3_value_text(value);
-    if (!table) return SQLITE_NOMEM;
-    if (memchr(table, 0, (size_t)sqlite3_value_bytes(value))) goto invalid;
+    int rc, type = value ? sqlite3_value_type(value) : SQLITE_NULL;
+    if (type != SQLITE_NULL) {
+        if (type != SQLITE_TEXT) goto invalid;
+        table = (const char *)sqlite3_value_text(value);
+        if (!table) return SQLITE_NOMEM;
+        if (memchr(table, 0, (size_t)sqlite3_value_bytes(value))) goto invalid;
+    }
+    if (!table || !table[strspn(table, infoschemaWhitespace)]) table = "sqlite_schema";
 
     sql = sqlite3_mprintf(tab->def->zSql, schema, table);
     if (!sql) return SQLITE_NOMEM;
@@ -720,7 +723,7 @@ static int infoschemaTableXinfoFilter(InfoschemaCursor *cur, InfoschemaVtab *tab
 
 invalid:
     sqlite3_free(tab->base.zErrMsg);
-    return infoschemaCatalogError(&tab->base.zErrMsg, "table_xinfo: expected a table name as text");
+    return infoschemaCatalogError(&tab->base.zErrMsg, "table_xinfo: expected a table name as text or NULL");
 }
 
 
@@ -732,14 +735,14 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     const InfoschemaActivation *companion = 0;
     char *sql, *showSystem = 0;
     int tableXinfo = tab->def == &infoschemaNamedDefs[INFOSCHEMA_TABLE_XINFO].def;
+    int schemaArgs = tableXinfo ? idxNum : argc;
     int expanded, rc;
     if (tab->schemaColumn == PRAGMA_COLUMNS) {
         return infoschemaFilter(cursor, idxNum, idxStr, argc, argv);
     }
-    (void)idxNum;
     (void)idxStr;
     infoschemaReset(cur);
-    if (argc && (!tableXinfo || argc == 2)) {
+    if (schemaArgs) {
         int type = sqlite3_value_type(argv[0]);
         schema = "main";
         if (type != SQLITE_NULL) {
@@ -752,7 +755,8 @@ static int infoschemaCatalogFilter(sqlite3_vtab_cursor *cursor, int idxNum,
     }
 
     if (tableXinfo) {
-        return infoschemaTableXinfoFilter(cur, tab, schema, argc ? argv[argc - 1] : 0);
+        sqlite3_value *table = argc > schemaArgs ? argv[schemaArgs] : 0;
+        return infoschemaTableXinfoFilter(cur, tab, schema, table);
     }
     if (*tab->companionToken) {
         const InfoschemaActivation *state = sqlite3_get_clientdata(tab->db, infoschemaActivationKey);
