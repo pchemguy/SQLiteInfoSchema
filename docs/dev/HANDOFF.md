@@ -32,10 +32,4 @@ Campaign 034 delivers table and view metadata through the companion helpers. Bot
 
 Campaign 035 delivers the companion `"~table_xinfo"(schema, table)` helper with native column metadata. See the [feature archive](features/035_7cc4ba4-table-xinfo/README.md) and [phase review](features/035_7cc4ba4-table-xinfo/PHASE-REPORT.md). The phase was integrated at `e1cd346821f0ffd592ce4219ee4d2922b4090970` on `main` with both tracked milestones closed. See the [v0.22.0 release notes](../../RELEASE-NOTES.md).
 
-## Active feature 036
-
-Campaign `036_307b2a2` adds schema-aware table and view column helpers and public views for `main`. Preparation starts from `307b2a2f34acc0516a1620631d3ce9e201e3da45` on `design-docs/036_307b2a2-relation-columns`. See the [preparation record](FEATURE_PREPARATION.md) and [tracking milestone](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63).
-
-Feature 036 preparation checkpoint FDOCS-009. Integrate the preparation on the default branch and verify phase tracking before implementation.
-
-T-093 delivers the two relation column helpers and public views. See the [delivery report](features/036_307b2a2-relation-columns/1.1.md) and [milestone 64](https://github.com/pchemguy/SQLiteInfoSchema/milestone/64). Phase review follows verified tracking closure.
+Campaign 036 delivers schema-aware table and view column listings and two public views for `main`. See the [feature archive](features/036_307b2a2-relation-columns/README.md) and [phase review](features/036_307b2a2-relation-columns/PHASE-REPORT.md). The phase is ready for integration after review closure.
