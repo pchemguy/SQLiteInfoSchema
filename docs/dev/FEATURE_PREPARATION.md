@@ -11,7 +11,7 @@
 
 - The maintainer selected autodoc onepass for this feature. The first feature brief requires human acceptance. Later document checkpoints follow the selected mode and the applicable technical checks.
 - Tracking is enabled. Verified [milestone 60 and all nine issues](https://github.com/pchemguy/SQLiteInfoSchema/milestone/60), including exact campaign markers, identifiers, and associations, before branch setup.
-- The next document checkpoint is acceptance of the [feature brief](FEATURE.md) in [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/233).
+- The maintainer accepted the feature brief with “OK. finish docs and implement”. This also authorizes advancing through final package QC and Phase 1 after the required preparation integration and tracking verification. Subsequent document approvals use the selected autodoc mode.
 
 ## Decisions and applicability
 
@@ -23,8 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, preparation branch, request scope, and tracking projection. Reused the existing [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `b27c8b809d637abedf62f5cca894f14989655201`. Checked signature, native output, schema and table arguments, and existing trust and error contracts. Human acceptance pending. |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `b27c8b809d637abedf62f5cca894f14989655201`. Checked signature, native output, schema and table arguments, and existing trust and error contracts. Accepted by the maintainer. |
 
 ## Pending transitions
 
-FDOCS-001 is published and closed. The brief awaits human acceptance before dependent preparation.
+FDOCS-003 assesses reuse of the accepted architecture after publication and issue closure for the brief.
