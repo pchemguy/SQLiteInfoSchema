@@ -9,7 +9,7 @@
 
 ## Current control
 
-- The maintainer accepted the first feature brief and selected autodoc onepass with “OK. Switch to autodoc and implement”. The maintainer subsequently directed “Do not implement” and “Stop at next checkpoint”. Preparation is paused at the published and closed FDOCS-004 decomposition checkpoint. Autodoc remains selected for documentation.
+- The maintainer accepted the first feature brief and selected autodoc onepass with “OK. Switch to autodoc and implement”. The maintainer subsequently directed “Do not implement” and “Stop at next checkpoint”. Preparation paused at the published FDOCS-004 decomposition checkpoint. The maintainer resumed with “OK, resume interrupted campaign and implement”. Autodoc remains selected, with package QC, preparation integration and implementation authorized.
 - Tracking is enabled. [Milestone 63](https://github.com/pchemguy/SQLiteInfoSchema/milestone/63) and each of its nine issue associations were read back before branch setup. [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/issues/245) records the opening checkpoint.
 
 ## Decisions and applicability
@@ -26,7 +26,8 @@
 | FDOCS-002 | [FEATURE.md](FEATURE.md), blob `8b8d4aa6d62e6bcfd6f7bd5651396b3815e6b1a0`. Checked helper names, native projection, schema defaults, visibility, and the main view targets. Accepted by the maintainer. |
 | FDOCS-003 | Compared [ARCHITECTURE.md](ARCHITECTURE.md) with the accepted delta. The current companion token, named module, pragma and cursor boundaries accommodate both helpers. Reuse is accepted under autodoc. |
 | FDOCS-004 | [Component design](FEATURE_DECOMPOSITION.md) describes companion ownership, qualified provider calls, schema projection and view activation. Accepted under autodoc. |
+| FDOCS-005 | The [specification](FEATURE-SPEC.md) and [review](FEATURE-SPEC-REVIEW-REPORT.md) define both source pairings, output columns, schema defaults, and visibility and authority behavior. Accepted under autodoc. |
 
 ## Pending transitions
 
-Resume at FDOCS-005 on the maintainer’s direction. Phase 1 remains outside the current scope.
+Next checkpoint is FDOCS-006 after publication and issue closure for FDOCS-005.
