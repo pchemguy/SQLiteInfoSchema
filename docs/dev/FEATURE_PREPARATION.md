@@ -15,7 +15,7 @@
 
 ## Decisions and applicability
 
-- The request provides the visible field lists, ordering, schema restriction, and `hide_system` predicate for both helpers.
+- The initial request provides the field lists, ordering, schema restriction, and `hide_system` predicate for both helpers. During brief review the maintainer requested adding `type` to `"~views"`, giving both helpers the same visible column layout.
 - The brief proposes applying the projection change to the two companion helpers, with the public views retaining their current `name, sql` projections. Direct consumers of the helpers receive a wider row shape.
 
 ## Stage evidence
@@ -23,7 +23,7 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, preparation branch and scope, and tracking projection. Reused the existing [manual provenance directory](../ai-logs/AGENTS.md). |
-| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `9d42dff7e3cf225b3245c1046ea883da34c05287`. Checked both projections, ordering, schema selection, filter behavior, and the proposed public-view boundary against the request and baseline. Human acceptance pending. |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `f06bdb0c4a19a5670d61d89b9bd4cfe4999d766c`. Verified the shared column order, view row type, and existing schema, ordering and visibility requirements. Human acceptance pending. |
 
 ## Pending transitions
 
