@@ -27,3 +27,9 @@ Campaign 031 adds numeric SQL configuration for the companion's system-object fi
 Revision 032 renames the SQL module and eponymous query source to `infoschema_helper`. The [revision report](reviews/032_e42e1bf-infoschema-helper/REVISION-REPORT.md) records the Linux suite and the stored-table migration checks.
 
 Revision 033 names the hidden selector column `schema` in the catalog and stats providers. The [revision report](reviews/033_49a759c-schema-column/REVISION-REPORT.md) records the tests and stored SQL migration.
+
+## Active feature 034
+
+Campaign `034_d242f29` extends the companion `"~tables"` and `"~views"` helpers with table-list metadata. Preparation starts from `main` at `d242f29b6b929b210e3e4ddb577e21bfd9e75d1a` on `design-docs/034_d242f29-table-view-metadata` and targets `main`. The [preparation record](FEATURE_PREPARATION.md) records the first review boundary and verified [GitHub tracking](https://github.com/pchemguy/SQLiteInfoSchema/milestone/57).
+
+The feature package is Ready. Published preparation integration and verified tracking precede execution of T-089 and T-090.
