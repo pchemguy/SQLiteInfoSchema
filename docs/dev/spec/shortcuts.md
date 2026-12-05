@@ -27,7 +27,7 @@ SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
 FROM information_schema.pragma_table_list() AS p
 JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('table', p.name)
 WHERE p.schema = 'main' COLLATE NOCASE
-  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
        OR p.name NOT GLOB 'sqlite_*')
 ORDER BY p.name;
 ```
@@ -39,7 +39,7 @@ SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
 FROM information_schema.pragma_table_list() AS p
 JOIN main.sqlite_schema AS s ON (s.type, s.name) = ('view', p.name)
 WHERE p.schema = 'main' COLLATE NOCASE
-  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
        OR p.name NOT GLOB 'sqlite_*')
 ORDER BY p.name;
 ```
@@ -50,7 +50,7 @@ ORDER BY p.name;
 SELECT name, tbl_name, sql
 FROM main.sqlite_schema
 WHERE type = 'index'
-  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+  AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
        OR name NOT GLOB 'sqlite_*')
 ORDER BY tbl_name, name;
 ```
@@ -130,13 +130,13 @@ WITH measurements(position, name, value) AS (
         (11, 'pragmas',             (SELECT count(*) FROM pragma_pragma_list)),
         (12, 'compile_options',     (SELECT count(*) FROM pragma_compile_options)),
         (13, 'tables',              (SELECT count(*) FROM main.sqlite_schema WHERE type='table'
-             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
                   OR name NOT GLOB 'sqlite_*'))),
         (14, 'views',               (SELECT count(*) FROM main.sqlite_schema WHERE type='view'
-             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
                   OR name NOT GLOB 'sqlite_*'))),
         (15, 'indexes',             (SELECT count(*) FROM main.sqlite_schema WHERE type='index'
-             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IS 0
+             AND ((SELECT value FROM information_schema."~config" WHERE property = 'hide_system') IN (0, '0')
                   OR name NOT GLOB 'sqlite_*'))),
         (16, 'triggers',            (SELECT count(*) FROM main.sqlite_schema WHERE type='trigger'))
 )

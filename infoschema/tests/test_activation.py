@@ -306,11 +306,17 @@ def test_system_object_filter_follows_companion_config(db, open_db):
     assert rows(db, config) == [(0, "integer")]
 
     for value, storage, show_system in (
-        (2, "integer", False), (0.0, "real", True), ("0", "text", False), (b"0", "blob", False)
+        (2, "integer", False), (0.0, "real", True), ("0", "text", True),
+        ("1", "text", False), ("invalid", "text", False), (b"0", "blob", False),
     ):
         db.execute(set_filter, (value,))
         assert rows(db, config) == [(value, storage)]
         assert (("sqlite_sequence",) in rows(db, tables)) == show_system
+        assert (("sqlite_autoindex_widget_1",) in rows(db, indexes)) == show_system
+        assert rows(db, "SELECT name, value FROM metadata.app_stats "
+                        "WHERE name IN ('tables', 'indexes')") == [
+            ("tables", 2 + show_system), ("indexes", 1 + show_system),
+        ]
 
     db.execute(set_filter, (0,))
     with pytest.raises(sqlite3.IntegrityError):

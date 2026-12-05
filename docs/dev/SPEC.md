@@ -51,7 +51,8 @@ The companion creates an ordinary table named `"~config"` and inserts `hide_syst
 
 | `hide_system` | Companion table, view, and index scans |
 | --- | --- |
-| Numeric zero (`IS 0`) | Include all rows of the matching object type from the selected catalog. |
+| Numeric `0` or text `'0'` | Include all rows of the matching object type from the selected catalog. |
+| Numeric `1` or text `'1'` | Exclude names matching `GLOB 'sqlite_*'`. |
 | Missing or any other value | Exclude names matching `GLOB 'sqlite_*'`. |
 
 The companion `"~tables"`, `"~views"`, and `"~indexes"` helpers read the property from their own companion alias for each new scan. The target schema argument selects the catalog to scan. The public views target `main`. Companion stats count the same helper rows for their effective schema. Both trust settings are supported and config reads are subject to the caller's authorizer.

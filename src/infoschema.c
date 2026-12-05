@@ -76,7 +76,7 @@ static const char infoschemaConfigSql[] =
     "INSERT INTO \"%w\".\"~config\"(property,value) VALUES ('hide_system',1);";
 
 static const char infoschemaShowSystemSql[] =
-    "(SELECT value FROM \"%w\".\"~config\" WHERE property='hide_system') IS 0 OR ";
+    "(SELECT value FROM \"%w\".\"~config\" WHERE property='hide_system') IN (0, '0') OR ";
 
 static const InfoschemaDef infoschemaCatalogDef = {
     "infoschema_helper",
