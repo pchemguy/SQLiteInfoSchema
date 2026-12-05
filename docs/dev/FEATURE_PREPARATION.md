@@ -23,7 +23,8 @@
 | Stage | Source and evidence |
 | --- | --- |
 | FDOCS-001 | Verified the published baseline, branch target, feature scope, current document ownership, and nine hosted associations. Reused the [manual provenance directory](../ai-logs/AGENTS.md). |
+| FDOCS-002 | [FEATURE.md](FEATURE.md), blob `8b8d4aa6d62e6bcfd6f7bd5651396b3815e6b1a0`. Checked helper names, native projection, schema defaults, visibility, and the main view targets. Human acceptance pending. |
 
 ## Pending transitions
 
-Publish the first feature brief after the context checkpoint is published and the corresponding issue is closed.
+[FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/244) awaits acceptance of the feature brief.
