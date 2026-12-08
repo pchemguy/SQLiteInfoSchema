@@ -10,7 +10,7 @@
 
 ### Milestone 1.2 — Remaining inventories
 
-- [ ] T-002 — Add the other six inventories. Depends on T-001. Copy the test schema, compare all seven views against the reference SELECTs and verify two connections and interleaved scans.
+- [x] T-002 — Add the other six inventories. Depends on T-001. Copy the test schema, compare all seven views against the reference SELECTs and verify two connections and interleaved scans.
 
 ### Milestone 1.3 — Phase review
 

@@ -60,3 +60,18 @@ def test_failed_autoactivation_keeps_connection_usable(monkeypatch):
         db.execute("SELECT * FROM information_schema.collations").fetchall()
     finally:
         db.close()
+
+
+def test_fresh_activation_preserves_caller_savepoint(connection):
+    db = connection(manual=True)
+    db.execute("SAVEPOINT caller")
+    with pytest.raises(sqlite3.DatabaseError, match="autocommit"):
+        db.execute("SELECT isa('meta')")
+    assert "meta" not in [row[1] for row in db.execute("PRAGMA database_list")]
+    db.execute("RELEASE caller")
+    db.execute("SELECT isa('meta')")
+    db.execute("SAVEPOINT caller")
+    db.execute("SELECT isa('ignored')")
+    db.execute("ROLLBACK TO caller")
+    db.execute("RELEASE caller")
+    db.execute("SELECT * FROM meta.collations").fetchall()

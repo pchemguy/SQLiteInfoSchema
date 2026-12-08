@@ -31,6 +31,63 @@ static const Inventory inventories[] = {
         "SELECT name FROM pragma_collation_list ORDER BY name;",
         "CREATE VIEW information_schema.collations__demo AS\n"
         "SELECT * FROM infoschema_collations;"
+    },
+    {
+        "infoschema_compile_options",
+        "CREATE TABLE x(name TEXT, value TEXT)",
+        "SELECT\n"
+        "    iif(pos, substr(name, 1, pos - 1), name) AS name,\n"
+        "    iif(pos, substr(name, pos + 1), NULL) AS value\n"
+        "FROM (\n"
+        "    SELECT compile_options AS name, instr(compile_options, '=') AS pos\n"
+        "    FROM pragma_compile_options\n"
+        ") AS raw\n"
+        "ORDER BY name;",
+        "CREATE VIEW information_schema.compile_options__demo AS\n"
+        "SELECT * FROM infoschema_compile_options;"
+    },
+    {
+        "infoschema_functions",
+        "CREATE TABLE x(name TEXT, builtin INTEGER, type TEXT, enc TEXT, narg INTEGER, flags INTEGER)",
+        "SELECT name, builtin, type, enc, narg, flags\n"
+        "FROM pragma_function_list\n"
+        "ORDER BY builtin, name, narg;",
+        "CREATE VIEW information_schema.functions__demo AS\n"
+        "SELECT * FROM infoschema_functions;"
+    },
+    {
+        "infoschema_modules",
+        "CREATE TABLE x(name TEXT)",
+        "SELECT name\n"
+        "FROM pragma_module_list\n"
+        "WHERE name NOT GLOB 'pragma_*'\n"
+        "ORDER BY name;",
+        "CREATE VIEW information_schema.modules__demo AS\n"
+        "SELECT * FROM infoschema_modules;"
+    },
+    {
+        "infoschema_pragmas",
+        "CREATE TABLE x(name TEXT)",
+        "SELECT name FROM pragma_pragma_list ORDER BY name;",
+        "CREATE VIEW information_schema.pragmas__demo AS\n"
+        "SELECT * FROM infoschema_pragmas;"
+    },
+    {
+        "infoschema_databases",
+        "CREATE TABLE x(seq INTEGER, name TEXT, file TEXT)",
+        "SELECT seq, name, file FROM pragma_database_list\n"
+        "ORDER BY seq;",
+        "CREATE VIEW information_schema.databases__demo AS\n"
+        "SELECT * FROM infoschema_databases;"
+    },
+    {
+        "infoschema_main_schema",
+        "CREATE TABLE x(type TEXT, name TEXT, tbl_name TEXT, sql TEXT)",
+        "SELECT s.type, s.name, s.tbl_name, s.sql\n"
+        "FROM main.sqlite_schema AS s\n"
+        "ORDER BY s.type, s.tbl_name, s.name;",
+        "CREATE VIEW information_schema.main_schema__demo AS\n"
+        "SELECT * FROM infoschema_main_schema;"
     }
 };
 #define INVENTORY_COUNT ((int)(sizeof(inventories) / sizeof(inventories[0])))
@@ -208,6 +265,11 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
                                  const char *suffix, char **error) {
     char attach[64], detach[64];
     int i, rc;
+    /* ATTACH survives rollback, while CREATE VIEW in a caller transaction does not. */
+    if (!sqlite3_get_autocommit(db)) {
+        if (error) *error = sqlite3_mprintf("fresh information schema activation requires autocommit");
+        return SQLITE_ERROR;
+    }
     sqlite3_snprintf(sizeof(attach), attach, "ATTACH ':memory:' AS %s", schema);
     rc = sqlite3_exec(db, attach, NULL, NULL, error);
     if (rc != SQLITE_OK) return rc;
@@ -228,7 +290,18 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
 
 failed:
     sqlite3_snprintf(sizeof(detach), detach, "DETACH %s", schema);
-    sqlite3_exec(db, detach, NULL, NULL, NULL);
+    {
+        char *cleanup = NULL;
+        int detachRc = sqlite3_exec(db, detach, NULL, NULL, &cleanup);
+        if (detachRc != SQLITE_OK && error) {
+            char *detail = sqlite3_mprintf("%s; could not detach %s: %s",
+                *error ? *error : sqlite3_errstr(rc), schema,
+                cleanup ? cleanup : sqlite3_errstr(detachRc));
+            sqlite3_free(*error);
+            *error = detail;
+        }
+        sqlite3_free(cleanup);
+    }
     return rc;
 }
 
