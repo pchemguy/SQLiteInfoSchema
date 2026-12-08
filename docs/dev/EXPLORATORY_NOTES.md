@@ -9,3 +9,18 @@
 - **C source organization.** Keep an embedded header section at the top of `src/infoschema.c` for constants, the bulk of the SQL, and prototypes for the standard SQLite module callbacks. Keep the function definitions in the implementation section.
 - **Future phase tracking.** Before implementing each eligible SDD phase, reconcile its GitHub labels, milestone, and task issues and verify their associations by readback. The PAT authenticated and reached request validation on all three write endpoints. Successful writes and association readback remain unverified.
 - **Test schema.** Use [schema.sql](../ai-logs/test-schema/schema.sql) as the baseline test schema. When designing the first pytest test that uses it, copy the file into `tests/` and use that copy in the test. Additional test schemas may be created as needed.
+
+## SQL templates
+
+- Use the view definitions in [info_schema_fixed_sqlite.sql](../ai-logs/reflection/info_schema_fixed_sqlite.sql) as the source for helper queries. Store each complete `SELECT` (including any leading `WITH`) as a const string in the embedded header. Store the public `CREATE VIEW` queries there too. Preserve SQL indentation and line breaks with adjacent C string literals so each query can be read in full.
+- For `infoschema_collations`, the complete helper query is `SELECT name FROM pragma_collation_list ORDER BY name;`. The public view template is `CREATE VIEW information_schema.collations__demo AS SELECT * FROM infoschema_collations;`. The suffix affects the view name only.
+- Qualify references to other template views with `information_schema` and retain their `__demo` suffix. Keep genuine references to the database being inspected, such as `main.sqlite_schema` and `p.schema = 'main'`. For example, the helper query for `tables_nosqlite` reads:
+
+```c
+"SELECT * FROM information_schema.tables__demo AS t \n"
+"WHERE t.tbl_name NOT GLOB 'sqlite_*' \n"
+"ORDER BY t.type, t.tbl_name; \n"
+```
+
+- Render a working copy of the template by replacing each schema and suffix placeholder at its original width. The schema name may be at most as long as `information_schema` (18). The suffix at most as long as `__demo` (6). Pad a shorter schema on the left and a shorter suffix on the right with spaces. A blank suffix therefore contributes six spaces after the view's base name. Padding is SQL whitespace outside the identifier.
+- Open detail for custom names: the accepted identifier characters, quoting policy, and treatment of multibyte names in fixed-width replacement remain to be decided.
