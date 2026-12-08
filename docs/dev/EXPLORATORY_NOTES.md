@@ -7,7 +7,7 @@
 - **Repeated activation and DETACH.** Remember the successfully activated schema name on the connection. While that schema is attached, every `isa()` call is a no-op, even with a different schema or suffix. After `DETACH`, the next call resolves both arguments afresh. For example, after detaching `meta`, `isa()` activates `information_schema` with plain view names.
 - **Automatic activation.** Keep optional activation at connection startup with the same defaults and activation routine. Retain the `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` build flag and the `OMIT_INFOSCHEMA_AUTOACTIVATE` environment variable. Suppressing automatic activation leaves `isa()` available.
 - **C source organization.** Keep an embedded header section at the top of `src/infoschema.c` for constants, the bulk of the SQL, and prototypes for the standard SQLite module callbacks. Keep the function definitions in the implementation section.
-- **Future phase tracking.** Before implementing each eligible SDD phase, reconcile its GitHub labels, milestone, and task issues and verify their associations by readback. The PAT authenticated and reached request validation on all three write endpoints. Successful writes and association readback remain unverified.
+- **Future phase tracking.** Before implementing each eligible SDD phase, reconcile its GitHub labels, milestone, and task issues and verify their associations by readback. The initial phase exercised label and milestone writes with the PAT, issue writes through the connector, and association readback.
 - **Test schema.** Use [schema.sql](../ai-logs/test-schema/schema.sql) as the baseline test schema. When designing the first pytest test that uses it, copy the file into `tests/` and use that copy in the test. Additional test schemas may be created as needed.
 
 ## SQL templates
@@ -25,3 +25,8 @@
 - Render a working copy of the template by replacing each schema and suffix placeholder at its original width. The schema name may be at most as long as `information_schema` (18). The suffix at most as long as `__demo` (6). Pad a shorter schema on the left and a shorter suffix on the right with spaces. A blank suffix therefore contributes six spaces after the view's base name. Padding is SQL whitespace outside the identifier.
 - Use unquoted identifiers. After resolving defaults, the schema name must match `[A-Za-z_][A-Za-z0-9_]{0,17}` and the suffix must match `[A-Za-z0-9_]{0,6}` (whole-string matches). A suffix may begin with a digit because it follows the view's base name. Only ASCII characters are accepted, so each occupies one byte in the template.
 - When activating a schema, reject any custom schema name that matches a SQLite keyword, regardless of case (for example, `select` or `SeLeCt`). Check the complete, unpadded schema name with `sqlite3_keyword_check()` against the running SQLite build's keyword set. This restriction applies only to the schema argument.
+
+## Initial delivery scope
+
+- The initial campaign covers collations, compile_options, functions, modules, pragmas, databases and main_schema. Other reference queries remain available for future feature campaigns. The approved scope and exact columns are in [PROJECT.md](PROJECT.md).
+- Fresh activation requires autocommit. Testing showed that SQLite can keep the attachment after a caller rollback removes its views. Repeated activation while the recorded schema is attached remains a no-op inside transactions.

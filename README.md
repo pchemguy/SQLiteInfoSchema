@@ -10,3 +10,50 @@ urls:
 [Project brief](docs/dev/PROJECT.md)
 
 Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
+
+## Query the information schema
+
+After loading the extension, each connection has a private in-memory database named `information_schema`. Query any of its seven views with ordinary SQL.
+
+```sql
+SELECT * FROM information_schema.collations;
+SELECT name, narg FROM information_schema.functions WHERE name = 'substr';
+SELECT type, name, tbl_name, sql FROM information_schema.main_schema;
+```
+
+The [view reference](docs/dev/PROJECT.md) lists the columns, filters and order for all seven views. The main catalog follows the current transaction. Connection inventories reflect current registrations and attachments.
+
+## Activation and naming
+
+To choose names before the first activation, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. Any nonempty value suppresses startup activation. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
+
+```sql
+SELECT isa('meta', '_info');
+SELECT * FROM meta.databases_info;
+DETACH meta;
+SELECT isa();
+```
+
+Fresh activation requires autocommit. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
+
+## Build and load
+
+Use SQLite development headers providing `sqlite3.h` and `sqlite3ext.h` and a runtime with virtual tables and the reference PRAGMAs. The following commands build the single-file extension with headers in the compiler's include path. Supply an include directory with `-I` or `/I` when needed.
+
+Linux:
+
+```sh
+cc -std=c11 -O2 -fPIC -shared src/infoschema.c -o infoschema.so
+```
+
+Windows from an MSVC developer command prompt:
+
+```bat
+cl /nologo /std:c11 /O2 /LD src\infoschema.c /link /OUT:infoschema.dll
+```
+
+In the SQLite shell run `.load ./infoschema`. For a custom SQLite core, compile the source with `SQLITE_CORE` and register `sqlite3InfoschemaInit(sqlite3 *)` in the database-open dispatcher. The repository's bundling scripts recognize this entry with `SQLITE_ENABLE_INFOSCHEMA`.
+
+## Run the tests
+
+Use Python with pytest and a SQLite runtime supporting loadable extensions and FTS5. Set `INFOSCHEMA_EXTENSION` to the absolute path of the normally built extension, then run `python -m pytest -q tests`. The catalog tests use [the local schema fixture](tests/schema.sql). Release downloads provide `infoschema.c` and its SHA-256 checksum.
