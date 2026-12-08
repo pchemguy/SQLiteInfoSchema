@@ -46,6 +46,10 @@ Enable and maintain GitHub tracking for documentation preparation and implementa
 
 Follow `sdd-manage`'s preparation and phase-activation workflows for required tracking readiness and lifecycle updates. Reconcile uncertain effects before retrying and report unmet prerequisites before dependent work.
 
+## Versioning and releases
+
+After each verified implementation phase is integrated, publish a GitHub release from the corresponding source on the default branch. Keep the semantic version in `VERSION`, tag it as `vMAJOR.MINOR.PATCH`, and record the user-facing changes in `RELEASE-NOTES.md`. Each release distributes the tracked `src/infoschema.c` as `infoschema.c` alongside `infoschema.c.sha256`. The tag's source archives contain the complete build and test tree.
+
 ## Project guidance
 
 Maintain project-specific navigation and validated setup/check commands here as they become established. Do not invent commands, paths, requirements or completion claims.
