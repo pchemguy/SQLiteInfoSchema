@@ -7,3 +7,5 @@ Preparation uses design-docs/main from main at c6207d1. GitHub milestone 1 and i
 ## Decisions and evidence
 
 - DOCS-001. All four root guidance files existed and were preserved byte for byte. The pre-existing manual log guidance remains in place. Added the missing manual log template on design-docs/ai-logs at a356e9e, then verified and published the two-parent merge c6207d1.
+
+- DOCS-002. Accepted under initial-scope preapproval. PROJECT.md (1b92152699177374342d9b18c6abb8467b750775).
