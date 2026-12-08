@@ -1,6 +1,8 @@
 ---
 project: https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
-url: https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
+urls:
+  - https://chatgpt.com/g/g-p-6b0c67a047248191bd07cd4aa3312206
+  - https://chatgpt.com/c/6b185bdb-7e50-83ed-a268-59bc97a182fa
 ---
 
 > [!IMPORTANT]
