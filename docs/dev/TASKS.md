@@ -2,7 +2,7 @@
 
 ## Phase 1 — Reflection inventories
 
-- [ ] Phase 1 — Reflection inventories
+- [x] Phase 1 — Reflection inventories
 
 ### Milestone 1.1 — Activation and collations
 
@@ -14,6 +14,6 @@
 
 ### Milestone 1.3 — Phase review
 
-- [ ] T-003 — Verify and package the initial scope. Depends on T-002. Run the cumulative tests, compile the core entry, document usage, and verify release source and checksum inputs.
+- [x] T-003 — Verify and package the initial scope. Depends on T-002. Run the cumulative tests, compile the core entry, document usage, and verify release source and checksum inputs.
 
 Each delivery task includes review of its milestone's code, tests, milestone report and handoff. T-003 includes the cumulative phase and final implementation reports.

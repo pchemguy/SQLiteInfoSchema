@@ -75,3 +75,23 @@ def test_fresh_activation_preserves_caller_savepoint(connection):
     db.execute("ROLLBACK TO caller")
     db.execute("RELEASE caller")
     db.execute("SELECT * FROM meta.collations").fetchall()
+
+
+def test_direct_only_and_arity(connection):
+    db = connection()
+    db.execute("PRAGMA trusted_schema = ON")
+    db.execute("CREATE VIEW indirect AS SELECT isa()")
+    with pytest.raises(sqlite3.DatabaseError, match="unsafe use"):
+        db.execute("SELECT * FROM indirect")
+    with pytest.raises(sqlite3.DatabaseError, match="two arguments"):
+        db.execute("SELECT isa(NULL, NULL, NULL)")
+
+
+def test_maximum_width_and_fresh_defaults(connection):
+    db = connection(manual=True)
+    name = "a" * 18
+    db.execute("SELECT isa(?, 'ABC123')", (name,))
+    db.execute(f"SELECT * FROM {name}.collationsABC123").fetchall()
+    db.execute(f"DETACH {name}")
+    db.execute("SELECT isa('restarted', NULL)")
+    db.execute("SELECT * FROM restarted.collations").fetchall()

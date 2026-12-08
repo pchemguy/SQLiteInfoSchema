@@ -77,3 +77,20 @@ def test_partial_activation_retry(connection):
     assert "meta" not in [row[1] for row in db.execute("PRAGMA database_list")]
     db.execute("SELECT isa('meta')")
     assert db.execute("SELECT count(*) FROM meta.sqlite_schema").fetchone() == (7,)
+
+
+def test_authorizer_error_during_scan_and_retry(connection):
+    db = connection()
+    db.execute("CREATE TABLE example(x)")
+
+    def deny_catalog(action, table, column, schema, source):
+        if action == sqlite3.SQLITE_READ and schema == "main" and table == "sqlite_master":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db.set_authorizer(deny_catalog)
+    with pytest.raises(sqlite3.DatabaseError):
+        db.execute("SELECT * FROM information_schema.main_schema").fetchall()
+    db.set_authorizer(None)
+    assert db.execute("SELECT name FROM information_schema.main_schema").fetchall() == [
+        ("example",)]

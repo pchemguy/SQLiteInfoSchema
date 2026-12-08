@@ -10,6 +10,9 @@
 # include "sqlite3ext.h"
   SQLITE_EXTENSION_INIT1
 #endif
+#if defined(_WIN32) && !defined(SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE)
+# include <windows.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -330,16 +333,25 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3_free(error);
 }
 
+#ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+static int omitAutoactivate(void) {
+#ifdef _WIN32
+    wchar_t value[2];
+    return GetEnvironmentVariableW(L"OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
+#else
+    const char *value = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
+    return value && *value;
+#endif
+}
+#endif
+
 static int infoschemaInit(sqlite3 *db, char **error) {
     Activation *state = sqlite3_malloc(sizeof(*state));
     int registered, attached, rc = SQLITE_OK;
     if (!state) return SQLITE_NOMEM;
     memset(state, 0, sizeof(*state));
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
-    {
-        const char *omit = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
-        if (!omit || !*omit) rc = infoschemaInitActivate(db, state, IS_SCHEMA, "", error);
-    }
+    if (!omitAutoactivate()) rc = infoschemaInitActivate(db, state, IS_SCHEMA, "", error);
 #else
     (void)error;
 #endif
