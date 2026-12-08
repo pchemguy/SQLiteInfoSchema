@@ -1,0 +1,9 @@
+# Main documentation preparation
+
+Autodoc, one pass. The maintainer preapproved the remaining checkpoints through implementation of the seven inventories in [PROJECT.md](PROJECT.md). Use the exploratory decisions and the first seven CREATE VIEW statements in the reference SQL. Later queries belong to separately scoped feature campaigns.
+
+Preparation uses design-docs/main from main at c6207d1. GitHub milestone 1 and its nine open task issues were read back with exact standard titles, bodies and associations before repository edits.
+
+## Decisions and evidence
+
+- DOCS-001. All four root guidance files existed and were preserved byte for byte. The pre-existing manual log guidance remains in place. Added the missing manual log template on design-docs/ai-logs at a356e9e, then verified and published the two-parent merge c6207d1.
