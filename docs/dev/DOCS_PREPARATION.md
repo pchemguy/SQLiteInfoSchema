@@ -19,3 +19,5 @@ Preparation uses design-docs/main from main at c6207d1. GitHub milestone 1 and i
 - DOCS-006. Accepted under initial-scope preapproval. PLAN.md (2331ff125c4c4e372f638439eda04de5c0526c1e). PLAN-REVIEW.md (9b5f28bd64a179a4a20e5e50f568a368a7ef5683).
 
 - DOCS-007. Accepted under initial-scope preapproval. layout.md (6605c5ab77ef7a790806b7a89ed189aa7775f8b8). PLAN-REVIEW.md (05fa7916d6a29751b1a79effa9254dcc8b66445d).
+
+- DOCS-008. Accepted under initial-scope preapproval. TASKS.md (5af4b3fe4631804723de54527386f621b51ab092). TASKS-REVIEW.md (88f1c881f165070583c9f2725002ab8dc848950d).
