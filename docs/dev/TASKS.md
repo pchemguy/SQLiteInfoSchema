@@ -6,7 +6,7 @@
 
 ### Milestone 1.1 — Activation and collations
 
-- [ ] T-001 — Implement activation and the collations inventory. Deliver both initialization paths, template rendering, the shared cursor and lifecycle pytest coverage. Verify a real query through the public view and recovery after DETACH.
+- [x] T-001 — Implement activation and the collations inventory. Deliver both initialization paths, template rendering, the shared cursor and lifecycle pytest coverage. Verify a real query through the public view and recovery after DETACH.
 
 ### Milestone 1.2 — Remaining inventories
 
