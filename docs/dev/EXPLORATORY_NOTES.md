@@ -23,4 +23,4 @@
 ```
 
 - Render a working copy of the template by replacing each schema and suffix placeholder at its original width. The schema name may be at most as long as `information_schema` (18). The suffix at most as long as `__demo` (6). Pad a shorter schema on the left and a shorter suffix on the right with spaces. A blank suffix therefore contributes six spaces after the view's base name. Padding is SQL whitespace outside the identifier.
-- Open detail for custom names: the accepted identifier characters, quoting policy, and treatment of multibyte names in fixed-width replacement remain to be decided.
+- Use unquoted identifiers. After resolving defaults, the schema name must match `[A-Za-z_][A-Za-z0-9_]{0,17}` and the suffix must match `[A-Za-z0-9_]{0,6}` (whole-string matches). A suffix may begin with a digit because it follows the view's base name. Only ASCII characters are accepted, so each occupies one byte in the template.
