@@ -13,3 +13,5 @@ Preparation uses design-docs/main from main at c6207d1. GitHub milestone 1 and i
 - DOCS-003. Accepted under initial-scope preapproval. ARCHITECTURE.md (726b12a05a7ae0186aff9dc64b1b6405a2945c39).
 
 - DOCS-004. Accepted under initial-scope preapproval. DECOMPOSITION.md (eb03c8dae20d150fc8cfd47222b67bab4ead9ff2).
+
+- DOCS-005. Accepted under initial-scope preapproval. SPEC.md (1285f3e32c402708e8cf40a7b0b836bfcd8e96e3). SPEC-REVIEW.md (3484331eb842136a1374eca577fce996fc5b5edb).
