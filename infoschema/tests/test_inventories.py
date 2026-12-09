@@ -1,4 +1,6 @@
 from collections import Counter
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 import re
 import sqlite3
@@ -10,8 +12,29 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "docs/ai-logs/reflection/info_schema_fixed_sqlite.sql"
 
 
+INVENTORIES = (
+    "collations", "compile_options", "functions", "modules", "pragmas", "databases",
+    "main_schema", "stats", "tables", "tables_nosqlite", "tables_columns", "views",
+    "views_columns", "triggers", "indexes", "indexes_nosqlite", "fkeys", "fkey_src_indexes",
+)
+
+
+PARTIAL_ORDER = {
+    "compile_options": ("name",),
+    "functions": ("builtin", "name", "narg"),
+    "fkeys": ("src_table", "dst_table"),
+    "fkey_src_indexes": ("src_table", "candidate_index", "src_cols"),
+}
+
+
+def ordered_groups(rows, key):
+    """Preserve ORDER BY groups and multiplicities while allowing ties to move."""
+    return [(value, Counter(group)) for value, group in groupby(rows, key)]
+
+
+@pytest.mark.parametrize("name", INVENTORIES)
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_reference_queries(connection, trusted):
+def test_reference_queries(connection, trusted, name):
     db = connection(manual=True)
     db.executescript((HERE / "schema.sql").read_text())
     db.execute("ATTACH ':memory:' AS extra")
@@ -26,22 +49,25 @@ def test_reference_queries(connection, trusted):
     names = [name.removesuffix("__demo") for name, in db.execute(
         "SELECT name FROM temp.sqlite_schema WHERE type='view'"
     )]
-    assert len(names) == 18
-    installed = {name for name, in db.execute("SELECT name FROM meta.sqlite_schema")}
-    assert installed == {name + "_info" for name in names}
-    for name in names:
-        expected = db.execute(f"SELECT * FROM temp.{name}__demo")
-        columns = [c[0] for c in expected.description]
-        rows = expected.fetchall()
-        for relation in (f"meta.{name}_info", f"infoschema_{name}"):
-            actual = db.execute(f"SELECT * FROM {relation}")
-            assert [c[0] for c in actual.description] == columns, relation
-            actual_rows = actual.fetchall()
-            if name in {"tables_columns", "views_columns"}:
-                # The reference SQL leaves the row order unspecified.
-                assert Counter(actual_rows) == Counter(rows), relation
-            else:
-                assert actual_rows == rows, relation
+    assert set(names) == set(INVENTORIES)
+    installed = {row[0] for row in db.execute("SELECT name FROM meta.sqlite_schema")}
+    assert installed == {inventory + "_info" for inventory in names}
+    expected = db.execute(f"SELECT * FROM temp.{name}__demo")
+    columns = [c[0] for c in expected.description]
+    rows = expected.fetchall()
+    for relation in (f"meta.{name}_info", f"infoschema_{name}"):
+        actual = db.execute(f"SELECT * FROM {relation}")
+        assert [c[0] for c in actual.description] == columns, relation
+        actual_rows = actual.fetchall()
+        if name in {"tables_columns", "views_columns"}:
+            # The reference SQL leaves the row order unspecified.
+            assert Counter(actual_rows) == Counter(rows), relation
+        elif name in PARTIAL_ORDER:
+            key = itemgetter(*(columns.index(column) for column in PARTIAL_ORDER[name]))
+            assert ordered_groups(actual_rows, key) == ordered_groups(rows, key), relation
+        else:
+            assert actual_rows == rows, relation
+
 
 
 def test_dependent_scans_follow_connection_and_reactivation(connection):
