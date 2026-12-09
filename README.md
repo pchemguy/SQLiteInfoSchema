@@ -7,70 +7,285 @@ urls:
 
 # SQLite Info Schema
 
-[Project brief](docs/dev/PROJECT.md)
+SQLite Info Schema exposes SQLite's reflection queries as SQL views. Use them to discover what the current connection supports, inspect objects in the main database, or find indexes that match the columns of a foreign key.
 
-Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development disclosure](AI_DISCLOSURE.md).
+By default, the extension attaches a private in-memory database named `information_schema` to each connection. This database holds the view definitions. The engine views read the running SQLite library and its connection, and the database-object views inspect `main`. Renaming the attachment changes how you address the views. Their catalog queries still inspect `main`. Each scan sees the current connection state, including schema changes visible in the caller's transaction.
 
-## Query the information schema
+[Quick start](#quick-start) · [Engine and connection metadata](#engine-and-connection-metadata) · [Database objects in main](#database-objects-in-main) · [Activation](#activation-and-configuration) · [DB Browser](#db-browser-for-sqlite) · [Architecture](#extension-architecture) · [Build and test](#building-embedding-and-testing) · [C source guide](#guide-to-srcinfoschemac)
 
-After loading the extension, each connection has a private in-memory database named `information_schema`. Query any of its views with ordinary SQL.
+## Quick start
+
+Open a fresh SQLite shell with the default startup settings. If your SQLite build bundles Info Schema, the views are already available. If you built the loadable extension, load it into the current connection first. From the directory containing `infoschema.so` or `infoschema.dll`, run `.load ./infoschema` in the shell. See [Building, embedding, and testing](#building-embedding-and-testing) for the build commands.
 
 ```sql
-SELECT * FROM information_schema.collations;
-SELECT name, narg FROM information_schema.functions WHERE name = 'substr';
-SELECT type, name, tbl_name, sql FROM information_schema.main_schema;
-SELECT tbl_name, name, hidden FROM information_schema.tables_columns ORDER BY tbl_name, cid;
-SELECT src_table, src_cols, candidate_index FROM information_schema.fkey_src_indexes;
+SELECT name, narg
+FROM information_schema.functions
+WHERE name = 'substr'
+ORDER BY narg;
 ```
 
-The [view reference](docs/dev/PROJECT.md) lists the columns, filters and order for all 18 views. The main catalog follows the current transaction. Connection inventories reflect current registrations and attachments.
+On a standard build, the result includes `substr` with two arguments and with three. To see the attached information schema itself, run `PRAGMA database_list;`.
 
-## Activation and naming
+### Find an index for a foreign key
 
-Automatic activation reads `SQLITE_INFOSCHEMA_NAME` and `SQLITE_INFOSCHEMA_SUFFIX` independently from the process environment. An unset or empty name defaults to `information_schema`. An unset or empty suffix defaults to the empty string.
-
-| `SQLITE_INFOSCHEMA_NAME` | `SQLITE_INFOSCHEMA_SUFFIX` | Resulting collations view |
-| --- | --- | --- |
-| Unset or empty | Unset or empty | `information_schema.collations` |
-| `meta` | Unset or empty | `meta.collations` |
-| Unset or empty | `_info` | `information_schema.collations_info` |
-| `meta` | `_info` | `meta.collations_info` |
-
-The same identifier and length rules as `isa(schema, suffix)` apply. An invalid setting fails automatic activation.
-
-After `DETACH meta;`, calling `SELECT isa();` creates `information_schema` with unsuffixed views (for example, `information_schema.collations`), even if both environment variables are still set. To recreate the custom names explicitly, call `SELECT isa('meta', '_info');` after detaching.
-
-To activate manually from the start, set `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. An unset variable, an empty string, or the exact string `0` allows automatic activation. Every other value (including `1`, `00`, and `false`) suppresses automatic activation and leaves `SELECT isa();` available. Update scripts that set the former `OMIT_INFOSCHEMA_AUTOACTIVATE` spelling. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
+In a fresh in-memory database with the default attachment, create two tables and inspect the child key.
 
 ```sql
+CREATE TABLE parent(id INTEGER PRIMARY KEY);
+CREATE TABLE child(parent_id INTEGER REFERENCES parent(id));
+
+SELECT src_table, src_cols, candidate_index
+FROM information_schema.fkey_src_indexes;
+```
+
+| src_table | src_cols | candidate_index |
+| --- | --- | --- |
+| child | `["parent_id"]` | NULL |
+
+```sql
+CREATE INDEX child_parent ON child(parent_id);
+
+SELECT src_table, src_cols, candidate_index
+FROM information_schema.fkey_src_indexes;
+```
+
+The same row now reports `child_parent`. The new index appears on the next scan without refreshing the attachment.
+
+For a larger example, open a fresh scratch database in a shell launched from the repository root and run `.read docs/ai-logs/test-schema/schema.sql`. The pictures-and-collections schema includes generated columns, a view with an `INSTEAD OF DELETE` trigger, composite keys, and an FTS5 table. Its object definitions are sufficient for exploring the inventories. [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Optional sample data](docs/ai-logs/test-schema/data.sql)
+
+## View reference
+
+Use the default names below as `information_schema.<view>`. After activation as `isa('meta', '_info')`, the same view is `meta.<view>_info`. Each also has a fixed eponymous virtual table, `infoschema_<view>`, that you can query directly on the activated connection.
+
+The reference SQL defines standalone views such as `main.tables__demo`. Read it to see the full projection, joins, filters, and ordering behind each inventory. To execute it independently, use a scratch database. The script drops and recreates its demo views in `main`. Loading the extension supplies the public views automatically. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql)
+
+### Engine and connection metadata
+
+#### `compile_options`
+
+**Columns**  `name, value`. One row per compile option reported by the running SQLite library, ordered by name. An option such as `MAX_COLUMN=2000` yields the name `MAX_COLUMN` and the text value `2000`. A flag without an equals sign has a NULL value. The split occurs at the first equals sign.
+
+#### `pragmas`
+
+**Columns**  `name`. One row per PRAGMA name reported by this build, ordered by name. Use the view to discover which PRAGMAs are available before querying their values.
+
+#### `modules`
+
+**Columns**  `name`. One row per registered virtual-table module, ordered by name. The case-sensitive filter excludes names matching `pragma_*`. Registered `infoschema_*` helpers appear here.
+
+#### `functions`
+
+**Columns**  `name, builtin, type, enc, narg, flags`. One row per function signature reported on this connection, ordered by `builtin, name, narg`. A name can occur several times. `builtin` distinguishes built-ins (1) from application or extension registrations (0). `type` identifies scalar (`s`), aggregate (`a`), or window (`w`) functions. `enc` is the preferred text encoding, `narg` is the argument count (−1 for variable arity), and `flags` is SQLite's function-property bitmask.
+
+#### `collations`
+
+**Columns**  `name`. One row per collation registered on this connection, ordered by name. An application-defined collation appears alongside names such as `BINARY` and `NOCASE`.
+
+#### `databases`
+
+**Columns**  `seq, name, file`. One row per database listed on this connection, ordered by SQLite's sequence number `seq`. `name` is the schema name used in SQL. `file` is the filename, which can be empty for an in-memory database. This inventory includes the information-schema attachment itself.
+
+#### `stats`
+
+**Columns**  `name, value`. One row per measurement. `value` retains its SQLite storage class, so version strings are text and counts are integers. The query emits library and PRAGMA values first, then connection counts, then counts by main-catalog object type.
+
+| Metric name | Scope | Value |
+| --- | --- | --- |
+| `sqlite_version` | Library | SQLite version, text |
+| `source_id` | Library | SQLite source identifier, text |
+| `schema_version` | `main` | Schema change counter, integer |
+| `application_id` | `main` | Application ID from the database header, integer |
+| `user_version` | `main` | Application-managed version number, integer |
+| `journal_mode` | `main` | Current journaling mode, text |
+| `databases` | Connection | Number of databases in `pragma_database_list` |
+| `functions_distinct` | Connection | Count of distinct function names across all overloads |
+| `collations` | Connection | Count of registered collations |
+| `modules` | Connection | Count of modules after the same `pragma_*` exclusion as the `modules` view |
+| `pragmas` | Library | Number of names in `pragma_pragma_list` |
+| `compile_options` | Library | Number of reported compile options |
+| `tables`, `indexes`, `views`, `triggers` | `main` | Count of catalog entries of each type, including SQLite-created entries. Only types present have a row. |
+
+### Database objects in main
+
+These views describe objects in `main.sqlite_schema`. Catalog lookups target `main` even when `temp` contains a table, view, or index with the same name. The two `_nosqlite` views filter SQLite-reserved names. The other object inventories retain matching catalog entries.
+
+#### `main_schema`
+
+**Columns**  `type, name, tbl_name, sql`. One row per entry in `main.sqlite_schema`, ordered by `type, tbl_name, name`. `name` identifies the object. For an index or trigger, `tbl_name` identifies its owning table or view. `sql` holds the catalog's definition and can be NULL for an automatic index.
+
+#### `tables`
+
+**Columns**  `tbl_name, type, ncol, wr, strict, sql`. One row per main table with a catalog entry, ordered by `type, tbl_name`. `type` distinguishes ordinary (`table`), virtual (`virtual`), and shadow (`shadow`) tables. `ncol` includes generated and hidden columns. `wr` is 1 for `WITHOUT ROWID` and `strict` is 1 for a `STRICT` table. `sql` gives the table definition.
+
+#### `tables_nosqlite`
+
+Same columns and ordering as [tables](#tables). Excludes table names matching the case-sensitive SQLite pattern `GLOB 'sqlite_*'`. A shadow table whose name falls outside that pattern is still included.
+
+#### `tables_columns`
+
+**Columns**  `tbl_name, cid, name, type, notnull, dflt_value, pk, hidden`. One row per main table column. `cid` is its zero-based position, `type` is its declared type, `"notnull"` is the NOT NULL flag, and `dflt_value` is the default SQL expression or NULL. `pk` is the one-based position in the primary key, or 0 for other columns.
+
+`hidden` describes the column kind. Its values are `normal` for an ordinary column, `hidden` for a hidden virtual-table column, `dynamic` for a VIRTUAL generated column, and `stored` for a STORED generated column. This view has no defined row order. To inspect the two generated columns in the [test schema](docs/ai-logs/test-schema/schema.sql), run the following query.
+
+```sql
+SELECT tbl_name, cid, name, hidden
+FROM information_schema.tables_columns
+WHERE tbl_name = 'pictures' AND hidden IN ('dynamic', 'stored')
+ORDER BY tbl_name, cid;
+```
+
+The `ascii_id` column is `dynamic` and `path` is `stored`.
+
+#### `views`
+
+**Columns**  `tbl_name, type, ncol, wr, strict, sql`. One row per view in `main`, ordered by `type, tbl_name`. `tbl_name` is the view name, `type` is `view`, `ncol` is its column count, and `sql` is the view definition. `wr` and `strict` are NULL.
+
+#### `views_columns`
+
+**Columns**  `tbl_name, cid, name, type, notnull, dflt_value, pk, hidden`. One row per main view column, using the same column layout as [tables_columns](#tables_columns). `tbl_name` identifies the view, and `type` is the declared type SQLite reports, which can be empty for an expression. `notnull`, `pk`, and `hidden` are NULL. Use `ORDER BY tbl_name, cid` for declaration order.
+
+#### `triggers`
+
+**Columns**  `name, tbl_name, sql`. One row per main trigger, ordered by `tbl_name, name`. `tbl_name` identifies the table or view on which it fires. For example, the test schema's `collection_picture_paths__delete` trigger belongs to the `collection_picture_paths` view.
+
+#### `indexes`
+
+**Columns**  `tbl_name, name, unique, origin, partial, columns, desc, coll, sql`. One row per index reported for a main table, ordered by table and index name. `"unique"` and `partial` are 0/1 flags. `origin` identifies a `CREATE INDEX` statement (`c`), a `UNIQUE` constraint (`u`), or a primary key (`pk`).
+
+`columns`, `"desc"`, and `coll` contain JSON arrays in **index key order**. At the same position in the three arrays you get the column name (JSON `null` for an expression), its sort direction (0 ascending, 1 descending), and its collation. Auxiliary columns are excluded. `sql` contains the index definition when present in the catalog and is NULL for an automatic index.
+
+#### `indexes_nosqlite`
+
+Same columns and ordering as [indexes](#indexes). Excludes index names matching `GLOB 'sqlite_*'`, including names such as `sqlite_autoindex_item_1`.
+
+#### `fkeys`
+
+**Columns**  `src_table, src_cols, dst_table, dst_cols, on_update, on_delete, fk_id`. One row per foreign key declared on a main table, ordered by source table and destination table. The JSON arrays `src_cols` and `dst_cols` pair child and parent columns by position in the declaration, including composite keys. A destination element is JSON `null` when the declaration omits the parent column name. `on_update` and `on_delete` report the declared actions. `fk_id` distinguishes constraints on the same source table.
+
+#### `fkey_src_indexes`
+
+**Columns**  `src_table, src_cols, candidate_index, index_columns`. For each foreign key, lists indexes on the child table whose leading column names match `src_cols` in order. `index_columns` contains the candidate's full key as a JSON array, so it can include trailing columns. Several candidates yield several rows. When none matches, the foreign key still appears with both index fields NULL. The view orders by source table, candidate index name, and source columns. Candidate status describes a column-prefix match. Use the [indexes](#indexes) view to inspect a candidate's collation and partial predicate.
+
+## Activation and configuration
+
+### `isa(schema, suffix)`
+
+Call `SELECT isa();` directly to activate the default attachment. `isa(schema)` chooses an attachment name, and `isa(schema, suffix)` also appends a suffix to each public view name. A successful call returns one row containing SQL NULL.
+
+| Connection state | Result of calling `isa` |
+| --- | --- |
+| Fresh activation | Attach a private in-memory database and create the views. Omitted, NULL, or empty arguments independently select `information_schema` and the empty suffix. |
+| Previously activated name is still attached | A call with zero, one, or two arguments succeeds immediately. The current attachment and names stay in use. |
+| Previously activated schema has been detached | Resolve both arguments afresh. `isa()` creates `information_schema` with unsuffixed names, even if startup environment variables still specify custom names. |
+| Fresh target name is already occupied | Activation fails and preserves the existing database. Choose a free name to retry. |
+
+Names are unquoted ASCII identifiers. A schema name has 1–18 characters from `A–Z`, `a–z`, `0–9`, and underscore. The first character must be a letter or underscore, and the complete name must pass SQLite's keyword check. A suffix allows the same characters in any position, up to six characters. For example, `isa('meta', '_info')` creates `meta.tables_info`. The corresponding helper is always `infoschema_tables`.
+
+Starting with the **default attachment already active**, run this sequence outside a transaction.
+
+```sql
+DETACH information_schema;
 SELECT isa('meta', '_info');
-SELECT * FROM meta.databases_info;
+SELECT name FROM meta.databases_info ORDER BY seq;
 DETACH meta;
 SELECT isa();
+SELECT name FROM information_schema.databases ORDER BY seq;
 ```
 
-In DB Browser for SQLite with Info Schema bundled into the SQLite amalgamation, run `SELECT isa();` directly in **Execute SQL**. It returns one row containing NULL, which may look blank in the result grid. Run `PRAGMA database_list;` to see the attached schema. In DB Browser 3.13.1 the **Database Structure** tree can still show its previous contents after activation. Switch to **Database Structure** and press **F5** to display the attached schema and its views.
+### Startup settings
 
-After `DETACH information_schema;`, the same call recreates the default views even inside the editor's savepoint. Reverting pending changes rolls back your edits and leaves those views usable. Builds using only SQLite's public API (including loadable extensions) require autocommit for fresh activation. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
+Set the environment before opening a bundled connection or loading the extension. Automatic activation reads the two naming variables independently and applies the same validation as `isa`. Invalid names fail initialization. Explicit calls to `isa` use their SQL arguments and defaults.
 
-## Build and load
+| `SQLITE_INFOSCHEMA_NAME` | `SQLITE_INFOSCHEMA_SUFFIX` | Example public view |
+| --- | --- | --- |
+| Unset or empty | Unset or empty | `information_schema.tables` |
+| `meta` | Unset or empty | `meta.tables` |
+| Unset or empty | `_info` | `information_schema.tables_info` |
+| `meta` | `_info` | `meta.tables_info` |
 
-Use SQLite 3.44 or later for the headers and runtime. The inventories use virtual tables, the reference PRAGMAs, and JSON aggregates with ordered inputs. The following commands build the single-file extension with headers in the compiler's include path. Supply an include directory with `-I` or `/I` when needed.
+At runtime, an unset or empty `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`, or the exact string `0`, allows automatic activation. Every other value, including `1`, `00`, and `false`, suppresses startup activation and skips both naming variables. The connection can then call `SELECT isa('meta', '_info');` directly. Scripts using the former `OMIT_INFOSCHEMA_AUTOACTIVATE` spelling should use the current name.
 
-Linux:
+At compile time, **defining** `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` suppresses automatic activation for that build, even if defined as `0`. The SQL activation function remains available.
+
+### Transactions
+
+The loadable extension and other builds using only SQLite's public API require autocommit for a **fresh** activation. Finish the caller's transaction first. The amalgamated core can activate inside an open transaction or savepoint. It finishes the new attachment's private transaction separately, so rolling back caller edits leaves the views usable. An already-active connection accepts a repeated `isa()` in either build mode.
+
+### DB Browser for SQLite
+
+**“No database file opened” when creating an in-memory table.** In affected builds, **File → New In-Memory Database** could leave the table dialog's schema selector empty. Creating `q` then generated `CREATE TABLE ""."q"` and failed. DB Browser first probes the database on a temporary read-only connection. Failure to activate there can prevent the editor from opening the database at all. Use a DB Browser build linked to the corrected SQLite core. It opens the companion database with `mode=memory&cache=private`, enabling URI processing for that attachment and then restoring the original flags. The probe retains its original access to `main`. Reopen an in-memory database and create `q` with `Field1 INTEGER` to verify the dialog targets `main`. [Original attachment fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/c7fe8a9a1911ddf5540b549d8f00a1bf2490c8f2)
+
+**Manual activation in Execute SQL.** DB Browser can wrap an editor query in a savepoint and fetch its result again with `LIMIT 50 OFFSET 0`. Earlier implementations could lose the newly created views when the caller reverted pending edits. With the corrected amalgamated core, execute `DETACH information_schema;` and `SELECT isa();` as separate statements. Fetch the single NULL result (it can look blank), then run `PRAGMA database_list;` to confirm the attachment. **Database Structure → F5** refreshes a stale tree in DB Browser 3.13.1. **Revert Changes** rolls back outstanding edits to `main` while preserving the attached views. [Original savepoint fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/0c4025f3d524aa3ca0275d1747cf5d1ca737e8f3) · [DB Browser and SQLiteStudio verification](docs/dev/features/004_e34749d-remaining-inventories/2.2.md)
+
+## Extension architecture
+
+Consider a scan of `meta.tables_columns_info` after `isa('meta', '_info')` activates the connection.
+
+1. The public view `meta.tables_columns_info` selects from `infoschema_tables_columns`. This fixed-name, eponymous-only virtual table is available directly after registration. Both interfaces return the same columns and values.
+2. SQLite opens a cursor on the shared virtual-table implementation. When the scan starts, the helper prepares its complete inventory SELECT on the caller's connection. For this inventory the SELECT reads the companion view `meta.tables_info`. That view supplies the names of tables in `main`.
+3. For each table name the SELECT calls `pragma_table_xinfo(t.tbl_name, 'main')`. The second argument fixes the inspected database even when a TEMP table has the same name. The cursor steps its statement and returns SQLite values, preserving integers, text and NULLs. A second cursor owns a separate statement.
+
+The helper executes its SELECT on the connection, which lets an attached view expose `main` metadata. `infoBestIndex()` offers a full scan for each inventory. SQLite applies caller predicates to the rows it receives. Each helper declares itself `SQLITE_VTAB_INNOCUOUS` for use by views with `trusted_schema=OFF`. The scalar `isa` function changes connection state and is registered `SQLITE_DIRECTONLY`.
+
+SQLite owns the activation record for each connection. It remembers the last successfully activated schema, its suffix, and how many modules have been registered. Modules survive `DETACH`. A fresh activation creates views under the new names, and dependent scans resolve those names using the connection's updated record.
+
+## Building, embedding, and testing
+
+**Requirements.** Use SQLite 3.44 or later for the headers and runtime, with virtual tables, the reference PRAGMAs, and JSON support. The index and foreign-key queries use ordered JSON aggregates. Releases distribute the single source file `infoschema.c` and `infoschema.c.sha256`. The source archive includes the build scripts and tests. [Releases](https://github.com/pchemguy/SQLiteInfoSchema/releases)
+
+### Loadable extension
+
+From the repository root on Linux, with `sqlite3.h` and `sqlite3ext.h` in the compiler's include path, build the shared library.
 
 ```sh
 cc -std=c11 -O2 -fPIC -shared src/infoschema.c -o infoschema.so
 ```
 
-Windows from an MSVC developer command prompt:
+On Windows, build the DLL from an MSVC developer command prompt.
 
 ```bat
 cl /nologo /std:c11 /O2 /LD src\infoschema.c /link /OUT:infoschema.dll
 ```
 
-In the SQLite shell run `.load ./infoschema`. For a custom SQLite core, compile the source with `SQLITE_CORE` and register `sqlite3InfoschemaInit(sqlite3 *)` in the database-open dispatcher. The repository's bundling scripts recognize this entry with `SQLITE_ENABLE_INFOSCHEMA`.
+Supply a header directory with `-I` or `/I` as needed. For a standalone source download, use its local path in place of `src/infoschema.c`. Load the resulting library into an SQLite shell that supports extension loading using `.load ./infoschema`. The [quick-start query](#quick-start) verifies the public SQL interface.
 
-## Run the tests
+### Bundled SQLite core
 
-Run `python -m pytest -q` from the repository root with pytest and an FTS5-enabled SQLite runtime. If Python uses the custom SQLite core with Info Schema built in, leave `INFOSCHEMA_EXTENSION` unset. To test the loadable build with stock SQLite, set `INFOSCHEMA_EXTENSION` to its absolute path. Both modes exercise automatic and manual activation. The catalog tests use [the local schema fixture](infoschema/tests/schema.sql). Release downloads provide `infoschema.c` and its SHA-256 checksum.
+The project baseline is **SQLiteExtensionTemplate**. Its Alphabet example illustrates the C initializer, per-connection dispatcher, build hook, and Python test setup used here. Info Schema provides its own source, SQL interface and test fixture. [SQLiteExtensionTemplate](https://github.com/pchemguy/SQLiteExtensionTemplate)
+
+In the bundled build, `sqlite3InfoschemaInit(sqlite3 *)` is the core entry point. The generated `sqlite3ExtraAutoExtInit` dispatcher calls this initializer on each new connection when the build enables `SQLITE_ENABLE_INFOSCHEMA`. This repository's Windows hook stages `infoschema.c` from the source cache, patches the dispatcher and bundles the file into the amalgamation. On a cache miss the hook downloads the source from `main`. When testing a local change, check which source file the hook actually staged. [Info Schema build hook](sqlite_ext_infoschema.bat) · [Dispatcher generator](tool/patch_sqlite_misc_autoext.tcl)
+
+The main **SQLite-ICU-MinGW** harness ships platform-specific drivers and Info Schema hooks. Use its platform guide for prerequisites, presets and output paths. [Current harness](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current)
+
+| Platform | Driver and guide |
+| --- | --- |
+| Windows with MSVC | `sqlite_msbuild.bat` uses SQLite's `Makefile.msc` and discovers project extension hooks when `USE_EXTRAS=1`. [Current/MSVC](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/MSVC) |
+| Linux with GCC | `sqlite_build.sh` builds the CLI and SQLite libraries. The default `full` preset includes enabled project extension hooks. [Current/GCC](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC) |
+
+### Run the tests
+
+Run `python -m pytest -q` from the repository root with pytest and an FTS5-enabled SQLite runtime. For the loadable build, point `INFOSCHEMA_EXTENSION` at the absolute path to the extension before starting pytest. For the bundled build, use Python linked against the custom SQLite library and leave `INFOSCHEMA_EXTENSION` unset.
+
+The suite loads a local copy of the pictures-and-collections schema and compares helpers and public views with the canonical queries on the same connection at both `trusted_schema` settings. Independent assertions check the expected rows for cases such as same-named TEMP objects, expression indexes and composite foreign keys. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Fixture used by pytest](infoschema/tests/schema.sql) · [SQL surface tests](infoschema/tests/test_sql_surface.py)
+
+## Guide to `src/infoschema.c`
+
+The extension ships as one C file. Its embedded header brings the inventory declarations together so a reader can review one view from its public definition down to the SQL that supplies its rows. The implementation below the header handles registration, naming, and scans for the whole family. [Source](src/infoschema.c)
+
+| To understand or change | Start here |
+| --- | --- |
+| An inventory's public name, columns, or query | `Inventory` and `inventories[]`. Each descriptor gives the fixed `moduleName`, virtual-table `tableDeclaration`, full `selectSql` and public `viewTemplate`. |
+| The SQLite callback interface | The embedded header holds the callback prototypes and `infoModule`. The definitions below it are shared by all descriptors. |
+| One scan's lifetime | `infoConnect()` declares the columns and marks the helper innocuous. `infoOpen()` allocates an `InfoCursor`. `infoFilter()` calls `prepareInventory()` and starts the scan. `infoNext()` advances, `infoColumn()` forwards the value, and `infoClose()` finalizes the statement. |
+| Public names and references to other views | `validateName()` checks identifier rules. `renderSql()` substitutes schema and suffix into view definitions and dependent SELECTs. `prepareInventory()` prepares independent SELECTs directly. |
+| Activation and error recovery | `sqlite3_infoschema_init()` (loadable) and `sqlite3InfoschemaInit()` (core) both call `infoschemaInit()`. `autoactivate()` handles startup settings and `activateSql()` handles SQL arguments. `infoschemaInitActivate()` coordinates attachment, view creation, module registration and cleanup on failure. `finishAttachedSchema()` contains the amalgamation-specific transaction handling. |
+
+### Adding or changing an inventory
+
+1. **Start with a runnable SQL definition.** Edit the [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) and exercise it against the [test database schema](docs/ai-logs/test-schema/schema.sql). Select concrete expected rows as well as examples that should be absent.
+2. **Keep the full query together.** In the embedded header, use one descriptor for each inventory. Store complete SQL statements as adjacent C string literals, preserving SQL indentation and line breaks. Put the virtual-table column declaration next to the SELECT so names, order and value types can be reviewed together. All inventories use the same cursor callbacks.
+3. **Distinguish a companion view from an inspected object.** Write companion references as `information_schema.<view>__demo` in the template. The renderer copies the SQL, pads a shorter schema on the left and a shorter suffix on the right, and replaces the fixed-width slots while scanning the original template. Genuine catalog references remain literal, for example `main.sqlite_schema` or the `'main'` argument of `pragma_index_xinfo`. This leaves joins, predicates and ordering visible in the SQL.
+4. **Preserve the C layout.** Keep constants, SQL, file-scope typedefs, and standard module callback prototypes in the embedded header. Use one field per line and align designated initializers. Use one blank line between logical blocks within a function and two between function definitions. These conventions make the common callbacks and per-inventory differences easy to locate. [Contributor guidance](AGENTS.md)
+5. **Verify both SQL interfaces.** Update this reference and the inventory names expected by the tests. Compare the public view and helper against the reference SELECT, then add a separate expected-result assertion for the behavior being introduced. The latter caught the case where a TEMP index supplied the wrong metadata to both copies of a query. [Inventory comparisons](infoschema/tests/test_inventories.py) · [Regression tests](infoschema/tests/test_sql_surface.py)
+
+[Project brief](docs/dev/PROJECT.md) · [Development workflow](SDD-MANAGER.md) · [AI-assisted development disclosure](AI_DISCLOSURE.md) · [License](LICENSE)

@@ -1,0 +1,7 @@
+# README revision verification
+
+A-001 reorganized the README around the first query, the two-part view reference, activation, DB Browser, architecture, build integration and the C source guide. The reference gives each inventory a linkable entry and lists the stats metrics. The worked examples link the canonical SQL and the pictures-and-collections schema. The build section identifies SQLiteExtensionTemplate as the baseline and links the main SQLite-ICU-MinGW harness and both platform guides.
+
+On Linux, the five README SQL blocks ran against the loadable extension on SQLite 3.46.1 and the bundled core on SQLite 3.50.4. The checks verified the foreign-key candidate before and after creating its index, generated column labels, custom activation from the default attachment, and the return to default names. They compared all 18 view entries and their column lists with live results, checked stats keys with the fixture, ran the standalone reference script, loaded the sample data, and validated local links and section anchors. The documented Linux extension build succeeded, and both pytest runs passed all 113 cases.
+
+The DB Browser notes were checked against both V1 fixes, the current C implementation and the existing desktop verification report. The external baseline and both harness guides were inspected. Native Windows compilation and fresh desktop runs were outside this documentation revision.

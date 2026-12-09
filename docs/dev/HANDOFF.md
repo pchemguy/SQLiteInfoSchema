@@ -39,3 +39,7 @@ The [SQL surface coverage review](reviews/005_3d8fd37-sql-surface-coverage/REVIE
 ## Revision 006_8370820
 
 Revision 006 corrects the TEMP-shadowing defect recorded in [issue 24](https://github.com/pchemguy/SQLiteInfoSchema/issues/24). The [revision report](reviews/006_8370820-main-pragma-lookups/REVISION-REPORT.md) records both full-suite runs and the standalone reference SQL check.
+
+## Revision 007_adb8131
+
+The [README](../../README.md) now contains the SQL reference, activation and client guidance, harness integration, architecture and C source guide. The [revision report](reviews/007_adb8131-readme/REVISION-REPORT.md) records the verified examples and both test runs.
