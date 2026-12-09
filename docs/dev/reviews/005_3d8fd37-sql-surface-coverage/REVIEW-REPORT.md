@@ -1,0 +1,14 @@
+# SQL coverage review at v0.2.0
+
+All 18 canonical queries were already compared with both SQL surfaces under both trusted_schema settings. Of the 42 collected cases, 35 cover activation and seven cover inventories and related behavior. The parity comparison uses the same SQL logic on the same connection. It detects translation mistakes but can agree with a defect in the reference. Its single loop also stops at the first discrepancy.
+
+| Finding | Inventories | Evidence and missing discrimination | Recheck |
+| --- | --- | --- | --- |
+| F-001 | collations, compile_options, functions, modules, pragmas, databases | Mostly reference comparisons. Fixed SQL expectations can distinguish arities, exact compile-option splitting, module filtering, live registration and attach/detach. | Compare with native SQL values and controlled registrations across both interfaces. |
+| F-002 | stats | Parity can reproduce a bad reference count or conversion. Counts and storage classes can be tested independently. | Set known PRAGMA values, change the catalog and register multiple arities for one function name. |
+| F-003 | main_schema, tables, tables_nosqlite, tables_columns, views, views_columns, triggers | Rich fixture but few independent assertions about system filtering, generated and hidden columns, NULL fields and object ownership. | Use fixed expected values for representative objects and exclude unrelated schemas. |
+| F-004 | indexes, indexes_nosqlite, fkeys, fkey_src_indexes | Reference SQL and fixture exercise JSON aggregation and prefix matching. A single expected result derived from the same SQL cannot independently validate key order, expression NULLs, unmatched keys or rejection of wrong-order indexes. | Assert concrete index and FK rows, including a wider matching candidate and near misses. |
+| F-005 | tables_columns, views_columns, indexes, indexes_nosqlite, fkeys, fkey_src_indexes | A same-named TEMP object changes unqualified PRAGMA lookups in the canonical queries. Both Linux builds returned the TEMP column and index for the main table and lost its FK and candidate. | Assert main metadata while conflicting TEMP objects exist. Track each affected inventory as a strict expected failure until its production contract is restored. |
+| F-006 | All helpers and public views | Existing cursors omit direct helper rowid reads. The authorizer rejects preparation, leaving stepping failures untested. Stored-view reads, write rejection, and empty results merit SQL-level checks. | Exercise these paths from SQL and retry a failed scan after repairing an invalid view. |
+
+The initial review compares actual SQL behavior, the public view reference and both fixture/test files. Native allocator failure injection, Windows-specific initialization, and performance are outside this SQL-surface review.
