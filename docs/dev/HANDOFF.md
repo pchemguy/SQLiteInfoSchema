@@ -51,3 +51,5 @@ A-003 documents the Browse Data crash trigger, SQL workaround and upstream fix f
 ## Revision 008_42f189e
 
 The [source comment review](reviews/008_42f189e-source-comments/REVIEW-REPORT.md) covers the descriptor table, cursor callbacks, activation and both entry points. The [revision plan](reviews/008_42f189e-source-comments/REVISION-PLAN.md) tracks the comment-only change on revision/008_42f189e-source-comments, returning to main.
+
+A-001 is complete. The [revision report](reviews/008_42f189e-source-comments/REVISION-REPORT.md) records matching preprocessor output in four configurations and 113 passing tests on each runtime.
