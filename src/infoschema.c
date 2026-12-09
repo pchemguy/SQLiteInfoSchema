@@ -1,6 +1,9 @@
-/* SQLite Info Schema: live reflection views on an attached in-memory database. */
+/* 
+** SQLite Info Schema: live reflection views on an attached in-memory database.
+*/ 
 
-/************** Begin embedded infoschema.h *********************************/
+
+/************** Begin  candidate infoschema.h ******************************************/
 #ifndef INFOSCHEMA_H
 #define INFOSCHEMA_H
 
@@ -10,9 +13,11 @@
 # include "sqlite3ext.h"
   SQLITE_EXTENSION_INIT1
 #endif
+
 #if defined(_WIN32) && !defined(SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE)
 # include <windows.h>
 #endif
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -27,6 +32,24 @@ typedef struct {
     const char *query;
     const char *view;
 } Inventory;
+
+typedef struct {
+    sqlite3_vtab base;
+    sqlite3 *db;
+    const Inventory *inventory;
+} InfoTable;
+
+typedef struct {
+    sqlite3_vtab_cursor base;
+    sqlite3_stmt *rows;
+    sqlite3_int64 rowid;
+    int eof;
+} InfoCursor;
+
+typedef struct {
+    char schema[sizeof(IS_SCHEMA)];
+    int registered;
+} Activation;
 
 static const Inventory inventories[] = {
     {
@@ -113,21 +136,12 @@ static const sqlite3_module infoModule = {
     .xFilter = infoFilter, .xNext = infoNext, .xEof = infoEof,
     .xColumn = infoColumn, .xRowid = infoRowid
 };
-#endif
-/************** End embedded infoschema.h ***********************************/
 
-typedef struct {
-    sqlite3_vtab base;
-    sqlite3 *db;
-    const Inventory *inventory;
-} InfoTable;
 
-typedef struct {
-    sqlite3_vtab_cursor base;
-    sqlite3_stmt *rows;
-    sqlite3_int64 rowid;
-    int eof;
-} InfoCursor;
+#endif /* INFOSCHEMA_H */
+/************** End of candidate infoschema.h ******************************************/
+/* #include "infoschema.h" */
+
 
 static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
                        sqlite3_vtab **out, char **error) {
@@ -216,7 +230,9 @@ static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
     return SQLITE_OK;
 }
 
+
 /* Scan the original template so replacement text is never interpreted again. */
+
 static char *renderView(const char *source, const char *schema, const char *suffix) {
     char *sql = sqlite3_mprintf("%s", source);
     const char *pos;
@@ -237,10 +253,6 @@ static char *renderView(const char *source, const char *schema, const char *suff
     return sql;
 }
 
-typedef struct {
-    char schema[sizeof(IS_SCHEMA)];
-    int registered;
-} Activation;
 
 static int readName(sqlite3_value *arg, int isSchema, const char **name) {
     const unsigned char *text;
@@ -264,8 +276,9 @@ static int readName(sqlite3_value *arg, int isSchema, const char **name) {
     return SQLITE_OK;
 }
 
+
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
-                                 const char *suffix, char **error) {
+                                  const char *suffix, char **error) {
     char attach[64], detach[64];
     int i, rc;
     /* ATTACH survives rollback, while CREATE VIEW in a caller transaction does not. */
@@ -308,6 +321,7 @@ failed:
     return rc;
 }
 
+
 static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3 *db = sqlite3_context_db_handle(ctx);
     Activation *state = sqlite3_user_data(ctx);
@@ -333,6 +347,7 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3_free(error);
 }
 
+
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
 static int omitAutoactivate(void) {
 #ifdef _WIN32
@@ -341,9 +356,10 @@ static int omitAutoactivate(void) {
 #else
     const char *value = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
     return value && *value;
-#endif
+#endif /* _WIN32 */
 }
-#endif
+#endif  /* SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE */
+
 
 static int infoschemaInit(sqlite3 *db, char **error) {
     Activation *state = sqlite3_malloc(sizeof(*state));
@@ -372,11 +388,18 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     return rc;
 }
 
+
 #ifdef SQLITE_CORE
+
+
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db, NULL);
 }
+
+
 #else
+
+
 # ifdef _WIN32
 __declspec(dllexport)
 # endif
@@ -384,4 +407,6 @@ int sqlite3_infoschema_init(sqlite3 *db, char **error, const sqlite3_api_routine
     SQLITE_EXTENSION_INIT2(api);
     return infoschemaInit(db, error);
 }
-#endif
+
+
+#endif /* SQLITE_CORE */
