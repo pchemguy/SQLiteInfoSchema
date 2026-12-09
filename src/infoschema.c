@@ -343,29 +343,16 @@ static char *renderView(const char *source, const char *schema, const char *suff
 }
 
 
-static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
+static int validateName(const char *text, size_t length, NameKind kind, const char **name) {
     const int isSchema = (kind == SCHEMA_NAME);
-    const unsigned char *text;
     size_t maxLength = isSchema ? IS_SCHEMA_WIDTH : IS_SUFFIX_WIDTH;
-    int length;
-    int i;
+    size_t i;
 
     *name = isSchema ? IS_SCHEMA : "";
-    if (!arg || sqlite3_value_type(arg) == SQLITE_NULL) {
-        return SQLITE_OK;
-    }
-    if (sqlite3_value_type(arg) != SQLITE_TEXT) {
-        return SQLITE_ERROR;
-    }
-    text = sqlite3_value_text(arg);
-    if (!text) {
-        return SQLITE_NOMEM;
-    }
-    length = sqlite3_value_bytes(arg);
     if (!length) {
         return SQLITE_OK;
     }
-    if ((size_t)length > maxLength) {
+    if (length > maxLength) {
         return SQLITE_ERROR;
     }
     for (i = 0; i < length; ++i) {
@@ -378,11 +365,28 @@ static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
             return SQLITE_ERROR;
         }
     }
-    if (isSchema && sqlite3_keyword_check((const char *)text, length)) {
+    if (isSchema && sqlite3_keyword_check(text, (int)length)) {
         return SQLITE_ERROR;
     }
-    *name = (const char *)text;
+    *name = text;
     return SQLITE_OK;
+}
+
+
+static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
+    const unsigned char *text;
+
+    if (!arg || sqlite3_value_type(arg) == SQLITE_NULL) {
+        return validateName(NULL, 0, kind, name);
+    }
+    if (sqlite3_value_type(arg) != SQLITE_TEXT) {
+        return SQLITE_ERROR;
+    }
+    text = sqlite3_value_text(arg);
+    if (!text) {
+        return SQLITE_NOMEM;
+    }
+    return validateName((const char *)text, (size_t)sqlite3_value_bytes(arg), kind, name);
 }
 
 
@@ -566,13 +570,73 @@ static int omitAutoactivate(void) {
     return value && *value;
 #endif /* _WIN32 */
 }
+
+
+static int readStartupName(NameKind kind, char *out) {
+    const char *name;
+    int rc;
+#ifdef _WIN32
+    const wchar_t *key = kind == SCHEMA_NAME ? L"SQLITE_INFOSCHEMA_NAME" : L"SQLITE_INFOSCHEMA_SUFFIX";
+    wchar_t wide[sizeof(IS_SCHEMA)];
+    char text[sizeof(IS_SCHEMA)];
+    DWORD length;
+    DWORD i;
+
+    SetLastError(ERROR_SUCCESS);
+    length = GetEnvironmentVariableW(key, wide, sizeof(wide) / sizeof(wide[0]));
+    if (!length) {
+        DWORD error = GetLastError();
+        if (error != ERROR_SUCCESS && error != ERROR_ENVVAR_NOT_FOUND) {
+            return SQLITE_ERROR;
+        }
+    }
+    if (length >= sizeof(text)) {
+        return SQLITE_ERROR;
+    }
+    for (i = 0; i < length; ++i) {
+        if (wide[i] > 127) {
+            return SQLITE_ERROR;
+        }
+        text[i] = (char)wide[i];
+    }
+    text[length] = '\0';
+    rc = validateName(text, length, kind, &name);
+#else
+    const char *key = kind == SCHEMA_NAME ? "SQLITE_INFOSCHEMA_NAME" : "SQLITE_INFOSCHEMA_SUFFIX";
+    const char *text = getenv(key);
+
+    rc = validateName(text, text ? strlen(text) : 0, kind, &name);
+#endif
+    if (rc == SQLITE_OK) {
+        memcpy(out, name, strlen(name) + 1);
+    }
+    return rc;
+}
+
+
+static int autoactivate(sqlite3 *db, Activation *state, char **error) {
+    char schema[sizeof(IS_SCHEMA)];
+    char suffix[sizeof(IS_SUFFIX)];
+    int rc = readStartupName(SCHEMA_NAME, schema);
+
+    if (rc == SQLITE_OK) {
+        rc = readStartupName(VIEW_SUFFIX, suffix);
+    }
+    if (rc != SQLITE_OK) {
+        if (error) {
+            *error = sqlite3_mprintf("invalid information schema name or view suffix");
+        }
+        return rc;
+    }
+    return infoschemaInitActivate(db, state, schema, suffix, error);
+}
 #endif  /* SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE */
 
 
 static int infoschemaInit(sqlite3 *db, char **error) {
     Activation *state = sqlite3_malloc(sizeof(*state));
     int registeredModules;
-    int attached;
+    char attached[sizeof(IS_SCHEMA)];
     int rc = SQLITE_OK;
 
     if (!state) {
@@ -581,7 +645,7 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     memset(state, 0, sizeof(*state));
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
     if (!omitAutoactivate()) {
-        rc = infoschemaInitActivate(db, state, IS_SCHEMA, "", error);
+        rc = autoactivate(db, state, error);
     }
 #else
     (void)error;
@@ -589,7 +653,7 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     /* Registration transfers state to SQLite, even when registration fails.
        Save the cleanup information before making that call. */
     registeredModules = state->registeredModules;
-    attached = state->activeSchema[0] != 0;
+    memcpy(attached, state->activeSchema, sizeof(attached));
     if (rc == SQLITE_OK) {
         rc = sqlite3_create_function_v2(db, "isa", -1, SQLITE_UTF8 | SQLITE_DIRECTONLY,
                                         state, activateSql, NULL, NULL, sqlite3_free);
@@ -599,8 +663,8 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     } else {
         sqlite3_free(state);
     }
-    if (attached) {
-        sqlite3_exec(db, "DETACH " IS_SCHEMA, NULL, NULL, NULL);
+    if (attached[0]) {
+        detachAfterFailure(db, attached, rc, error);
     }
     while (registeredModules > 0) {
         --registeredModules;

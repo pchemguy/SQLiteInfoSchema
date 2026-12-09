@@ -19,3 +19,5 @@ A-001 completed and the [revision report](reviews/001_23acea1-infoschema-tests/R
 ## Revision 002_4cd1778
 
 The [startup naming campaign](reviews/002_4cd1778-startup-names/REVISION-PLAN.md) tracks the requested automatic activation settings on revision/002_4cd1778-startup-names. The integration target is main.
+
+A-001 is complete. The [revision report](reviews/002_4cd1778-startup-names/REVISION-REPORT.md) records regression coverage and desktop verification for return to main.

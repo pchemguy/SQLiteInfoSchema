@@ -116,3 +116,48 @@ def test_maximum_width_and_fresh_defaults(connection):
     db.execute(f"DETACH {name}")
     db.execute("SELECT isa('restarted', NULL)")
     db.execute("SELECT * FROM restarted.collations").fetchall()
+
+
+@pytest.mark.parametrize("name,suffix,expected_schema,expected_suffix", [
+    ("custom", None, "custom", ""),
+    (None, "_x", "information_schema", "_x"),
+    ("abcdefghijklmnopqr", "ABC123", "abcdefghijklmnopqr", "ABC123"),
+    ("", "9", "information_schema", "9"),
+    ("custom", "", "custom", ""),
+    ("", "", "information_schema", ""),
+])
+def test_startup_names(connection, monkeypatch, name, suffix, expected_schema, expected_suffix):
+    for key, value in [("SQLITE_INFOSCHEMA_NAME", name), ("SQLITE_INFOSCHEMA_SUFFIX", suffix)]:
+        if value is None:
+            monkeypatch.delenv(key, raising=False)
+        else:
+            monkeypatch.setenv(key, value)
+    db = connection()
+    names = {row[0] for row in db.execute(
+        f"SELECT name FROM {expected_schema}.sqlite_schema WHERE type='view'"
+    )}
+    inventories = {"collations", "compile_options", "functions", "modules",
+                   "pragmas", "databases", "main_schema"}
+    assert names == {view + expected_suffix for view in inventories}
+    db.execute(f"SELECT * FROM {expected_schema}.collations{expected_suffix}").fetchall()
+    db.execute(f"DETACH {expected_schema}")
+    db.execute("SELECT isa()")
+    db.execute("SELECT * FROM information_schema.collations").fetchall()
+
+
+@pytest.mark.parametrize("key,value", [
+    ("SQLITE_INFOSCHEMA_NAME", "select"),
+    ("SQLITE_INFOSCHEMA_NAME", "9meta"),
+    ("SQLITE_INFOSCHEMA_NAME", "a" * 19),
+    ("SQLITE_INFOSCHEMA_SUFFIX", "1234567"),
+    ("SQLITE_INFOSCHEMA_SUFFIX", "_é"),
+])
+def test_invalid_startup_name(connection, monkeypatch, key, value):
+    monkeypatch.setenv(key, value)
+    with pytest.raises(sqlite3.DatabaseError):
+        connection()
+    db = connection(manual=True)
+    db.execute("SELECT isa()")
+    db.execute("SELECT * FROM information_schema.collations").fetchall()
+    monkeypatch.delenv(key)
+    connection().execute("SELECT * FROM information_schema.collations").fetchall()
