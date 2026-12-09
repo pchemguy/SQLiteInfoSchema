@@ -38,7 +38,7 @@ The same identifier and length rules as `isa(schema, suffix)` apply. An invalid 
 
 After `DETACH meta;`, calling `SELECT isa();` creates `information_schema` with unsuffixed views (for example, `information_schema.collations`), even if both environment variables are still set. To recreate the custom names explicitly, call `SELECT isa('meta', '_info');` after detaching.
 
-To activate manually from the start, set `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. Any nonempty value, including `0`, suppresses startup activation. An unset or empty variable allows automatic activation. Update scripts that set the former `OMIT_INFOSCHEMA_AUTOACTIVATE` spelling. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
+To activate manually from the start, set `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. An unset variable, an empty string, or the exact string `0` allows automatic activation. Every other value (including `1`, `00`, and `false`) suppresses automatic activation and leaves `SELECT isa();` available. Update scripts that set the former `OMIT_INFOSCHEMA_AUTOACTIVATE` spelling. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
 
 ```sql
 SELECT isa('meta', '_info');

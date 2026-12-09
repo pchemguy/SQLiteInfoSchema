@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 
 import pytest
@@ -10,6 +11,27 @@ def test_default_and_live_collations(connection):
     expected = db.execute("SELECT name FROM pragma_collation_list ORDER BY name").fetchall()
     assert db.execute("SELECT * FROM information_schema.collations").fetchall() == expected
     assert db.execute("SELECT * FROM infoschema_collations").fetchall() == expected
+
+
+@pytest.mark.parametrize("value,autoactivates", [
+    (None, True), ("", True), ("0", True),
+    ("1", False), ("00", False), ("0 ", False), ("false", False),
+])
+def test_autoactivation_switch(monkeypatch, extension_path, value, autoactivates):
+    key = "SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE"
+    if value is None:
+        monkeypatch.delenv(key, raising=False)
+    else:
+        monkeypatch.setenv(key, value)
+    with closing(sqlite3.connect(":memory:")) as db:
+        if extension_path:
+            db.enable_load_extension(True)
+            db.load_extension(extension_path)
+        attached = {row[1] for row in db.execute("PRAGMA database_list")}
+        assert ("information_schema" in attached) == autoactivates
+        db.execute("SELECT isa()")
+        assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
+                          "WHERE type='view'").fetchone() == (7,)
 
 
 def test_old_omit_variable_allows_autoactivation(connection, monkeypatch):

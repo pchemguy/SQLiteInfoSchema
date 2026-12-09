@@ -563,11 +563,15 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
 static int omitAutoactivate(void) {
 #ifdef _WIN32
-    wchar_t value[2];
-    return GetEnvironmentVariableW(L"SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
+    wchar_t value[2] = {0};
+    DWORD length = GetEnvironmentVariableW(L"SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2);
+
+    /* A longer value exceeds the buffer and always suppresses activation. */
+    return length > 1 || (length == 1 && value[0] != L'0');
 #else
     const char *value = getenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE");
-    return value && *value;
+
+    return value && *value && strcmp(value, "0") != 0;
 #endif /* _WIN32 */
 }
 
