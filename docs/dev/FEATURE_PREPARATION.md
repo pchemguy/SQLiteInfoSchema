@@ -9,3 +9,5 @@ Campaign 004_e34749d starts at e34749d4719099d017a602369c2223a4080a4a17 on main.
 - FDOCS-003 — Architecture assessed against dependent template rendering.
 
 - FDOCS-004 — Existing callback decomposition retained with connection-local naming.
+
+- FDOCS-005 — Specification checked against canonical queries and accepted.
