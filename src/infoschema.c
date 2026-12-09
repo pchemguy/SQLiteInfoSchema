@@ -51,20 +51,25 @@ typedef struct {
     int registeredModules;
 } Activation;
 
+typedef enum {
+    SCHEMA_NAME,
+    VIEW_SUFFIX
+} NameKind;
+
 static const Inventory inventories[] = {
     {
-        .moduleName = "infoschema_collations",
+        .moduleName       = "infoschema_collations",
         .tableDeclaration = "CREATE TABLE x(name TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT name FROM pragma_collation_list ORDER BY name;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.collations__demo AS\n"
             "SELECT * FROM infoschema_collations;"
     },
     {
-        .moduleName = "infoschema_compile_options",
+        .moduleName       = "infoschema_compile_options",
         .tableDeclaration = "CREATE TABLE x(name TEXT, value TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT\n"
             "    iif(pos, substr(name, 1, pos - 1), name) AS name,\n"
             "    iif(pos, substr(name, pos + 1), NULL) AS value\n"
@@ -73,62 +78,62 @@ static const Inventory inventories[] = {
             "    FROM pragma_compile_options\n"
             ") AS raw\n"
             "ORDER BY name;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.compile_options__demo AS\n"
             "SELECT * FROM infoschema_compile_options;"
     },
     {
-        .moduleName = "infoschema_functions",
+        .moduleName       = "infoschema_functions",
         .tableDeclaration =
             "CREATE TABLE x(name TEXT, builtin INTEGER, type TEXT, enc TEXT, "
             "narg INTEGER, flags INTEGER)",
-        .selectSql =
+        .selectSql        =
             "SELECT name, builtin, type, enc, narg, flags\n"
             "FROM pragma_function_list\n"
             "ORDER BY builtin, name, narg;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.functions__demo AS\n"
             "SELECT * FROM infoschema_functions;"
     },
     {
-        .moduleName = "infoschema_modules",
+        .moduleName       = "infoschema_modules",
         .tableDeclaration = "CREATE TABLE x(name TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT name\n"
             "FROM pragma_module_list\n"
             "WHERE name NOT GLOB 'pragma_*'\n"
             "ORDER BY name;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.modules__demo AS\n"
             "SELECT * FROM infoschema_modules;"
     },
     {
-        .moduleName = "infoschema_pragmas",
+        .moduleName       = "infoschema_pragmas",
         .tableDeclaration = "CREATE TABLE x(name TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT name FROM pragma_pragma_list ORDER BY name;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.pragmas__demo AS\n"
             "SELECT * FROM infoschema_pragmas;"
     },
     {
-        .moduleName = "infoschema_databases",
+        .moduleName       = "infoschema_databases",
         .tableDeclaration = "CREATE TABLE x(seq INTEGER, name TEXT, file TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT seq, name, file FROM pragma_database_list\n"
             "ORDER BY seq;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.databases__demo AS\n"
             "SELECT * FROM infoschema_databases;"
     },
     {
-        .moduleName = "infoschema_main_schema",
+        .moduleName       = "infoschema_main_schema",
         .tableDeclaration = "CREATE TABLE x(type TEXT, name TEXT, tbl_name TEXT, sql TEXT)",
-        .selectSql =
+        .selectSql        =
             "SELECT s.type, s.name, s.tbl_name, s.sql\n"
             "FROM main.sqlite_schema AS s\n"
             "ORDER BY s.type, s.tbl_name, s.name;",
-        .viewTemplate =
+        .viewTemplate     =
             "CREATE VIEW information_schema.main_schema__demo AS\n"
             "SELECT * FROM infoschema_main_schema;"
     }
@@ -329,12 +334,6 @@ static char *renderView(const char *source, const char *schema, const char *suff
     }
     return sql;
 }
-
-
-typedef enum {
-    SCHEMA_NAME,
-    VIEW_SUFFIX
-} NameKind;
 
 
 static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
