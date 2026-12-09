@@ -471,8 +471,8 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
 static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3 *db = sqlite3_context_db_handle(ctx);
     Activation *state = sqlite3_user_data(ctx);
-    const char *schema;
-    const char *suffix;
+    const char *schema = IS_SCHEMA;
+    const char *suffix = "";
     char *error = NULL;
     int rc;
 
