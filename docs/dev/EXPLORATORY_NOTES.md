@@ -28,7 +28,11 @@
 
 ## Initial delivery scope
 
-- The initial campaign covers collations, compile_options, functions, modules, pragmas, databases and main_schema. Other reference queries remain available for future feature campaigns. The approved scope and exact columns are in [PROJECT.md](PROJECT.md).
+- The initial campaign covers collations, compile_options, functions, modules, pragmas, databases and main_schema. Campaign 004 covers the remaining reference queries. The approved scope and exact columns are in [PROJECT.md](PROJECT.md).
 - Follow V1's DB Browser savepoint fix in the amalgamated core. Commit only the newly attached private database so its views survive rollback of caller edits. Public-API builds require autocommit for fresh activation. Repeated activation while the recorded schema is attached remains a no-op inside transactions.
 
 - Automatic activation reads `SQLITE_INFOSCHEMA_NAME` and `SQLITE_INFOSCHEMA_SUFFIX` independently using the corresponding `isa()` argument rules. Omission bypasses both settings. Explicit activation uses SQL arguments.
+
+## Remaining inventories
+
+- Campaign 004 completes the [reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql). Dependent helpers resolve their companion views using the last successful schema and suffix on that connection. Ordered JSON aggregates require SQLite 3.44 or later with JSON support.

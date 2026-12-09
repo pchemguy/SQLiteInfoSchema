@@ -30,8 +30,4 @@ A-001 is complete. The [verification report](reviews/003_59e9600-rename-autoacti
 
 ## Feature 004_e34749d
 
-Remaining canonical inventories are in preparation. See FEATURE_PREPARATION.md and FEATURE_DOCS_TASKS.md for the authorized range, tracking and stage evidence.
-
-The autodoc pass completed through FEATURE-TASKS. Package QC and implementation are preapproved.
-
-Package QC passed. Integrate preparation, close milestone 5, and verify phase 2 tracking before T-004.
+Campaign 004 completes the reference SQL. Preparation merged at fc5253e and implementation milestone 2.1 closed after commit 0a6fb4c. Issues 22 and 23 track phase 2. The [campaign implementation report](features/004_e34749d-remaining-inventories/IMPLEMENTATION-REPORT.md) records the verified source for release 0.2.0. The [main task list](TASKS.md) owns the incorporated tasks; the campaign package retains the historical preparation records.
