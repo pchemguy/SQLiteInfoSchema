@@ -43,3 +43,5 @@ Revision 006 corrects the TEMP-shadowing defect recorded in [issue 24](https://g
 ## Revision 007_adb8131
 
 The [README](../../README.md) now contains the SQL reference, activation and client guidance, harness integration, architecture and C source guide. The [revision report](reviews/007_adb8131-readme/REVISION-REPORT.md) records the verified examples and both test runs.
+
+A-002 extends revision 007 after its initial merge at c745318. The DB Browser section includes the 3.13.1 GUI detach crash, a verified SQL workaround, and the maintainer's check with nightly 3.13.99.
