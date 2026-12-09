@@ -59,3 +59,5 @@ Maintain project-specific navigation and validated setup/check commands here as 
 Use one blank line between logical blocks inside a function. Use exactly two blank lines between function definitions. Keep a function's leading comment with its definition.
 
 Write each explicitly initialized struct field on its own line. Align the equals signs of designated initializers within each struct initializer.
+
+Place all file-scope `typedef` declarations in `src/infoschema.c` inside its embedded header section.
