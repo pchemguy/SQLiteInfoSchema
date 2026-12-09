@@ -269,8 +269,6 @@ def test_foreign_keys_with_the_same_destination(surface):
     ("fkeys", "src_table, dst_table", [("child", "parent")]),
     ("fkey_src_indexes", "candidate_index", [("ix_main",)]),
 ])
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="Issue #24: unqualified PRAGMA lookups pick the same-named TEMP object")
 def test_temp_shadow_preserves_main_metadata(surface, inventory, projection, expected):
     db, relation = surface
     db.executescript("""
@@ -288,8 +286,6 @@ def test_temp_shadow_preserves_main_metadata(surface, inventory, projection, exp
 
 
 @pytest.mark.parametrize("inventory", ["indexes", "indexes_nosqlite"])
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="Issue #24: index_xinfo resolves a same-named TEMP index")
 def test_temp_index_shadow_with_different_table_names(surface, inventory):
     db, relation = surface
     db.executescript("""

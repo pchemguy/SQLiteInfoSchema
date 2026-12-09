@@ -35,3 +35,7 @@ Campaign 004 completes the reference SQL. Preparation merged at fc5253e and impl
 ## Revision 005_3d8fd37
 
 The [SQL surface coverage review](reviews/005_3d8fd37-sql-surface-coverage/REVIEW-REPORT.md) covers all 18 inventories. The [revision report](reviews/005_3d8fd37-sql-surface-coverage/REVISION-REPORT.md) records A-001, both pytest runs, mutation checks and the open TEMP-shadowing defect. The campaign returns test and review changes to main.
+
+## Revision 006_8370820
+
+Revision 006 corrects the TEMP-shadowing defect recorded in [issue 24](https://github.com/pchemguy/SQLiteInfoSchema/issues/24). The [revision report](reviews/006_8370820-main-pragma-lookups/REVISION-REPORT.md) records both full-suite runs and the standalone reference SQL check.
