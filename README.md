@@ -13,15 +13,17 @@ Development uses [SDD Manager](SDD-MANAGER.md). See the [AI-assisted development
 
 ## Query the information schema
 
-After loading the extension, each connection has a private in-memory database named `information_schema`. Query any of its seven views with ordinary SQL.
+After loading the extension, each connection has a private in-memory database named `information_schema`. Query any of its views with ordinary SQL.
 
 ```sql
 SELECT * FROM information_schema.collations;
 SELECT name, narg FROM information_schema.functions WHERE name = 'substr';
 SELECT type, name, tbl_name, sql FROM information_schema.main_schema;
+SELECT tbl_name, name, hidden FROM information_schema.tables_columns ORDER BY tbl_name, cid;
+SELECT src_table, src_cols, candidate_index FROM information_schema.fkey_src_indexes;
 ```
 
-The [view reference](docs/dev/PROJECT.md) lists the columns, filters and order for all seven views. The main catalog follows the current transaction. Connection inventories reflect current registrations and attachments.
+The [view reference](docs/dev/PROJECT.md) lists the columns, filters and order for all 18 views. The main catalog follows the current transaction. Connection inventories reflect current registrations and attachments.
 
 ## Activation and naming
 
@@ -47,13 +49,13 @@ DETACH meta;
 SELECT isa();
 ```
 
-In DB Browser for SQLite with Info Schema bundled into the SQLite amalgamation, run `SELECT isa();` directly in **Execute SQL**. It returns one row containing NULL, which may look blank in the result grid. Run `PRAGMA database_list;` to see the attached schema. In DB Browser 3.13.1 the **Database Structure** tree can still show its previous contents after activation. Switch to **Database Structure** and press **F5** to display the attached schema and its seven views.
+In DB Browser for SQLite with Info Schema bundled into the SQLite amalgamation, run `SELECT isa();` directly in **Execute SQL**. It returns one row containing NULL, which may look blank in the result grid. Run `PRAGMA database_list;` to see the attached schema. In DB Browser 3.13.1 the **Database Structure** tree can still show its previous contents after activation. Switch to **Database Structure** and press **F5** to display the attached schema and its views.
 
-After `DETACH information_schema;`, the same call recreates all seven default views even inside the editor's savepoint. Reverting pending changes rolls back your edits and leaves those views usable. Builds using only SQLite's public API (including loadable extensions) require autocommit for fresh activation. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
+After `DETACH information_schema;`, the same call recreates the default views even inside the editor's savepoint. Reverting pending changes rolls back your edits and leaves those views usable. Builds using only SQLite's public API (including loadable extensions) require autocommit for fresh activation. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
 
 ## Build and load
 
-Use SQLite development headers providing `sqlite3.h` and `sqlite3ext.h` and a runtime with virtual tables and the reference PRAGMAs. The following commands build the single-file extension with headers in the compiler's include path. Supply an include directory with `-I` or `/I` when needed.
+Use SQLite 3.44 or later for the headers and runtime. The inventories use virtual tables, the reference PRAGMAs, and JSON aggregates with ordered inputs. The following commands build the single-file extension with headers in the compiler's include path. Supply an include directory with `-I` or `/I` when needed.
 
 Linux:
 
