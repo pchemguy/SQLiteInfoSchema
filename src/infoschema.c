@@ -21,6 +21,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+# define IS_MEMORY_DATABASE "file::memory:?mode=memory&cache=private"
+#else
+# define IS_MEMORY_DATABASE ":memory:"
+#endif
+#define IS_ATTACH_SQL "ATTACH '" IS_MEMORY_DATABASE "' AS "
+
 #define IS_SCHEMA "information_schema"
 #define IS_SUFFIX "__demo"
 #define IS_SCHEMA_WIDTH (sizeof(IS_SCHEMA) - 1)
@@ -435,9 +442,28 @@ static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc
 }
 
 
+static int attachInformationSchema(sqlite3 *db, const char *schema, char **error) {
+    char attach[sizeof(IS_ATTACH_SQL) + IS_SCHEMA_WIDTH];
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+    unsigned int savedFlags = db->openFlags;
+    int rc;
+#endif
+
+    sqlite3_snprintf(sizeof(attach), attach, IS_ATTACH_SQL "%s", schema);
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+    /* Enable URI parsing only for this private in-memory attachment. */
+    db->openFlags = savedFlags | SQLITE_OPEN_URI;
+    rc = sqlite3_exec(db, attach, NULL, NULL, error);
+    db->openFlags = savedFlags;
+    return rc;
+#else
+    return sqlite3_exec(db, attach, NULL, NULL, error);
+#endif
+}
+
+
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
                                   const char *suffix, char **error) {
-    char attach[sizeof("ATTACH ':memory:' AS ") + IS_SCHEMA_WIDTH];
     int rc;
 
     /* ATTACH survives rollback, while CREATE VIEW in a caller transaction does not. */
@@ -448,8 +474,7 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
         return SQLITE_ERROR;
     }
 
-    sqlite3_snprintf(sizeof(attach), attach, "ATTACH ':memory:' AS %s", schema);
-    rc = sqlite3_exec(db, attach, NULL, NULL, error);
+    rc = attachInformationSchema(db, schema, error);
     if (rc != SQLITE_OK) {
         return rc;
     }

@@ -61,3 +61,19 @@ Use one blank line between logical blocks inside a function. Use exactly two bla
 Write each explicitly initialized struct field on its own line. Align the equals signs of designated initializers within each struct initializer.
 
 Place all file-scope `typedef` declarations in `src/infoschema.c` inside its embedded header section.
+
+## Desktop client verification
+
+For changes to connection initialization, automatic activation, or attachment, run both DB Browser for SQLite and SQLiteStudio (Letos) against the candidate SQLite core with automatic activation enabled. Record the client versions, platform, and results.
+
+- In DB Browser, choose **File > New In-Memory Database**. In the table dialog, create `q` with `Field1 INTEGER`. The previous regression left the schema selector empty, generated `CREATE TABLE ""."q"`, and reported “No database file opened”.
+- In SQLiteStudio, open a fresh writable database file and create the same table. In both clients, insert 42 and run the query below. Expect one row, `(42, 'q')`. In SQLiteStudio, commit, close the file, and reopen it to confirm the row persists.
+
+```sql
+INSERT INTO main.q VALUES (42);
+SELECT q.Field1, s.name
+FROM main.q AS q JOIN information_schema.main_schema AS s ON s.name = 'q'
+WHERE s.type = 'table';
+```
+
+DB Browser checks the database on a temporary connection before opening the editor. Automatic activation must succeed on that first connection for the Create Table dialog to work. See the [original V1 attachment fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/c7fe8a9a1911ddf5540b549d8f00a1bf2490c8f2).
