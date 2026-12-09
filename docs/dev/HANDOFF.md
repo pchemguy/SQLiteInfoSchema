@@ -27,3 +27,7 @@ A-001 is complete. The [revision report](reviews/002_4cd1778-startup-names/REVIS
 The [autoactivation variable rename](reviews/003_59e9600-rename-autoactivate-variable/REVISION-PLAN.md) is scoped to the runtime switch, documentation and verification. Its branch is revision/003_59e9600-rename-autoactivate-variable and its integration target is main.
 
 A-001 is complete. The [verification report](reviews/003_59e9600-rename-autoactivate-variable/REVISION-REPORT.md) records the rename, automated checks and desktop results for integration into main.
+
+## Feature 004_e34749d
+
+Remaining canonical inventories are in preparation. See FEATURE_PREPARATION.md and FEATURE_DOCS_TASKS.md for the authorized range, tracking and stage evidence.
