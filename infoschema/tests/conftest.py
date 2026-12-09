@@ -5,6 +5,14 @@ import sqlite3
 import pytest
 
 
+@pytest.fixture(scope="session", autouse=True)
+def clean_startup_names():
+    with pytest.MonkeyPatch.context() as environment:
+        environment.delenv("SQLITE_INFOSCHEMA_NAME", raising=False)
+        environment.delenv("SQLITE_INFOSCHEMA_SUFFIX", raising=False)
+        yield
+
+
 @pytest.fixture(scope="session")
 def extension_path():
     path = os.environ.get("INFOSCHEMA_EXTENSION")
