@@ -1,4 +1,12 @@
-# SQLite Info Schema 0.3.0
+# SQLite Info Schema 0.3.1
+
+This source-documentation patch explains how an InfoSchema view reaches its inventory query, who owns each cursor's prepared statement, and how activation handles repeated calls, partial failures and caller savepoints. [Reviewed changes](https://github.com/pchemguy/SQLiteInfoSchema/pull/25)
+
+The SQL interface and runtime behavior are unchanged from 0.3.0. Preprocessed C matched in four build configurations. All 113 pytest cases passed on Linux with both the loadable extension and the bundled SQLite core.
+
+Download `infoschema.c` and `infoschema.c.sha256` for the single-file distribution.
+
+## SQLite Info Schema 0.3.0
 
 SQLite Info Schema now reads column, index and foreign-key metadata from `main` even when a TEMP table, view or index has the same name. The fix applies to the public views and their direct helpers, including the candidate source indexes reported by `fkey_src_indexes`. [Issue #24](https://github.com/pchemguy/SQLiteInfoSchema/issues/24)
 
