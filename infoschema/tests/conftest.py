@@ -37,9 +37,9 @@ def extension_path():
 def connection(monkeypatch, extension_path):
     def open_connection(*, manual=False, database=":memory:", uri=False):
         if manual:
-            monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
+            monkeypatch.setenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
         else:
-            monkeypatch.delenv("OMIT_INFOSCHEMA_AUTOACTIVATE", raising=False)
+            monkeypatch.delenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", raising=False)
         db = sqlite3.connect(database, uri=uri)
         connections.append(db)
         if extension_path:

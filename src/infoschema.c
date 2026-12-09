@@ -564,9 +564,9 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
 static int omitAutoactivate(void) {
 #ifdef _WIN32
     wchar_t value[2];
-    return GetEnvironmentVariableW(L"OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
+    return GetEnvironmentVariableW(L"SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", value, 2) != 0;
 #else
-    const char *value = getenv("OMIT_INFOSCHEMA_AUTOACTIVATE");
+    const char *value = getenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE");
     return value && *value;
 #endif /* _WIN32 */
 }

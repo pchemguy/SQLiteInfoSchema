@@ -12,6 +12,13 @@ def test_default_and_live_collations(connection):
     assert db.execute("SELECT * FROM infoschema_collations").fetchall() == expected
 
 
+def test_old_omit_variable_allows_autoactivation(connection, monkeypatch):
+    monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
+    db = connection()
+    assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
+                      "WHERE type='view'").fetchone() == (7,)
+
+
 def test_detach_and_noop(connection):
     db = connection(manual=True)
     assert db.execute("SELECT isa('meta__demo', '9')").fetchone() == (None,)
@@ -46,11 +53,11 @@ def test_preserve_attachment(connection):
 
 def test_default_schema_collision_and_retry(monkeypatch, extension_path):
     # Reserve the default name before either activation path runs.
-    monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
+    monkeypatch.setenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
     db = sqlite3.connect(":memory:")
     try:
         db.execute("ATTACH ':memory:' AS information_schema")
-        monkeypatch.delenv("OMIT_INFOSCHEMA_AUTOACTIVATE")
+        monkeypatch.delenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE")
         if extension_path:
             db.enable_load_extension(True)
 

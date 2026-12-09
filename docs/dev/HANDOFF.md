@@ -21,3 +21,9 @@ A-001 completed and the [revision report](reviews/001_23acea1-infoschema-tests/R
 The [startup naming campaign](reviews/002_4cd1778-startup-names/REVISION-PLAN.md) tracks the requested automatic activation settings on revision/002_4cd1778-startup-names. The integration target is main.
 
 A-001 is complete. The [revision report](reviews/002_4cd1778-startup-names/REVISION-REPORT.md) records regression coverage and desktop verification for return to main.
+
+## Revision 003_59e9600
+
+The [autoactivation variable rename](reviews/003_59e9600-rename-autoactivate-variable/REVISION-PLAN.md) is scoped to the runtime switch, documentation and verification. Its branch is revision/003_59e9600-rename-autoactivate-variable and its integration target is main.
+
+A-001 is complete. The [verification report](reviews/003_59e9600-rename-autoactivate-variable/REVISION-REPORT.md) records the rename, automated checks and desktop results for integration into main.
