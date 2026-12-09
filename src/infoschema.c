@@ -1,5 +1,12 @@
 /*
-** SQLite Info Schema: live reflection views on an attached in-memory database.
+** SQLite Info Schema exposes connection metadata and the catalog of main.
+** Each connection can attach a private in-memory database (information_schema
+** by default). Its views read eponymous virtual tables named infoschema_*.
+** A scan runs the inventory SELECT on the caller's connection, so it sees
+** that connection's functions, attachments and visible schema changes.
+**
+** The embedded header holds the inventory SQL and shared module interface.
+** The implementation below it handles scans, then attachment and registration.
 */
 
 
@@ -29,11 +36,20 @@
 #define IS_ATTACH_SQL "ATTACH '" IS_MEMORY_DATABASE "' AS "
 
 #define IS_ACTIVATION_KEY "SQLiteInfoSchema.activation"
+/*
+** These two spellings are fixed-width slots in the SQL templates. IS_SCHEMA
+** also names the default attachment. The default view suffix is empty.
+*/
 #define IS_SCHEMA "information_schema"
 #define IS_SUFFIX "__demo"
 #define IS_SCHEMA_WIDTH (sizeof(IS_SCHEMA) - 1)
 #define IS_SUFFIX_WIDTH (sizeof(IS_SUFFIX) - 1)
 
+/*
+** One inventory pairs a fixed module name with its public view definition.
+** tableDeclaration gives SQLite the column names and affinities. selectSql
+** must return the same columns in the same order: xColumn forwards by index.
+*/
 typedef struct {
     const char *moduleName;
     const char *tableDeclaration;
@@ -41,12 +57,21 @@ typedef struct {
     const char *viewTemplate;
 } Inventory;
 
+/*
+** One connected helper borrows the connection and its static descriptor.
+** The SQLite base must be first so callbacks can cast the pointer back.
+*/
 typedef struct {
     sqlite3_vtab base;
     sqlite3 *db;
     const Inventory *inventory;
 } InfoTable;
 
+/*
+** Each scan owns a statement positioned on its current row. Keeping it on
+** the cursor allows two scans of the same helper to advance independently.
+** SQLite receives a pointer to the leading base member.
+*/
 typedef struct {
     sqlite3_vtab_cursor base;
     sqlite3_stmt *rows;
@@ -54,6 +79,11 @@ typedef struct {
     int eof;
 } InfoCursor;
 
+/*
+** Connection-owned client data shared by isa() and the inventory scans.
+** The names describe the last successful activation and can outlive DETACH.
+** registeredModules counts the successfully installed prefix of inventories[].
+*/
 typedef struct {
     char activeSchema[sizeof(IS_SCHEMA)];
     char activeSuffix[sizeof(IS_SUFFIX)];
@@ -65,6 +95,12 @@ typedef enum {
     VIEW_SUFFIX
 } NameKind;
 
+/*
+** Add each inventory here with its full SELECT and CREATE VIEW template.
+** Use information_schema.<view>__demo for references to other public views.
+** Keep main explicit in object-name PRAGMAs so a same-named TEMP object
+** cannot supply columns, indexes or foreign keys for a main object.
+*/
 static const Inventory inventories[] = {
     {
         .moduleName       = "infoschema_collations",
@@ -146,6 +182,9 @@ static const Inventory inventories[] = {
             "CREATE VIEW information_schema.main_schema__demo AS\n"
             "SELECT * FROM infoschema_main_schema;"
     },
+    /*
+    ** Leave value untyped: version strings and integer counts share this column.
+    */
     {
         .moduleName       = "infoschema_stats",
         .tableDeclaration =
@@ -257,6 +296,10 @@ static const Inventory inventories[] = {
             "CREATE VIEW information_schema.triggers__demo AS\n"
             "SELECT * FROM infoschema_triggers;"
     },
+    /*
+    ** Keep the three JSON arrays in key-column order so matching positions
+    ** describe the same index term. An expression term has a NULL column name.
+    */
     {
         .moduleName       = "infoschema_indexes",
         .tableDeclaration =
@@ -331,6 +374,12 @@ static const Inventory inventories[] = {
             "CREATE VIEW information_schema.fkeys__demo AS\n"
             "SELECT * FROM infoschema_fkeys;"
     },
+    /*
+    ** Compare the ordered JSON arrays up to the closing bracket of src_cols.
+    ** This admits indexes with trailing terms. The LEFT JOIN also retains a
+    ** foreign key with no candidate. Collation and partial predicates are
+    ** available separately in the indexes inventory.
+    */
     {
         .moduleName       = "infoschema_fkey_src_indexes",
         .tableDeclaration =
@@ -365,6 +414,10 @@ static int infoEof(sqlite3_vtab_cursor *base);
 static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column);
 static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid);
 
+/*
+** All helpers share these read-only callbacks. Leaving xCreate unset makes
+** each helper eponymous-only: its registered module name is its SQL name.
+*/
 static const sqlite3_module infoModule = {
     .iVersion    = 1,
     .xConnect    = infoConnect,
@@ -385,6 +438,11 @@ static const sqlite3_module infoModule = {
 /* #include "infoschema.h" */
 
 
+/*
+** Connect the helper described by the static Inventory passed at registration.
+** Mark it innocuous so stored views can use it with trusted_schema off.
+** On success, return a table wrapper that xDisconnect will free.
+*/
 static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
                        sqlite3_vtab **out, char **error) {
     const Inventory *inventory = (const Inventory *)aux;
@@ -414,20 +472,30 @@ static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv
 }
 
 
+/*
+** Offer a full scan for every inventory. SQLite evaluates outer constraints
+** and supplies any ordering required by the caller.
+*/
 static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan) {
-    /* All inventories use a full scan. SQLite applies caller constraints. */
     (void)table;
     (void)plan;
     return SQLITE_OK;
 }
 
 
+/*
+** Release the table wrapper. Its descriptor has static storage and the
+** connection is owned by SQLite.
+*/
 static int infoDisconnect(sqlite3_vtab *table) {
     sqlite3_free(table);
     return SQLITE_OK;
 }
 
 
+/*
+** Allocate an empty cursor. xFilter prepares its statement when a scan starts.
+*/
 static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out) {
     InfoCursor *cursor = sqlite3_malloc(sizeof(*cursor));
     (void)table;
@@ -441,6 +509,9 @@ static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out) {
 }
 
 
+/*
+** Finalize the cursor's statement even when the caller stopped fetching early.
+*/
 static int infoClose(sqlite3_vtab_cursor *base) {
     InfoCursor *cursor = (InfoCursor *)base;
 
@@ -450,6 +521,10 @@ static int infoClose(sqlite3_vtab_cursor *base) {
 }
 
 
+/*
+** Copy the connection diagnostic into the virtual table's SQLite-owned
+** error slot and propagate the original prepare or step result code.
+*/
 static int scanError(InfoTable *table, int rc) {
     sqlite3_free(table->base.zErrMsg);
     table->base.zErrMsg = sqlite3_mprintf("%s", sqlite3_errmsg(table->db));
@@ -457,6 +532,10 @@ static int scanError(InfoTable *table, int rc) {
 }
 
 
+/*
+** Step once. A row gets the next scan-local rowid. End of input sets EOF
+** and returns SQLITE_OK; a step error also sets EOF and reports its cause.
+*/
 static int infoNext(sqlite3_vtab_cursor *base) {
     InfoCursor *cursor = (InfoCursor *)base;
     int rc = sqlite3_step(cursor->rows);
@@ -474,7 +553,12 @@ static int infoNext(sqlite3_vtab_cursor *base) {
 }
 
 
-/* Scan the original template so replacement text is never interpreted again. */
+/*
+** Render validated names into a sqlite3_free()-owned copy, or return NULL
+** on allocation failure. Left-pad the schema and right-pad the suffix with
+** spaces to preserve slot widths and keep the suffix adjacent to its view
+** name. Match against the original template so inserted text is never rescanned.
+*/
 static char *renderSql(const char *source, const char *schema, const char *suffix) {
     char *sql = sqlite3_mprintf("%s", source);
     size_t schemaLength = strlen(schema);
@@ -506,6 +590,11 @@ static char *renderSql(const char *source, const char *schema, const char *suffi
 }
 
 
+/*
+** Prepare the cursor's SELECT on the caller's connection. A SELECT that
+** references another public view must use the active attachment and suffix.
+** Prepare self-contained queries verbatim. On success the caller owns *rows.
+*/
 static int prepareInventory(InfoTable *table, sqlite3_stmt **rows) {
     const char *sql = table->inventory->selectSql;
     char *rendered;
@@ -527,6 +616,10 @@ static int prepareInventory(InfoTable *table, sqlite3_stmt **rows) {
 }
 
 
+/*
+** Start or rewind a full scan. Discard any previous statement and position
+** the new one on the first row (or EOF) before SQLite calls xColumn.
+*/
 static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
                       int argc, sqlite3_value **argv) {
     InfoCursor *cursor = (InfoCursor *)base;
@@ -549,11 +642,18 @@ static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
 }
 
 
+/*
+** Report the position established by xFilter or xNext without stepping.
+*/
 static int infoEof(sqlite3_vtab_cursor *base) {
     return ((InfoCursor *)base)->eof;
 }
 
 
+/*
+** Forward the current SELECT value at the declared column index, preserving
+** its SQLite storage class, including NULL.
+*/
 static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column) {
     InfoCursor *cursor = (InfoCursor *)base;
     sqlite3_value *value = sqlite3_column_value(cursor->rows, column);
@@ -563,12 +663,22 @@ static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int colum
 }
 
 
+/*
+** Return the current row's one-based position within this scan. A fresh
+** scan numbers its rows again.
+*/
 static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
     *rowid = ((InfoCursor *)base)->rowid;
     return SQLITE_OK;
 }
 
 
+/*
+** Validate a byte-counted, unquoted identifier fragment before SQL rendering.
+** Both kinds allow ASCII letters, digits and underscore within their slot.
+** A schema must start with a letter or underscore and pass the keyword check.
+** On success *name borrows text, or points to the static default for zero length.
+*/
 static int validateName(const char *text, size_t length, NameKind kind, const char **name) {
     const int isSchema = (kind == SCHEMA_NAME);
     size_t maxLength = isSchema ? IS_SCHEMA_WIDTH : IS_SUFFIX_WIDTH;
@@ -599,6 +709,11 @@ static int validateName(const char *text, size_t length, NameKind kind, const ch
 }
 
 
+/*
+** Decode one isa() argument. Missing, NULL and empty TEXT use the default.
+** Validate the full UTF-8 byte count so an embedded NUL is rejected too.
+** A nondefault result borrows SQLite's argument text for this call.
+*/
 static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
     const unsigned char *text;
 
@@ -616,6 +731,11 @@ static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
 }
 
 
+/*
+** Create the public view definitions in the newly attached schema. SQLite
+** resolves their helper names when the views are used, so registration can
+** follow this step. On the first failure the caller cleans up the attachment.
+*/
 static int createInventoryViews(sqlite3 *db, const char *schema, const char *suffix,
                                 char **error) {
     int i;
@@ -637,8 +757,12 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
 }
 
 
+/*
+** Install each helper once per connection, using its static descriptor as
+** module data. Registrations survive DETACH. After a partial failure the
+** count identifies the first module a later activation must retry.
+*/
 static int registerInventoryModules(sqlite3 *db, Activation *state) {
-    /* Modules survive DETACH. Resume at the first unregistered module. */
     while (state->registeredModules < INVENTORY_COUNT) {
         const Inventory *item = &inventories[state->registeredModules];
         int rc = sqlite3_create_module(db, item->moduleName, &infoModule, (void *)item);
@@ -652,6 +776,11 @@ static int registerInventoryModules(sqlite3 *db, Activation *state) {
 }
 
 
+/*
+** Try to remove an attachment created by this activation. If DETACH also
+** fails and diagnostics were requested, combine both causes in *error.
+** The caller still returns the original activation result code.
+*/
 static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc,
                                char **error) {
     char detach[sizeof("DETACH ") + IS_SCHEMA_WIDTH];
@@ -672,6 +801,12 @@ static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc
 }
 
 
+/*
+** Attach private in-memory storage under a validated name. The amalgamation
+** temporarily enables URI parsing for the memory URI, including on client
+** probe connections, and restores the original open flags after ATTACH.
+** The public-API build uses the ordinary :memory: filename.
+*/
 static int attachInformationSchema(sqlite3 *db, const char *schema, char **error) {
     char attach[sizeof(IS_ATTACH_SQL) + IS_SCHEMA_WIDTH];
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
@@ -681,7 +816,6 @@ static int attachInformationSchema(sqlite3 *db, const char *schema, char **error
 
     sqlite3_snprintf(sizeof(attach), attach, IS_ATTACH_SQL "%s", schema);
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-    /* Enable URI parsing only for this private in-memory attachment. */
     db->openFlags = savedFlags | SQLITE_OPEN_URI;
     rc = sqlite3_exec(db, attach, NULL, NULL, error);
     db->openFlags = savedFlags;
@@ -693,8 +827,11 @@ static int attachInformationSchema(sqlite3 *db, const char *schema, char **error
 
 
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
-/* ATTACH survives caller rollback. Keep its initial views with it by finishing
-   only the new private database's transaction. */
+/*
+** ATTACH survives a caller rollback. Commit the new attachment's B-tree so
+** its view definitions survive with it. Roll back that B-tree on error.
+** The caller's work in main and its savepoints remain under caller control.
+*/
 static int finishAttachedSchema(sqlite3 *db, const char *schema, int rc) {
     int index = sqlite3FindDbName(db, schema);
     Btree *tree;
@@ -714,6 +851,12 @@ static int finishAttachedSchema(sqlite3 *db, const char *schema, int rc) {
 #endif
 
 
+/*
+** Perform a fresh activation with validated names. Only a successful ATTACH
+** gives this call a schema to clean up. Create its views, register helpers,
+** then record both names after success. The public-API path needs autocommit;
+** the amalgamation can finish the new B-tree inside a caller transaction.
+*/
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
                                   const char *suffix, char **error) {
     int rc;
@@ -753,6 +896,13 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
 }
 
 
+/*
+** Implement the direct-only SQL function isa([schema [, suffix]]).
+** Check arity first. If the remembered name is attached, return SQL NULL
+** without inspecting argument values. Otherwise resolve each name afresh
+** from the arguments and defaults, independent of startup environment values.
+** Successful activation also leaves the SQL result NULL.
+*/
 static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3 *db = sqlite3_context_db_handle(ctx);
     Activation *state = sqlite3_user_data(ctx);
@@ -788,6 +938,11 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
 
 
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
+/*
+** Return true when the runtime omission switch contains a nonempty value
+** other than the single character '0'. The build-time guard above removes
+** the startup path entirely when the macro is defined.
+*/
 static int omitAutoactivate(void) {
 #ifdef _WIN32
     wchar_t value[2] = {0};
@@ -803,6 +958,12 @@ static int omitAutoactivate(void) {
 }
 
 
+/*
+** Resolve one startup setting independently using the same identifier rules
+** as isa(). Copy the validated name, including its terminator, into out;
+** the caller provides a buffer the size of the corresponding template slot
+** plus one. On Windows, validate the wide environment value before copying.
+*/
 static int readStartupName(NameKind kind, char *out) {
     const char *name;
     int rc;
@@ -845,6 +1006,10 @@ static int readStartupName(NameKind kind, char *out) {
 }
 
 
+/*
+** Read both startup names before attempting ATTACH. An invalid setting
+** fails initialization before any new schema is attached.
+*/
 static int autoactivate(sqlite3 *db, Activation *state, char **error) {
     char schema[sizeof(IS_SCHEMA)];
     char suffix[sizeof(IS_SUFFIX)];
@@ -864,6 +1029,13 @@ static int autoactivate(sqlite3 *db, Activation *state, char **error) {
 #endif  /* SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE */
 
 
+/*
+** Initialize one SQLite connection. Client data owns the activation record;
+** isa() borrows it. An existing record makes repeated initialization a no-op.
+** Run optional startup activation before installing the direct-only function.
+** On failure after client data installation, unwind the attachment and module
+** registrations as applicable, then clear the record.
+*/
 static int infoschemaInit(sqlite3 *db, char **error) {
     Activation *state;
     int rc;
@@ -915,6 +1087,10 @@ static int infoschemaInit(sqlite3 *db, char **error) {
 #ifdef SQLITE_CORE
 
 
+/*
+** Entry point for the bundled dispatcher. Return the connection initializer's
+** SQLite result code; the dispatcher supplies no diagnostic output slot.
+*/
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db, NULL);
 }
@@ -923,6 +1099,11 @@ int sqlite3InfoschemaInit(sqlite3 *db) {
 #else
 
 
+/*
+** Loadable-extension entry point. Install the host SQLite API table before
+** initialization. On failure, return the SQLite result code and pass any
+** allocated diagnostic to the loader through its error slot.
+*/
 # ifdef _WIN32
 __declspec(dllexport)
 # endif
