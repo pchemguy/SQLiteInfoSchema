@@ -17,3 +17,5 @@ Campaign 004_e34749d starts at e34749d4719099d017a602369c2223a4080a4a17 on main.
 - FDOCS-007 — Existing physical layout checked against the plan.
 
 - FDOCS-008 — Two implementation tasks checked for coverage and dependencies.
+
+- FDOCS-009 — Whole package passed QC.

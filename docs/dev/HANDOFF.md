@@ -33,3 +33,5 @@ A-001 is complete. The [verification report](reviews/003_59e9600-rename-autoacti
 Remaining canonical inventories are in preparation. See FEATURE_PREPARATION.md and FEATURE_DOCS_TASKS.md for the authorized range, tracking and stage evidence.
 
 The autodoc pass completed through FEATURE-TASKS. Package QC and implementation are preapproved.
+
+Package QC passed. Integrate preparation, close milestone 5, and verify phase 2 tracking before T-004.
