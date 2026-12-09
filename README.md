@@ -25,9 +25,20 @@ The [view reference](docs/dev/PROJECT.md) lists the columns, filters and order f
 
 ## Activation and naming
 
-Set `SQLITE_INFOSCHEMA_NAME` and/or `SQLITE_INFOSCHEMA_SUFFIX` in the process environment to choose names for automatic activation. For example, `SQLITE_INFOSCHEMA_NAME=meta` and `SQLITE_INFOSCHEMA_SUFFIX=_info` create `meta.collations_info`. Each unset or empty variable uses its own default. The same identifier and length rules as `isa(schema, suffix)` apply. An invalid setting fails automatic activation. Explicit `isa()` calls use their SQL arguments and ordinary defaults, including after `DETACH`.
+Automatic activation reads `SQLITE_INFOSCHEMA_NAME` and `SQLITE_INFOSCHEMA_SUFFIX` independently from the process environment. An unset or empty name defaults to `information_schema`. An unset or empty suffix defaults to the empty string.
 
-To choose names before the first activation, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. Any nonempty value suppresses startup activation. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
+| `SQLITE_INFOSCHEMA_NAME` | `SQLITE_INFOSCHEMA_SUFFIX` | Resulting collations view |
+| --- | --- | --- |
+| Unset or empty | Unset or empty | `information_schema.collations` |
+| `meta` | Unset or empty | `meta.collations` |
+| Unset or empty | `_info` | `information_schema.collations_info` |
+| `meta` | `_info` | `meta.collations_info` |
+
+The same identifier and length rules as `isa(schema, suffix)` apply. An invalid setting fails automatic activation.
+
+After `DETACH meta;`, calling `SELECT isa();` creates `information_schema` with unsuffixed views (for example, `information_schema.collations`), even if both environment variables are still set. To recreate the custom names explicitly, call `SELECT isa('meta', '_info');` after detaching.
+
+To activate manually from the start, set `OMIT_INFOSCHEMA_AUTOACTIVATE=1` in the process environment before loading the extension or opening a core-enabled connection. Any nonempty value suppresses startup activation. Defining `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` at build time also suppresses it.
 
 ```sql
 SELECT isa('meta', '_info');
