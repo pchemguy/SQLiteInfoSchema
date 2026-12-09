@@ -31,3 +31,7 @@ A-001 is complete. The [verification report](reviews/003_59e9600-rename-autoacti
 ## Feature 004_e34749d
 
 Campaign 004 completes the reference SQL. Preparation merged at fc5253e and implementation milestone 2.1 closed after commit 0a6fb4c. Issues 22 and 23 track phase 2. The [campaign implementation report](features/004_e34749d-remaining-inventories/IMPLEMENTATION-REPORT.md) records the verified source for release 0.2.0. The [main task list](TASKS.md) owns the incorporated tasks; the campaign package retains the historical preparation records.
+
+## Revision 005_3d8fd37
+
+The [SQL surface coverage review](reviews/005_3d8fd37-sql-surface-coverage/REVIEW-REPORT.md) covers all 18 inventories. The [revision report](reviews/005_3d8fd37-sql-surface-coverage/REVISION-REPORT.md) records A-001, both pytest runs, mutation checks and the open TEMP-shadowing defect. The campaign returns test and review changes to main.
