@@ -6,7 +6,7 @@ import pytest
 
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "docs/ai-logs/reflection/info_schema_fixed_sqlite.sql"
+SOURCE = HERE.parents[1] / "docs/ai-logs/reflection/info_schema_fixed_sqlite.sql"
 NAMES = ("collations", "compile_options", "functions", "modules", "pragmas",
          "databases", "main_schema")
 

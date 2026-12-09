@@ -56,4 +56,4 @@ In the SQLite shell run `.load ./infoschema`. For a custom SQLite core, compile 
 
 ## Run the tests
 
-Use Python with pytest and a SQLite runtime supporting loadable extensions and FTS5. Set `INFOSCHEMA_EXTENSION` to the absolute path of the normally built extension, then run `python -m pytest -q tests`. The catalog tests use [the local schema fixture](tests/schema.sql). Release downloads provide `infoschema.c` and its SHA-256 checksum.
+Use Python with pytest and a SQLite runtime supporting loadable extensions and FTS5. Set `INFOSCHEMA_EXTENSION` to the absolute path of the normally built extension, then run `python -m pytest -q infoschema/tests`. The catalog tests use [the local schema fixture](infoschema/tests/schema.sql). Release downloads provide `infoschema.c` and its SHA-256 checksum.
