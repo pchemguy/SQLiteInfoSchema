@@ -15,3 +15,7 @@ The documented SQL detach and attachment-list check succeeded for both the defau
 The DB Browser downloads page lists 3.13.1 as the current stable release and provides the separate nightly channel. The README explicitly identifies the stable release as affected.
 
 The maintainer identified the GUI defect: the client retains table references when the database is detached. The README explains why using a stale reference crashes the application.
+
+## A-003 — Browse Data refresh and the upstream fix
+
+The supplied Linux observations distinguish a SELECT in Execute SQL from opening the same attached view in Browse Data. They include successful controls and reproduction with an ordinary attached view on stock SQLite. Compared the 3.13.1 implementation of getTableByName() with [upstream commit 37dcb65](https://github.com/sqlitebrowser/sqlitebrowser/commit/37dcb65c7845f32f9e13bb949c0248e6bea5de7f). It guards the missing schema before accessing the map. The README keeps only the crashing case, cause, workaround and fixed build. The maintainer supplied the GUI observations. The SQL workaround was rechecked with both extension modes.

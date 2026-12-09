@@ -9,3 +9,5 @@ Revision 007 starts from main at adb8131 and returns to main. It implements the 
 The original revision merged into main at c745318. The maintainer requested a follow-up to the DB Browser notes from that checkpoint.
 
 - [x] A-002 — Document the 3.13.1 GUI detach crash, the SQL workaround, and the maintainer's successful check on nightly 3.13.99. Check the V1 records and verify the SQL sequence against the current extension before returning to main.
+
+- [x] A-003 — Refine the GUI detach note after merge 2adb04a using the supplied Linux observations, the stock SQLite control, and the verified upstream source change.
