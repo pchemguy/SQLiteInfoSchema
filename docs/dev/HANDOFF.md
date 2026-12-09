@@ -47,3 +47,7 @@ The [README](../../README.md) now contains the SQL reference, activation and cli
 A-002 extends revision 007 after its initial merge at c745318. The DB Browser section includes the 3.13.1 GUI detach crash, a verified SQL workaround, and the maintainer's check with nightly 3.13.99.
 
 A-003 documents the Browse Data crash trigger, SQL workaround and upstream fix for source builds.
+
+## Revision 008_42f189e
+
+The [source comment review](reviews/008_42f189e-source-comments/REVIEW-REPORT.md) covers the descriptor table, cursor callbacks, activation and both entry points. The [revision plan](reviews/008_42f189e-source-comments/REVISION-PLAN.md) tracks the comment-only change on revision/008_42f189e-source-comments, returning to main.
