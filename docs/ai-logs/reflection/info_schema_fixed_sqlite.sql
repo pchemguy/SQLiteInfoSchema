@@ -127,7 +127,7 @@ SELECT t.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
            WHEN 3 THEN 'stored'
            ELSE        NULL
        END AS hidden
-FROM main.tables__demo AS t, pragma_table_xinfo(t.tbl_name) AS c;
+FROM main.tables__demo AS t, pragma_table_xinfo(t.tbl_name, 'main') AS c;
 
 
 -- VIEWS
@@ -144,7 +144,7 @@ ORDER BY p.type, s.tbl_name;
 
 CREATE VIEW main.views_columns__demo AS
 SELECT v.tbl_name, c.cid, c.name, c.type, NULL AS "notnull", c.dflt_value, NULL AS pk, NULL AS hidden
-FROM main.views__demo AS v, pragma_table_xinfo(v.tbl_name) AS c;
+FROM main.views__demo AS v, pragma_table_xinfo(v.tbl_name, 'main') AS c;
 
 
 -- TRIGGERS
@@ -164,13 +164,13 @@ WITH
         SELECT t.tbl_name, p.name, p."unique", p.origin, p.partial
         FROM
 			main.tables__demo AS t,
-			pragma_index_list(t.tbl_name) AS p
+			pragma_index_list(t.tbl_name, 'main') AS p
     ),
     index_columns AS (
         SELECT
 			il.tbl_name, il.name, il."unique", il.origin, il.partial,
 			p.name AS columns, p.seqno, p."desc", p.coll
-        FROM index_list AS il, pragma_index_xinfo(il.name) AS p
+        FROM index_list AS il, pragma_index_xinfo(il.name, 'main') AS p
 		WHERE p."key" = 1
         ORDER BY il.tbl_name, p.name, p.seqno
     ),
@@ -205,7 +205,7 @@ SELECT t.tbl_name AS src_table, json_group_array(fk."from" ORDER BY fk.seq) AS s
 	   fk."table" AS dst_table, json_group_array(fk."to"   ORDER BY fk.seq) AS dst_cols,
 	   fk.on_update, fk.on_delete, fk.id AS fk_id
 FROM main.tables__demo AS t,
-	 pragma_foreign_key_list(t.tbl_name) AS fk
+	 pragma_foreign_key_list(t.tbl_name, 'main') AS fk
 GROUP BY src_table, fk_id
 ORDER BY src_table, dst_table;
 

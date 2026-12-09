@@ -212,7 +212,7 @@ static const Inventory inventories[] = {
             "           WHEN 3 THEN 'stored'\n"
             "           ELSE        NULL\n"
             "       END AS hidden\n"
-            "FROM information_schema.tables__demo AS t, pragma_table_xinfo(t.tbl_name) AS c;",
+            "FROM information_schema.tables__demo AS t, pragma_table_xinfo(t.tbl_name, 'main') AS c;",
         .viewTemplate     =
             "CREATE VIEW information_schema.tables_columns__demo AS\n"
             "SELECT * FROM infoschema_tables_columns;"
@@ -239,7 +239,7 @@ static const Inventory inventories[] = {
             "\"notnull\" INTEGER, dflt_value TEXT, pk INTEGER, hidden TEXT)",
         .selectSql        =
             "SELECT v.tbl_name, c.cid, c.name, c.type, NULL AS \"notnull\", c.dflt_value, NULL AS pk, NULL AS hidden\n"
-            "FROM information_schema.views__demo AS v, pragma_table_xinfo(v.tbl_name) AS c;",
+            "FROM information_schema.views__demo AS v, pragma_table_xinfo(v.tbl_name, 'main') AS c;",
         .viewTemplate     =
             "CREATE VIEW information_schema.views_columns__demo AS\n"
             "SELECT * FROM infoschema_views_columns;"
@@ -269,13 +269,13 @@ static const Inventory inventories[] = {
             "        SELECT t.tbl_name, p.name, p.\"unique\", p.origin, p.partial\n"
             "        FROM\n"
             "            information_schema.tables__demo AS t,\n"
-            "            pragma_index_list(t.tbl_name) AS p\n"
+            "            pragma_index_list(t.tbl_name, 'main') AS p\n"
             "    ),\n"
             "    index_columns AS (\n"
             "        SELECT\n"
             "            il.tbl_name, il.name, il.\"unique\", il.origin, il.partial,\n"
             "            p.name AS columns, p.seqno, p.\"desc\", p.coll\n"
-            "        FROM index_list AS il, pragma_index_xinfo(il.name) AS p\n"
+            "        FROM index_list AS il, pragma_index_xinfo(il.name, 'main') AS p\n"
             "        WHERE p.\"key\" = 1\n"
             "        ORDER BY il.tbl_name, p.name, p.seqno\n"
             "    ),\n"
@@ -324,7 +324,7 @@ static const Inventory inventories[] = {
             "       fk.\"table\" AS dst_table, json_group_array(fk.\"to\"   ORDER BY fk.seq) AS dst_cols,\n"
             "       fk.on_update, fk.on_delete, fk.id AS fk_id\n"
             "FROM information_schema.tables__demo AS t,\n"
-            "     pragma_foreign_key_list(t.tbl_name) AS fk\n"
+            "     pragma_foreign_key_list(t.tbl_name, 'main') AS fk\n"
             "GROUP BY src_table, fk_id\n"
             "ORDER BY src_table, dst_table;",
         .viewTemplate     =
