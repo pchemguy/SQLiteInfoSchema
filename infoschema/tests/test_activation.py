@@ -44,19 +44,27 @@ def test_preserve_attachment(connection):
     db.execute("SELECT isa('_')")
 
 
-def test_failed_autoactivation_keeps_connection_usable(monkeypatch):
-    import os
-
+def test_default_schema_collision_and_retry(monkeypatch, extension_path):
+    # Reserve the default name before either activation path runs.
+    monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
     db = sqlite3.connect(":memory:")
     try:
         db.execute("ATTACH ':memory:' AS information_schema")
-        monkeypatch.delenv("OMIT_INFOSCHEMA_AUTOACTIVATE", raising=False)
-        db.enable_load_extension(True)
-        with pytest.raises(sqlite3.OperationalError):
-            db.load_extension(os.environ["INFOSCHEMA_EXTENSION"])
+        monkeypatch.delenv("OMIT_INFOSCHEMA_AUTOACTIVATE")
+        if extension_path:
+            db.enable_load_extension(True)
+
+        def activate():
+            if extension_path:
+                db.load_extension(extension_path)
+            else:
+                db.execute("SELECT isa()")
+
+        with pytest.raises(sqlite3.OperationalError, match="already in use"):
+            activate()
         assert ("infoschema_collations",) not in db.execute("PRAGMA module_list").fetchall()
         db.execute("DETACH information_schema")
-        db.load_extension(os.environ["INFOSCHEMA_EXTENSION"])
+        activate()
         db.execute("SELECT * FROM information_schema.collations").fetchall()
     finally:
         db.close()
