@@ -34,7 +34,7 @@ DETACH meta;
 SELECT isa();
 ```
 
-Fresh activation requires autocommit. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
+In DB Browser for SQLite with Info Schema bundled into the SQLite amalgamation, run `SELECT isa();` directly in **Execute SQL**. It returns one row containing NULL. After `DETACH information_schema;`, the same call recreates all seven default views even inside the editor's savepoint. Reverting pending changes rolls back your edits and leaves those views usable. Builds using only SQLite's public API (including loadable extensions) require autocommit for fresh activation. An existing active schema makes subsequent calls a no-op, including inside a transaction. After detaching it, omitted arguments, NULL and empty strings independently select the defaults `information_schema` and an empty suffix. Custom schema names contain 1–18 ASCII letters, digits or underscores, begin with a letter or underscore, and exclude SQLite keywords. Suffixes allow the same characters in any position, up to six bytes. The fixed helper names (for example `infoschema_collations`) are registered per connection and survive detachment.
 
 ## Build and load
 

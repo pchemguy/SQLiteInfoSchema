@@ -462,17 +462,41 @@ static int attachInformationSchema(sqlite3 *db, const char *schema, char **error
 }
 
 
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+/* ATTACH survives caller rollback. Keep its initial views with it by finishing
+   only the new private database's transaction. */
+static int finishAttachedSchema(sqlite3 *db, const char *schema, int rc) {
+    int index = sqlite3FindDbName(db, schema);
+    Btree *tree;
+
+    if (index < 2) {
+        return rc == SQLITE_OK ? SQLITE_ERROR : rc;
+    }
+    tree = db->aDb[index].pBt;
+    if (rc == SQLITE_OK) {
+        rc = sqlite3BtreeCommit(tree);
+    }
+    if (rc != SQLITE_OK) {
+        sqlite3BtreeRollback(tree, SQLITE_ABORT_ROLLBACK, 0);
+    }
+    return rc;
+}
+#endif
+
+
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
                                   const char *suffix, char **error) {
     int rc;
 
-    /* ATTACH survives rollback, while CREATE VIEW in a caller transaction does not. */
+#if !defined(SQLITE_CORE) || !defined(SQLITE_AMALGAMATION)
+    /* The public API cannot commit a single attached database. */
     if (!sqlite3_get_autocommit(db)) {
         if (error) {
             *error = sqlite3_mprintf("fresh information schema activation requires autocommit");
         }
         return SQLITE_ERROR;
     }
+#endif
 
     rc = attachInformationSchema(db, schema, error);
     if (rc != SQLITE_OK) {
@@ -483,6 +507,11 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
     if (rc == SQLITE_OK) {
         rc = registerInventoryModules(db, state);
     }
+#if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
+    if (!sqlite3_get_autocommit(db)) {
+        rc = finishAttachedSchema(db, schema, rc);
+    }
+#endif
     if (rc != SQLITE_OK) {
         detachAfterFailure(db, schema, rc, error);
         return rc;

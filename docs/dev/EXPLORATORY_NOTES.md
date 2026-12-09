@@ -29,4 +29,4 @@
 ## Initial delivery scope
 
 - The initial campaign covers collations, compile_options, functions, modules, pragmas, databases and main_schema. Other reference queries remain available for future feature campaigns. The approved scope and exact columns are in [PROJECT.md](PROJECT.md).
-- Fresh activation requires autocommit. Testing showed that SQLite can keep the attachment after a caller rollback removes its views. Repeated activation while the recorded schema is attached remains a no-op inside transactions.
+- Follow V1's DB Browser savepoint fix in the amalgamated core. Commit only the newly attached private database so its views survive rollback of caller edits. Public-API builds require autocommit for fresh activation. Repeated activation while the recorded schema is attached remains a no-op inside transactions.

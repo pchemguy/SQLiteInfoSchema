@@ -70,19 +70,32 @@ def test_default_schema_collision_and_retry(monkeypatch, extension_path):
         db.close()
 
 
-def test_fresh_activation_preserves_caller_savepoint(connection):
-    db = connection(manual=True)
+@pytest.mark.parametrize("rollback", ["ROLLBACK TO caller", "ROLLBACK"])
+def test_db_browser_execute_sql(connection, extension_path, rollback):
+    db = connection()
+    db.execute("DETACH information_schema")
+    db.execute("CREATE TABLE edits(value)")
     db.execute("SAVEPOINT caller")
-    with pytest.raises(sqlite3.DatabaseError, match="autocommit"):
-        db.execute("SELECT isa('meta')")
-    assert "meta" not in [row[1] for row in db.execute("PRAGMA database_list")]
-    db.execute("RELEASE caller")
-    db.execute("SELECT isa('meta')")
-    db.execute("SAVEPOINT caller")
-    db.execute("SELECT isa('ignored')")
-    db.execute("ROLLBACK TO caller")
-    db.execute("RELEASE caller")
-    db.execute("SELECT * FROM meta.collations").fetchall()
+    db.execute("INSERT INTO edits VALUES (42)")
+    activate = "SELECT isa() LIMIT 50 OFFSET 0"
+    if extension_path:
+        with pytest.raises(sqlite3.DatabaseError, match="autocommit"):
+            db.execute(activate)
+    else:
+        assert db.execute(activate).fetchone() == (None,)
+        assert db.execute("SELECT isa('ignored')").fetchone() == (None,)
+    assert db.execute("SELECT value FROM edits").fetchone() == (42,)
+    db.execute(rollback)
+    if rollback.startswith("ROLLBACK TO"):
+        db.execute("RELEASE caller")
+    assert db.execute("SELECT value FROM edits").fetchall() == []
+    if extension_path:
+        db.execute(activate)
+    views = db.execute("SELECT name FROM information_schema.sqlite_schema WHERE type='view'")
+    names = [name for name, in views]
+    assert len(names) == 7
+    for name in names:
+        db.execute(f"SELECT * FROM information_schema.{name}").fetchall()
 
 
 def test_direct_only_and_arity(connection):
