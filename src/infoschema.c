@@ -131,10 +131,17 @@ static int infoColumn(sqlite3_vtab_cursor *, sqlite3_context *, int);
 static int infoRowid(sqlite3_vtab_cursor *, sqlite3_int64 *);
 
 static const sqlite3_module infoModule = {
-    .iVersion = 1, .xConnect = infoConnect, .xBestIndex = infoBestIndex,
-    .xDisconnect = infoDisconnect, .xOpen = infoOpen, .xClose = infoClose,
-    .xFilter = infoFilter, .xNext = infoNext, .xEof = infoEof,
-    .xColumn = infoColumn, .xRowid = infoRowid
+    .iVersion    = 1,
+    .xConnect    = infoConnect,
+    .xBestIndex  = infoBestIndex,
+    .xDisconnect = infoDisconnect,
+    .xOpen       = infoOpen,
+    .xClose      = infoClose,
+    .xFilter     = infoFilter,
+    .xNext       = infoNext,
+    .xEof        = infoEof,
+    .xColumn     = infoColumn,
+    .xRowid      = infoRowid,
 };
 
 
