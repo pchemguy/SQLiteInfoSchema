@@ -53,3 +53,7 @@ After each verified implementation phase is integrated, publish a GitHub release
 ## Project guidance
 
 Maintain project-specific navigation and validated setup/check commands here as they become established. Do not invent commands, paths, requirements or completion claims.
+
+## C source formatting
+
+Use one blank line between logical blocks inside a function. Use exactly two blank lines between function definitions. Keep a function's leading comment with its definition.

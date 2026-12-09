@@ -196,6 +196,7 @@ static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv
     return SQLITE_OK;
 }
 
+
 static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan) {
     /* All inventories use a full scan. SQLite applies caller constraints. */
     (void)table;
@@ -203,10 +204,12 @@ static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan) {
     return SQLITE_OK;
 }
 
+
 static int infoDisconnect(sqlite3_vtab *table) {
     sqlite3_free(table);
     return SQLITE_OK;
 }
+
 
 static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out) {
     InfoCursor *cursor = sqlite3_malloc(sizeof(*cursor));
@@ -220,6 +223,7 @@ static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out) {
     return SQLITE_OK;
 }
 
+
 static int infoClose(sqlite3_vtab_cursor *base) {
     InfoCursor *cursor = (InfoCursor *)base;
 
@@ -228,11 +232,13 @@ static int infoClose(sqlite3_vtab_cursor *base) {
     return SQLITE_OK;
 }
 
+
 static int scanError(InfoTable *table, int rc) {
     sqlite3_free(table->base.zErrMsg);
     table->base.zErrMsg = sqlite3_mprintf("%s", sqlite3_errmsg(table->db));
     return rc;
 }
+
 
 static int infoNext(sqlite3_vtab_cursor *base) {
     InfoCursor *cursor = (InfoCursor *)base;
@@ -249,6 +255,7 @@ static int infoNext(sqlite3_vtab_cursor *base) {
         return scanError((InfoTable *)base->pVtab, rc);
     }
 }
+
 
 static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
                       int argc, sqlite3_value **argv) {
@@ -271,9 +278,11 @@ static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
     return infoNext(base);
 }
 
+
 static int infoEof(sqlite3_vtab_cursor *base) {
     return ((InfoCursor *)base)->eof;
 }
+
 
 static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column) {
     InfoCursor *cursor = (InfoCursor *)base;
@@ -282,6 +291,7 @@ static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int colum
     sqlite3_result_value(ctx, value);
     return SQLITE_OK;
 }
+
 
 static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
     *rowid = ((InfoCursor *)base)->rowid;
@@ -325,6 +335,7 @@ typedef enum {
     SCHEMA_NAME,
     VIEW_SUFFIX
 } NameKind;
+
 
 static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
     const int isSchema = (kind == SCHEMA_NAME);
@@ -389,6 +400,7 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
     return SQLITE_OK;
 }
 
+
 static int registerInventoryModules(sqlite3 *db, Activation *state) {
     /* Modules survive DETACH. Resume at the first unregistered module. */
     while (state->registeredModules < INVENTORY_COUNT) {
@@ -402,6 +414,7 @@ static int registerInventoryModules(sqlite3 *db, Activation *state) {
     }
     return SQLITE_OK;
 }
+
 
 static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc,
                                char **error) {
@@ -421,6 +434,7 @@ static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc
     }
     sqlite3_free(cleanupError);
 }
+
 
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
                                   const char *suffix, char **error) {
@@ -453,6 +467,7 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
     memcpy(state->activeSchema, schema, strlen(schema) + 1);
     return SQLITE_OK;
 }
+
 
 static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     sqlite3 *db = sqlite3_context_db_handle(ctx);
