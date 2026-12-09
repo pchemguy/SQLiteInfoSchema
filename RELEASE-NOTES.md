@@ -1,4 +1,12 @@
-# SQLite Info Schema 0.2.0
+# SQLite Info Schema 0.3.0
+
+SQLite Info Schema now reads column, index and foreign-key metadata from `main` even when a TEMP table, view or index has the same name. The fix applies to the public views and their direct helpers, including the candidate source indexes reported by `fkey_src_indexes`. [Issue #24](https://github.com/pchemguy/SQLiteInfoSchema/issues/24)
+
+The README now describes all 18 inventories, with a separate reference for engine and connection metadata and for objects in `main`. It includes a worked foreign-key index example, activation and DB Browser guidance, build instructions and a maintainer's guide to the C source. [README](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.3.0/README.md)
+
+All 113 pytest cases passed on Linux with the loadable extension (SQLite 3.46.1) and the bundled core (SQLite 3.50.4), including the 16 TEMP-shadowing regressions.
+
+## SQLite Info Schema 0.2.0
 
 Adds eleven live inventories for statistics, tables and views and their columns, triggers, indexes, foreign keys and candidate source indexes. Each is available as an attached view and a direct `infoschema_*` helper. Custom schema names and suffixes apply throughout dependent queries.
 
