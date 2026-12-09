@@ -8,7 +8,7 @@
 - **Automatic activation.** Keep optional activation at connection startup with the same defaults and activation routine. Retain the `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` build flag and the `OMIT_INFOSCHEMA_AUTOACTIVATE` environment variable. Suppressing automatic activation leaves `isa()` available.
 - **C source organization.** Keep an embedded header section at the top of `src/infoschema.c` for constants, the bulk of the SQL, and prototypes for the standard SQLite module callbacks. Keep the function definitions in the implementation section.
 - **Future phase tracking.** Before implementing each eligible SDD phase, reconcile its GitHub labels, milestone, and task issues and verify their associations by readback. The initial phase exercised label and milestone writes with the PAT, issue writes through the connector, and association readback.
-- **Test schema.** Use [schema.sql](../ai-logs/test-schema/schema.sql) as the baseline test schema. When designing the first pytest test that uses it, copy the file into `tests/` and use that copy in the test. Additional test schemas may be created as needed.
+- **Test schema.** Use [schema.sql](../ai-logs/test-schema/schema.sql) as the baseline test schema. When designing the first pytest test that uses it, copy the file into `infoschema/tests/` and use that copy in the test. Additional test schemas may be created as needed.
 
 ## SQL templates
 

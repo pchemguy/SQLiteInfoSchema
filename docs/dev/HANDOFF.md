@@ -13,3 +13,5 @@ The [phase report](reports/phases/1/PHASE-REPORT.md) and [implementation report]
 ## Revision 001_23acea1
 
 The initial phase shipped as v0.1.0. The active [test relocation campaign](reviews/001_23acea1-infoschema-tests/REVISION-PLAN.md) branches from main at 23acea1cdd22f22af0111a2dec94e6f6b5770624 on revision/001_23acea1-infoschema-tests. The requested scope is to move and run the suite under infoschema/tests and integrate the verified result into main.
+
+A-001 completed and the [revision report](reviews/001_23acea1-infoschema-tests/REVISION-REPORT.md) records both successful invocation paths. The verified campaign tip is ready for its return merge into main.
