@@ -559,12 +559,14 @@ static int infoschemaInit(sqlite3 *db, char **error) {
 
 #ifdef SQLITE_CORE
 
+
 int sqlite3InfoschemaInit(sqlite3 *db) {
     return infoschemaInit(db, NULL);
 }
 
 
 #else
+
 
 # ifdef _WIN32
 __declspec(dllexport)
