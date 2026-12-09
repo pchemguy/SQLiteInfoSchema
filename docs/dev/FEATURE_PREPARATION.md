@@ -5,3 +5,5 @@ Campaign 004_e34749d starts at e34749d4719099d017a602369c2223a4080a4a17 on main.
 - FDOCS-001 — Scope and preparation tracking verified.
 
 - FDOCS-002 — Feature brief accepted under preapproval.
+
+- FDOCS-003 — Architecture assessed against dependent template rendering.
