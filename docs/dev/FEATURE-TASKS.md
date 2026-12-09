@@ -4,7 +4,7 @@
 
 ### Milestone 2.1 — Canonical inventories
 
-- [ ] T-004 — Implement and review all eleven helpers and public views. Resolve dependent SELECT templates per successful activation. Check direct helper and public view parity on the fixture, custom naming, reactivation, independent connections and trusted_schema settings.
+- [x] T-004 — Implement and review all eleven helpers and public views. Resolve dependent SELECT templates per successful activation. Check direct helper and public view parity on the fixture, custom naming, reactivation, independent connections and trusted_schema settings.
 
 ### Milestone 2.2 — Phase review
 

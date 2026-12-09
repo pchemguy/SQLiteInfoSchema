@@ -28,6 +28,7 @@
 #endif
 #define IS_ATTACH_SQL "ATTACH '" IS_MEMORY_DATABASE "' AS "
 
+#define IS_ACTIVATION_KEY "SQLiteInfoSchema.activation"
 #define IS_SCHEMA "information_schema"
 #define IS_SUFFIX "__demo"
 #define IS_SCHEMA_WIDTH (sizeof(IS_SCHEMA) - 1)
@@ -55,6 +56,7 @@ typedef struct {
 
 typedef struct {
     char activeSchema[sizeof(IS_SCHEMA)];
+    char activeSuffix[sizeof(IS_SUFFIX)];
     int registeredModules;
 } Activation;
 
@@ -143,6 +145,209 @@ static const Inventory inventories[] = {
         .viewTemplate     =
             "CREATE VIEW information_schema.main_schema__demo AS\n"
             "SELECT * FROM infoschema_main_schema;"
+    },
+    {
+        .moduleName       = "infoschema_stats",
+        .tableDeclaration =
+            "CREATE TABLE x(name TEXT, value)",
+        .selectSql        =
+            "SELECT 'sqlite_version',     sqlite_version()\n"
+            "UNION ALL SELECT 'source_id',          sqlite_source_id()\n"
+            "UNION ALL SELECT 'schema_version',     schema_version       FROM pragma_schema_version\n"
+            "UNION ALL SELECT 'application_id',     application_id       FROM pragma_application_id\n"
+            "UNION ALL SELECT 'user_version',       user_version         FROM pragma_user_version\n"
+            "UNION ALL SELECT 'journal_mode',       journal_mode         FROM pragma_journal_mode\n"
+            "UNION ALL SELECT 'databases',          count(*)             FROM pragma_database_list\n"
+            "UNION ALL SELECT 'functions_distinct', count(DISTINCT name) FROM pragma_function_list\n"
+            "UNION ALL SELECT 'collations',         count(*)             FROM pragma_collation_list\n"
+            "UNION ALL SELECT 'modules',            count(*)             FROM pragma_module_list WHERE name NOT GLOB 'pragma_*'\n"
+            "UNION ALL SELECT 'pragmas',            count(*)             FROM pragma_pragma_list\n"
+            "UNION ALL SELECT 'compile_options',    count(*)             FROM pragma_compile_options\n"
+            "UNION ALL SELECT * FROM (\n"
+            "    SELECT s.type || iif(s.type <> 'index', 's', 'es'), count(*)\n"
+            "    FROM main.sqlite_schema AS s GROUP BY s.type ORDER BY s.type);",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.stats__demo AS\n"
+            "SELECT * FROM infoschema_stats;"
+    },
+    {
+        .moduleName       = "infoschema_tables",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, type TEXT, ncol INTEGER, wr INTEGER, "
+            "strict INTEGER, sql TEXT)",
+        .selectSql        =
+            "SELECT s.tbl_name, p.type, p.ncol, p.wr, p.strict, s.sql\n"
+            "FROM pragma_table_list AS p\n"
+            "JOIN main.sqlite_schema AS s ON p.name = s.name\n"
+            "WHERE p.schema = 'main' AND s.type = 'table'\n"
+            "ORDER BY p.type, s.tbl_name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.tables__demo AS\n"
+            "SELECT * FROM infoschema_tables;"
+    },
+    {
+        .moduleName       = "infoschema_tables_nosqlite",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, type TEXT, ncol INTEGER, wr INTEGER, "
+            "strict INTEGER, sql TEXT)",
+        .selectSql        =
+            "SELECT * FROM information_schema.tables__demo AS t\n"
+            "WHERE t.tbl_name NOT GLOB 'sqlite_*'\n"
+            "ORDER BY t.type, t.tbl_name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.tables_nosqlite__demo AS\n"
+            "SELECT * FROM infoschema_tables_nosqlite;"
+    },
+    {
+        .moduleName       = "infoschema_tables_columns",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, cid INTEGER, name TEXT, type TEXT, "
+            "\"notnull\" INTEGER, dflt_value TEXT, pk INTEGER, hidden TEXT)",
+        .selectSql        =
+            "SELECT t.tbl_name, c.cid, c.name, c.type, c.\"notnull\", c.dflt_value, c.pk,\n"
+            "       CASE c.hidden\n"
+            "           WHEN 0 THEN 'normal'\n"
+            "           WHEN 1 THEN 'hidden'\n"
+            "           WHEN 2 THEN 'dynamic'\n"
+            "           WHEN 3 THEN 'stored'\n"
+            "           ELSE        NULL\n"
+            "       END AS hidden\n"
+            "FROM information_schema.tables__demo AS t, pragma_table_xinfo(t.tbl_name) AS c;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.tables_columns__demo AS\n"
+            "SELECT * FROM infoschema_tables_columns;"
+    },
+    {
+        .moduleName       = "infoschema_views",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, type TEXT, ncol INTEGER, wr INTEGER, "
+            "strict INTEGER, sql TEXT)",
+        .selectSql        =
+            "SELECT s.tbl_name, p.type, p.ncol, NULL AS wr, NULL AS strict, s.sql\n"
+            "FROM pragma_table_list AS p\n"
+            "JOIN main.sqlite_schema AS s ON p.name = s.name\n"
+            "WHERE p.schema = 'main' AND s.type = 'view'\n"
+            "ORDER BY p.type, s.tbl_name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.views__demo AS\n"
+            "SELECT * FROM infoschema_views;"
+    },
+    {
+        .moduleName       = "infoschema_views_columns",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, cid INTEGER, name TEXT, type TEXT, "
+            "\"notnull\" INTEGER, dflt_value TEXT, pk INTEGER, hidden TEXT)",
+        .selectSql        =
+            "SELECT v.tbl_name, c.cid, c.name, c.type, NULL AS \"notnull\", c.dflt_value, NULL AS pk, NULL AS hidden\n"
+            "FROM information_schema.views__demo AS v, pragma_table_xinfo(v.tbl_name) AS c;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.views_columns__demo AS\n"
+            "SELECT * FROM infoschema_views_columns;"
+    },
+    {
+        .moduleName       = "infoschema_triggers",
+        .tableDeclaration =
+            "CREATE TABLE x(name TEXT, tbl_name TEXT, sql TEXT)",
+        .selectSql        =
+            "SELECT s.name, s.tbl_name, s.sql\n"
+            "FROM main.sqlite_schema AS s\n"
+            "WHERE s.type = 'trigger'\n"
+            "ORDER BY s.tbl_name, s.name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.triggers__demo AS\n"
+            "SELECT * FROM infoschema_triggers;"
+    },
+    {
+        .moduleName       = "infoschema_indexes",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, name TEXT, \"unique\" INTEGER, "
+            "origin TEXT, partial INTEGER, columns TEXT, \"desc\" TEXT, coll TEXT, "
+            "sql TEXT)",
+        .selectSql        =
+            "WITH\n"
+            "    index_list AS (\n"
+            "        SELECT t.tbl_name, p.name, p.\"unique\", p.origin, p.partial\n"
+            "        FROM\n"
+            "            information_schema.tables__demo AS t,\n"
+            "            pragma_index_list(t.tbl_name) AS p\n"
+            "    ),\n"
+            "    index_columns AS (\n"
+            "        SELECT\n"
+            "            il.tbl_name, il.name, il.\"unique\", il.origin, il.partial,\n"
+            "            p.name AS columns, p.seqno, p.\"desc\", p.coll\n"
+            "        FROM index_list AS il, pragma_index_xinfo(il.name) AS p\n"
+            "        WHERE p.\"key\" = 1\n"
+            "        ORDER BY il.tbl_name, p.name, p.seqno\n"
+            "    ),\n"
+            "    index_nosql AS (\n"
+            "        SELECT ic.tbl_name, ic.name, ic.\"unique\", ic.origin, ic.partial,\n"
+            "               json_group_array(ic.columns ORDER BY seqno) AS columns,\n"
+            "               json_group_array(ic.\"desc\" ORDER BY seqno) AS \"desc\",\n"
+            "               json_group_array(ic.coll ORDER BY seqno) AS coll\n"
+            "        FROM index_columns AS ic\n"
+            "        GROUP BY name\n"
+            "    ),\n"
+            "    indexes AS (\n"
+            "        SELECT i.tbl_name, i.name, i.\"unique\", i.origin, i.partial,\n"
+            "               i.columns, i.\"desc\", i.coll, ss.sql\n"
+            "        FROM index_nosql AS i\n"
+            "        LEFT JOIN information_schema.main_schema__demo AS ss\n"
+            "        ON ss.name = i.name AND ss.type = 'index'\n"
+            "        ORDER BY i.tbl_name, i.name\n"
+            "    )\n"
+            "SELECT * FROM indexes AS i ORDER BY i.tbl_name, i.name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.indexes__demo AS\n"
+            "SELECT * FROM infoschema_indexes;"
+    },
+    {
+        .moduleName       = "infoschema_indexes_nosqlite",
+        .tableDeclaration =
+            "CREATE TABLE x(tbl_name TEXT, name TEXT, \"unique\" INTEGER, "
+            "origin TEXT, partial INTEGER, columns TEXT, \"desc\" TEXT, coll TEXT, "
+            "sql TEXT)",
+        .selectSql        =
+            "SELECT * FROM information_schema.indexes__demo AS i\n"
+            "WHERE i.name NOT GLOB 'sqlite_*'\n"
+            "ORDER BY i.tbl_name, i.name;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.indexes_nosqlite__demo AS\n"
+            "SELECT * FROM infoschema_indexes_nosqlite;"
+    },
+    {
+        .moduleName       = "infoschema_fkeys",
+        .tableDeclaration =
+            "CREATE TABLE x(src_table TEXT, src_cols TEXT, dst_table TEXT, "
+            "dst_cols TEXT, on_update TEXT, on_delete TEXT, fk_id INTEGER)",
+        .selectSql        =
+            "SELECT t.tbl_name AS src_table, json_group_array(fk.\"from\" ORDER BY fk.seq) AS src_cols,\n"
+            "       fk.\"table\" AS dst_table, json_group_array(fk.\"to\"   ORDER BY fk.seq) AS dst_cols,\n"
+            "       fk.on_update, fk.on_delete, fk.id AS fk_id\n"
+            "FROM information_schema.tables__demo AS t,\n"
+            "     pragma_foreign_key_list(t.tbl_name) AS fk\n"
+            "GROUP BY src_table, fk_id\n"
+            "ORDER BY src_table, dst_table;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.fkeys__demo AS\n"
+            "SELECT * FROM infoschema_fkeys;"
+    },
+    {
+        .moduleName       = "infoschema_fkey_src_indexes",
+        .tableDeclaration =
+            "CREATE TABLE x(src_table TEXT, src_cols TEXT, candidate_index TEXT, "
+            "index_columns TEXT)",
+        .selectSql        =
+            "SELECT\n"
+            "    f.src_table, f.src_cols,\n"
+            "    i.name AS candidate_index, i.columns AS index_columns\n"
+            "FROM information_schema.fkeys__demo AS f\n"
+            "LEFT JOIN information_schema.indexes__demo AS i\n"
+            "ON f.src_table = i.tbl_name AND substr(f.src_cols, 1, length(f.src_cols) - 1) =\n"
+            "                                substr(i.columns,  1, length(f.src_cols) - 1)\n"
+            "ORDER BY f.src_table, i.name, f.src_cols;",
+        .viewTemplate     =
+            "CREATE VIEW information_schema.fkey_src_indexes__demo AS\n"
+            "SELECT * FROM infoschema_fkey_src_indexes;"
     }
 };
 #define INVENTORY_COUNT ((int)(sizeof(inventories) / sizeof(inventories[0])))
@@ -269,50 +474,8 @@ static int infoNext(sqlite3_vtab_cursor *base) {
 }
 
 
-static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
-                      int argc, sqlite3_value **argv) {
-    InfoCursor *cursor = (InfoCursor *)base;
-    InfoTable *table = (InfoTable *)base->pVtab;
-    int rc;
-
-    (void)idx;
-    (void)name;
-    (void)argc;
-    (void)argv;
-
-    sqlite3_finalize(cursor->rows);
-    cursor->rows = NULL;
-    cursor->rowid = 0;
-    rc = sqlite3_prepare_v2(table->db, table->inventory->selectSql, -1, &cursor->rows, NULL);
-    if (rc != SQLITE_OK) {
-        return scanError(table, rc);
-    }
-    return infoNext(base);
-}
-
-
-static int infoEof(sqlite3_vtab_cursor *base) {
-    return ((InfoCursor *)base)->eof;
-}
-
-
-static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column) {
-    InfoCursor *cursor = (InfoCursor *)base;
-    sqlite3_value *value = sqlite3_column_value(cursor->rows, column);
-
-    sqlite3_result_value(ctx, value);
-    return SQLITE_OK;
-}
-
-
-static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
-    *rowid = ((InfoCursor *)base)->rowid;
-    return SQLITE_OK;
-}
-
-
 /* Scan the original template so replacement text is never interpreted again. */
-static char *renderView(const char *source, const char *schema, const char *suffix) {
+static char *renderSql(const char *source, const char *schema, const char *suffix) {
     char *sql = sqlite3_mprintf("%s", source);
     size_t schemaLength = strlen(schema);
     size_t schemaPadding = IS_SCHEMA_WIDTH - schemaLength;
@@ -340,6 +503,69 @@ static char *renderView(const char *source, const char *schema, const char *suff
         }
     }
     return sql;
+}
+
+
+static int prepareInventory(InfoTable *table, sqlite3_stmt **rows) {
+    const char *sql = table->inventory->selectSql;
+    char *rendered;
+    const Activation *state;
+    int rc;
+
+    if (!strstr(sql, IS_SCHEMA ".")) {
+        return sqlite3_prepare_v2(table->db, sql, -1, rows, NULL);
+    }
+
+    state = sqlite3_get_clientdata(table->db, IS_ACTIVATION_KEY);
+    rendered = renderSql(sql, state->activeSchema, state->activeSuffix);
+    if (!rendered) {
+        return SQLITE_NOMEM;
+    }
+    rc = sqlite3_prepare_v2(table->db, rendered, -1, rows, NULL);
+    sqlite3_free(rendered);
+    return rc;
+}
+
+
+static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
+                      int argc, sqlite3_value **argv) {
+    InfoCursor *cursor = (InfoCursor *)base;
+    InfoTable *table = (InfoTable *)base->pVtab;
+    int rc;
+
+    (void)idx;
+    (void)name;
+    (void)argc;
+    (void)argv;
+
+    sqlite3_finalize(cursor->rows);
+    cursor->rows = NULL;
+    cursor->rowid = 0;
+    rc = prepareInventory(table, &cursor->rows);
+    if (rc != SQLITE_OK) {
+        return scanError(table, rc);
+    }
+    return infoNext(base);
+}
+
+
+static int infoEof(sqlite3_vtab_cursor *base) {
+    return ((InfoCursor *)base)->eof;
+}
+
+
+static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column) {
+    InfoCursor *cursor = (InfoCursor *)base;
+    sqlite3_value *value = sqlite3_column_value(cursor->rows, column);
+
+    sqlite3_result_value(ctx, value);
+    return SQLITE_OK;
+}
+
+
+static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
+    *rowid = ((InfoCursor *)base)->rowid;
+    return SQLITE_OK;
 }
 
 
@@ -395,7 +621,7 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
     int i;
 
     for (i = 0; i < INVENTORY_COUNT; ++i) {
-        char *sql = renderView(inventories[i].viewTemplate, schema, suffix);
+        char *sql = renderSql(inventories[i].viewTemplate, schema, suffix);
         int rc;
 
         if (!sql) {
@@ -522,6 +748,7 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
     }
 
     memcpy(state->activeSchema, schema, strlen(schema) + 1);
+    memcpy(state->activeSuffix, suffix, strlen(suffix) + 1);
     return SQLITE_OK;
 }
 
@@ -638,42 +865,49 @@ static int autoactivate(sqlite3 *db, Activation *state, char **error) {
 
 
 static int infoschemaInit(sqlite3 *db, char **error) {
-    Activation *state = sqlite3_malloc(sizeof(*state));
-    int registeredModules;
-    char attached[sizeof(IS_SCHEMA)];
-    int rc = SQLITE_OK;
+    Activation *state;
+    int rc;
 
+    if (sqlite3_libversion_number() < 3044000) {
+        if (error) {
+            *error = sqlite3_mprintf("Info Schema requires SQLite 3.44 or later");
+        }
+        return SQLITE_ERROR;
+    }
+    if (sqlite3_get_clientdata(db, IS_ACTIVATION_KEY)) {
+        return SQLITE_OK;
+    }
+
+    state = sqlite3_malloc(sizeof(*state));
     if (!state) {
         return SQLITE_NOMEM;
     }
     memset(state, 0, sizeof(*state));
+    rc = sqlite3_set_clientdata(db, IS_ACTIVATION_KEY, state, sqlite3_free);
+    if (rc != SQLITE_OK) {
+        return rc;
+    }
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
     if (!omitAutoactivate()) {
         rc = autoactivate(db, state, error);
     }
-#else
-    (void)error;
 #endif
-    /* Registration transfers state to SQLite, even when registration fails.
-       Save the cleanup information before making that call. */
-    registeredModules = state->registeredModules;
-    memcpy(attached, state->activeSchema, sizeof(attached));
     if (rc == SQLITE_OK) {
         rc = sqlite3_create_function_v2(db, "isa", -1, SQLITE_UTF8 | SQLITE_DIRECTONLY,
-                                        state, activateSql, NULL, NULL, sqlite3_free);
-        if (rc == SQLITE_OK) {
-            return rc;
-        }
-    } else {
-        sqlite3_free(state);
+                                        state, activateSql, NULL, NULL, NULL);
     }
-    if (attached[0]) {
-        detachAfterFailure(db, attached, rc, error);
+    if (rc == SQLITE_OK) {
+        return SQLITE_OK;
     }
-    while (registeredModules > 0) {
-        --registeredModules;
-        sqlite3_create_module(db, inventories[registeredModules].moduleName, NULL, NULL);
+
+    if (state->activeSchema[0]) {
+        detachAfterFailure(db, state->activeSchema, rc, error);
     }
+    while (state->registeredModules > 0) {
+        --state->registeredModules;
+        sqlite3_create_module(db, inventories[state->registeredModules].moduleName, NULL, NULL);
+    }
+    sqlite3_set_clientdata(db, IS_ACTIVATION_KEY, NULL, NULL);
     return rc;
 }
 

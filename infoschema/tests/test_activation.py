@@ -31,14 +31,14 @@ def test_autoactivation_switch(monkeypatch, extension_path, value, autoactivates
         assert ("information_schema" in attached) == autoactivates
         db.execute("SELECT isa()")
         assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
-                          "WHERE type='view'").fetchone() == (7,)
+                          "WHERE type='view'").fetchone() == (18,)
 
 
 def test_old_omit_variable_allows_autoactivation(connection, monkeypatch):
     monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
     db = connection()
     assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
-                      "WHERE type='view'").fetchone() == (7,)
+                      "WHERE type='view'").fetchone() == (18,)
 
 
 def test_detach_and_noop(connection):
@@ -122,7 +122,7 @@ def test_db_browser_execute_sql(connection, extension_path, rollback):
         db.execute(activate)
     views = db.execute("SELECT name FROM information_schema.sqlite_schema WHERE type='view'")
     names = [name for name, in views]
-    assert len(names) == 7
+    assert len(names) == 18
     for name in names:
         db.execute(f"SELECT * FROM information_schema.{name}").fetchall()
 
@@ -166,7 +166,9 @@ def test_startup_names(connection, monkeypatch, name, suffix, expected_schema, e
         f"SELECT name FROM {expected_schema}.sqlite_schema WHERE type='view'"
     )}
     inventories = {"collations", "compile_options", "functions", "modules",
-                   "pragmas", "databases", "main_schema"}
+                   "pragmas", "databases", "main_schema", "stats", "tables", "tables_nosqlite",
+                   "tables_columns", "views", "views_columns", "triggers", "indexes",
+                   "indexes_nosqlite", "fkeys", "fkey_src_indexes"}
     assert names == {view + expected_suffix for view in inventories}
     db.execute(f"SELECT * FROM {expected_schema}.collations{expected_suffix}").fetchall()
     db.execute(f"DETACH {expected_schema}")

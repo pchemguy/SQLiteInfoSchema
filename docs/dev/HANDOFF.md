@@ -35,3 +35,5 @@ Remaining canonical inventories are in preparation. See FEATURE_PREPARATION.md a
 The autodoc pass completed through FEATURE-TASKS. Package QC and implementation are preapproved.
 
 Package QC passed. Integrate preparation, close milestone 5, and verify phase 2 tracking before T-004.
+
+Preparation merged into main at fc5253e. Phase 2 tracking was verified against issues 22 and 23 and milestones 6 and 7. T-004 implements the eleven remaining inventories. See the [milestone report](reports/phases/2/2.1.md). T-005 owns cumulative verification and incorporation.
