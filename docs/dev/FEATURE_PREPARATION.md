@@ -22,3 +22,4 @@
 - FDOCS-006 [Delivery plan](FEATURE-PLAN.md) reviewed for dependency order and independently verifiable exits. The native scan and public view form one deliverable followed by a dedicated phase review.
 - FDOCS-007 Reuse [layout.md](layout.md). The embedded header and body take guarded subblocks, existing inventory tests cover activation and new pytest cases exercise process values. [Plan and layout review](FEATURE-PLAN-REVIEW.md) passed.
 - FDOCS-008 [Feature tasks](FEATURE-TASKS.md) and [task review](FEATURE-TASKS-REVIEW.md) pass. The approved one-pass preparation is ready for the requested package review and implementation.
+- FDOCS-009 [Package review](FEATURE-QC-REPORT.md) passed after the requested documentation pass. All preparation sources were read back and checked against the approved rules and both delivery milestones.
