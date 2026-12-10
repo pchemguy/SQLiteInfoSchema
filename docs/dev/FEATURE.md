@@ -31,10 +31,10 @@ Both `infoschema_stats` and the attached view expose the same measurement. Norma
 - On Windows, locate the module by address with `GetModuleHandleExW`, then obtain the full, untruncated name with `GetModuleFileNameW` and convert to UTF-8. On Linux, macOS and BSD targets providing `dladdr`, use the loader's `dli_fname`.
 - Preserve the loader's spelling, including relative paths. Do not resolve symlinks, search for a library by filename or use `/proc/self/exe`. The process executable is a valid result only when it contains the engine.
 
-## Proposed behavior for review
+## Registration and availability
 
 Register the scalar at successful extension initialization, alongside `isa()`. It then works before manual activation and after `DETACH`. The public view still requires activation. If the platform cannot supply a usable path, return SQL NULL and keep the second row. An unavailable path should leave the connection and every other statistic usable. Allocation failures remain SQLite errors.
 
 ## Verification
 
-Compare the scalar, direct inventory and public view against the known host image. Include a separate extension file, a bundled engine, more than one SQLite image in a process, custom names, reactivation, both trust settings and the proposed unavailable-path case. Check the scalar's arity and flags, the second position in a direct scan, and the unchanged surface in disabled builds. Keep the [reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql) runnable on stock SQLite. Test the optional row independently and compare the remaining rows with the reference on the same connection.
+Compare the scalar, direct inventory and public view against the known host image. Include a separate extension file, a bundled engine, more than one SQLite image in a process, custom names, reactivation, both trust settings and the unavailable-path case. Check the scalar's arity and flags, the second position in a direct scan, and the unchanged surface in disabled builds. Keep the [reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql) runnable on stock SQLite. Test the optional row independently and compare the remaining rows with the reference on the same connection.
