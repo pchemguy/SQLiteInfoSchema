@@ -69,3 +69,5 @@ T-006 was published at [81301bd](https://github.com/pchemguy/SQLiteInfoSchema/co
 ## Revision 010_3700c2f
 
 Campaign 009 merged at [916aff4](https://github.com/pchemguy/SQLiteInfoSchema/commit/916aff4512d2df876d3f1d5d30eeb7401b9d9247) and [0.4.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.4.0) shipped. The [README revision](reviews/010_3700c2f-readme/REVISION-PLAN.md) covers released behavior and the subsequent Windows harness changes on `revision/010_3700c2f-readme`, targeting `main`. The maintainer preapproved focused documentation changes within the existing structure.
+
+[Revision 010 results](reviews/010_3700c2f-readme/REVISION-REPORT.md) cover the README examples, view reference, access warning and differences between the release and the current build scripts. A-001 passed verification for integration into `main`. No structural or runtime changes are pending.
