@@ -99,3 +99,9 @@ Phase 4 merged at [0a5154a](https://github.com/pchemguy/SQLiteInfoSchema/commit/
 [Revision 012](reviews/012_7cfb2c2-readme/REVISION-REPORT.md) merged into main at [57cce56](https://github.com/pchemguy/SQLiteInfoSchema/commit/57cce5668a76bdc2e11839831b4507aed4e49a00). After [GCC PR 38](https://github.com/pchemguy/SQLite-ICU-MinGW/pull/38) merged, the maintainer's [pytest compatibility revision](reviews/013_57cce56-pytest-activation/REVISION-PLAN.md) started from that Info Schema baseline on `revision/013_57cce56-pytest-activation`. The target is `main`. Keep the runtime and version unchanged.
 
 [Revision 013 results](reviews/013_57cce56-pytest-activation/REVISION-REPORT.md) complete A-001. All eight Linux combinations passed. The test suite now detects clean startup separately from optional functionality and accepts explicit expectations for both. Return the verified revision to `main` without a runtime or version change.
+
+## Revision 014_110e99d
+
+Revision 013 integrated at [2709199](https://github.com/pchemguy/SQLiteInfoSchema/commit/2709199f43d4100ead74f73900f6aa941133ee4f). The [Python path revision](reviews/014_110e99d-python-sqlite-path/REVISION-PLAN.md) starts on `revision/014_110e99d-python-sqlite-path` at [main, 110e99d](https://github.com/pchemguy/SQLiteInfoSchema/commit/110e99d5653ed5b4a215251865d51b83b980ca62). Verify the expected library relative to the interpreter for Conda and standalone installations, then return to `main`.
+
+[Revision 014 results](reviews/014_110e99d-python-sqlite-path/REVISION-REPORT.md) complete A-001. The expected file now comes from the Python installation. All eight Linux configurations and the standalone interpreter checks passed. Windows checks used extracted package files. Integrate into `main` without a runtime or release change.

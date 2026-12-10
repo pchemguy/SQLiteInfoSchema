@@ -1,9 +1,9 @@
 """Check engine identity independently of the name of the schema or extension."""
 
-import ctypes
-import os
-import sys
+from pathlib import Path
 import sqlite3
+import sys
+import sysconfig
 
 import pytest
 
@@ -50,8 +50,8 @@ def test_sqlite_path_lifetime(connection, extension_path, environ_enabled, trust
         path, = db.execute(PATH_SQL).fetchone()
         if path is not None:
             assert isinstance(path, str) and path
-            if extension_path and os.path.isfile(extension_path) and os.path.isfile(path):
-                assert not os.path.samefile(path, extension_path)
+            if extension_path and Path(extension_path).is_file() and Path(path).is_file():
+                assert not Path(path).samefile(extension_path)
         db.execute("CREATE VIEW main.engine AS " + PATH_SQL)
         assert db.execute("SELECT * FROM main.engine").fetchall() == [(path,)]
 
@@ -65,42 +65,69 @@ def test_sqlite_path_lifetime(connection, extension_path, environ_enabled, trust
     check_stats(db, "information_schema.stats", environ_enabled, path)
 
 
-def linux_engine_image():
-    """Resolve a public SQLite symbol through Python's own extension handle."""
-    import _sqlite3
-
-    class DlInfo(ctypes.Structure):
-        _fields_ = [
-            ("filename", ctypes.c_char_p),
-            ("base", ctypes.c_void_p),
-            ("symbol", ctypes.c_char_p),
-            ("address", ctypes.c_void_p),
+def bundled_sqlite(python, platform, multiarch=None, base_prefix=None):
+    """Find SQLite relative to python.exe or bin/python without loading a library."""
+    if platform == "win32":
+        home = base_prefix or python.parent
+        candidates = [
+            home / "Library" / "bin" / "sqlite3.dll",  # Conda
+            home / "DLLs" / "sqlite3.dll",            # CPython installer
+            home / "sqlite3.dll",                     # Embeddable distribution
         ]
+    else:
+        prefix = base_prefix or python.parent.parent
+        lib = prefix / "lib"
+        if platform == "darwin":
+            candidates = [lib / "libsqlite3.0.dylib", lib / "libsqlite3.dylib"]
+        else:
+            candidates = [lib / "libsqlite3.so.0"]
+            if multiarch:
+                candidates.append(lib / multiarch / "libsqlite3.so.0")
+            candidates.extend([prefix / "lib64" / "libsqlite3.so.0", lib / "libsqlite3.so"])
 
-    handle = ctypes.CDLL(_sqlite3.__file__)
-    try:
-        version = handle.sqlite3_libversion
-    except AttributeError:
-        pytest.skip("Python's SQLite symbols are private")
+    return next((path for path in candidates if path.is_file()), None)
 
-    dladdr = ctypes.CDLL(None).dladdr
-    dladdr.argtypes = [ctypes.c_void_p, ctypes.POINTER(DlInfo)]
-    dladdr.restype = ctypes.c_int
-    image = DlInfo()
-    assert dladdr(version, ctypes.byref(image))
-    return os.fsdecode(image.filename)
+
+@pytest.mark.parametrize("platform,executable,library", [
+    ("win32", "python.exe", "Library/bin/sqlite3.dll"),
+    ("win32", "python.exe", "DLLs/sqlite3.dll"),
+    ("win32", "python.exe", "sqlite3.dll"),
+    ("linux", "bin/python", "lib/libsqlite3.so.0"),
+    ("linux", "bin/python3", "lib/x86_64-linux-gnu/libsqlite3.so.0"),
+    ("linux", "bin/python3", "lib64/libsqlite3.so.0"),
+    ("linux", "bin/python3", "lib/libsqlite3.so"),
+    ("darwin", "bin/python3", "lib/libsqlite3.0.dylib"),
+    ("darwin", "bin/python3", "lib/libsqlite3.dylib"),
+])
+def test_python_layout(tmp_path, platform, executable, library):
+    python = tmp_path / executable
+    expected = tmp_path / library
+    expected.parent.mkdir(parents=True, exist_ok=True)
+    expected.touch()
+    assert bundled_sqlite(python, platform, "x86_64-linux-gnu") == expected
+    venv = tmp_path / "venv" / ("Scripts" if platform == "win32" else "bin")
+    assert bundled_sqlite(venv / python.name, platform, "x86_64-linux-gnu", tmp_path) == expected
 
 
 def test_sqlite_path_expected_image(connection, environ_enabled):
-    """A controlled host can supply the exact loader spelling, or empty for NULL."""
-    expected = os.getenv("INFOSCHEMA_EXPECT_SQLITE_PATH")
+    """Compare the reported engine with the one installed beside this Python."""
     if not environ_enabled:
-        if expected is not None:
-            pytest.fail("INFOSCHEMA_EXPECT_SQLITE_PATH requires SQLITE_ENABLE_ENVIRON")
         pytest.skip("requires SQLITE_ENABLE_ENVIRON")
+
+    executable = Path(sys.executable)
+    base = Path(sys.base_prefix) if sys.prefix != sys.base_prefix else None
+    multiarch = sysconfig.get_config_var("MULTIARCH")
+    expected = bundled_sqlite(executable, sys.platform, multiarch, base)
+    if expected is None and "_sqlite3" in sys.builtin_module_names:
+        expected = executable
     if expected is None:
-        if not sys.platform.startswith("linux"):
-            pytest.skip("set INFOSCHEMA_EXPECT_SQLITE_PATH for this host")
-        expected = linux_engine_image()
+        pytest.skip(f"No bundled SQLite library found relative to {executable}")
+
     db = connection()
-    assert db.execute(PATH_SQL).fetchone() == (expected or None,)
+    reported, = db.execute(PATH_SQL).fetchone()
+    assert reported, f"Expected the SQLite engine at {expected}"
+    # An embedded interpreter can retain the bare command name used to start it.
+    if expected == executable and reported == executable.name:
+        return
+    actual = Path(reported)
+    assert actual.is_file() and actual.samefile(expected), (reported, str(expected))

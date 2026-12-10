@@ -420,15 +420,26 @@ The [connection fixtures](infoschema/tests/conftest.py) clear inherited startup 
 | --- | --- |
 | `INFOSCHEMA_EXPECT_AUTOACTIVATE` | `1` requires automatic attachment on clean startup. Use `0` for a build compiled with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`, even when the macro is defined as zero. |
 | `INFOSCHEMA_EXPECT_ENVIRON` | `1` requires the environment module after activation. `0` requires its absence. |
-| `INFOSCHEMA_EXPECT_SQLITE_PATH` | Supply the exact loader name or an empty string to expect SQL NULL. Either expectation fails if the feature is absent. |
 
-Omit the first two settings to detect the build automatically. Set them explicitly when testing a build matrix so an unexpected configuration fails the run. These settings check the compiled library and do not change its behavior.
-
-Without a path override, the [engine identity test](infoschema/tests/test_sqlite_path.py) uses `dladdr` on an exported SQLite symbol from Python's SQLite module on Linux. It skips when binary path reporting is disabled, the symbol is private or the platform is outside Linux.
+Omit both settings to detect the build automatically. Set them explicitly when testing a build matrix so an unexpected configuration fails the run. These settings check the compiled library and do not change its behavior.
 
 The [environment tests](infoschema/tests/test_environ.py) use isolated processes with synthetic variables to exercise formatting, both trust settings, custom names, reactivation and interleaved scans.
 
 The suite loads a local copy of the pictures-and-collections schema and compares SQL-backed helpers and public views with the canonical queries on the same connection at both `trusted_schema` settings. It checks the extra `sqlite_path` row separately before comparing the rest of `stats`. Independent assertions check the expected rows for cases such as same-named TEMP objects, expression indexes and composite foreign keys. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Fixture used by pytest](infoschema/tests/schema.sql) · [SQL surface tests](infoschema/tests/test_sql_surface.py)
+
+### How pytest identifies SQLite
+
+The [engine identity test](infoschema/tests/test_sqlite_path.py) derives the expected SQLite file from `sys.executable`. In a virtual environment it uses the base Python installation. No path setting is needed.
+
+| Python installation | Expected SQLite location |
+| --- | --- |
+| Windows Conda or Anaconda | `Library\bin\sqlite3.dll` under the directory containing `python.exe` |
+| Windows CPython installer | `DLLs\sqlite3.dll` under the directory containing `python.exe` |
+| Windows embeddable Python | `sqlite3.dll` beside `python.exe` |
+| Linux Conda or standalone Python | `lib/libsqlite3.so.0` under the installation prefix, with multiarch, `lib64` and unversioned library layouts also supported |
+| macOS Python with a bundled library | `lib/libsqlite3.0.dylib` or `lib/libsqlite3.dylib` under the installation prefix |
+
+The test compares `infoschema_sqlite_path()` with the expected file. Symlinks to the same file pass. Loading a different library from another installation fails the check. For Python with `_sqlite3` built in and no separate library in those locations, the test expects the interpreter executable. It accepts a bare executable name when the loader returns one. The identity check skips if the feature is disabled or the installation layout is unrecognized.
 
 ## Guide to `src/infoschema.c`
 
