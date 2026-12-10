@@ -198,7 +198,7 @@ static const sqlite3_module environModule = {
 ** Locate the image containing SQLite. Only a bundled build can use an
 ** address in this file. A loadable extension must use the host API table.
 */
-#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || \
+#if defined(__linux__)  || defined(__APPLE__)   || defined(__FreeBSD__) || \
     defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
 # include <dlfcn.h>
 # define IS_HAVE_DLADDR 1
