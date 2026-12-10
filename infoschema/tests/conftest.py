@@ -75,6 +75,20 @@ def environ_enabled(extension_path):
     return enabled
 
 
+@pytest.fixture(scope="session")
+def optional_views(extension_path, environ_enabled):
+    """Only the environment view has a corresponding Info Schema module."""
+    names = {"environ"} if environ_enabled else set()
+    with initialized_database(extension_path) as db:
+        db.execute("SELECT isa()")
+        if db.execute(
+            "SELECT 1 FROM information_schema.sqlite_schema "
+            "WHERE type='view' AND name='autoexts'"
+        ).fetchone():
+            names.add("autoexts")
+    return names
+
+
 @pytest.fixture
 def raw_connection(extension_path):
     """Open under the test's current startup settings without calling isa()."""

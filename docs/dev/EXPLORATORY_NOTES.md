@@ -2,7 +2,7 @@
 
 - **Project baseline.** Development is starting fresh in this repository. [SQLiteInfoSchemaV1](https://github.com/pchemguy/SQLiteInfoSchemaV1) is available for selective reuse. Keep these notes current as questions and decisions emerge. Use them as input when the user initiates the SDD Manager greenfield workflow.
 - **Helper tables.** Replace V1's schema-local `~*` virtual tables. During activation, `infoschemaInitActivate()` registers a connection-local eponymous-only module named `infoschema_*` for each necessary helper. Each helper declares `SQLITE_VTAB_INNOCUOUS` in `xConnect` so views can use it with `trusted_schema=OFF`.
-- **Public views.** Create the views in the activated schema. Their definitions use unqualified helper names. The optional suffix is appended to each public view name and leaves the helper name fixed. For example, `meta.functions_info` could read from `infoschema_functions`.
+- **Public views.** Create the views in the activated schema. Live inventories use unqualified helper names. The optional suffix is appended to each public view name and leaves the helper name fixed. For example, `meta.functions_info` could read from `infoschema_functions`.
 - **Manual activation.** Keep `isa(schema, suffix)`. Each argument independently accepts omission, SQL `NULL`, or `''` for its default. The default schema is `information_schema` and the default suffix is empty. Thus `isa(NULL, '_info')` selects the default schema with a suffix, and `isa('meta')` selects `meta` with plain view names.
 - **Repeated activation and DETACH.** Remember the successfully activated schema name on the connection. While that schema is attached, every `isa()` call is a no-op, even with a different schema or suffix. After `DETACH`, the next call resolves both arguments afresh. For example, after detaching `meta`, `isa()` activates `information_schema` with plain view names.
 - **Automatic activation.** Keep optional activation at connection startup with the same defaults and activation routine. Retain the `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` build flag and the `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` environment variable. Unset, empty and the exact string `0` allow automatic activation at runtime. Every other value suppresses it and leaves `isa()` available.
@@ -36,6 +36,11 @@
 ## Remaining inventories
 
 - Campaign 004 completes the [reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql). Dependent helpers resolve their companion views using the last successful schema and suffix on that connection. Ordered JSON aggregates require SQLite 3.44 or later with JSON support.
+
+## Autoextension registry
+
+- Generate `SQLITE_AUTOEXT_LIST` from the same compile-time guards as the dispatcher. Include `misc_ext_init.c` ahead of `infoschema.c`.
+- When the macro is available, expose `autoexts(name)` as a direct view over `json_each` in name order. Keep runtime loading and callback state outside this list.
 
 ## Process environment
 

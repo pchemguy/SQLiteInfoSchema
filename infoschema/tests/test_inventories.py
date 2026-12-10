@@ -34,7 +34,7 @@ def ordered_groups(rows, key):
 
 @pytest.mark.parametrize("name", INVENTORIES)
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_reference_queries(connection, trusted, name, environ_enabled):
+def test_reference_queries(connection, trusted, name, optional_views):
     db = connection(manual=True)
     db.executescript((HERE / "schema.sql").read_text())
     db.execute("ATTACH ':memory:' AS extra")
@@ -52,8 +52,7 @@ def test_reference_queries(connection, trusted, name, environ_enabled):
     assert set(names) == set(INVENTORIES)
     installed = {row[0] for row in db.execute("SELECT name FROM meta.sqlite_schema")}
     expected_views = {inventory + "_info" for inventory in names}
-    if environ_enabled:
-        expected_views.add("environ_info")
+    expected_views.update(view + "_info" for view in optional_views)
     assert installed == expected_views
     expected = db.execute(f"SELECT * FROM temp.{name}__demo")
     columns = [c[0] for c in expected.description]
@@ -62,7 +61,7 @@ def test_reference_queries(connection, trusted, name, environ_enabled):
         actual = db.execute(f"SELECT * FROM {relation}")
         assert [c[0] for c in actual.description] == columns, relation
         actual_rows = actual.fetchall()
-        if name == "stats" and environ_enabled:
+        if name == "stats" and "environ" in optional_views:
             # Stock SQLite has no path scalar. Check the extra row separately.
             path, = db.execute("SELECT infoschema_sqlite_path()").fetchone()
             assert actual_rows.pop(1) == ("sqlite_path", path)
@@ -126,7 +125,7 @@ def test_readonly_and_live_catalog(connection, tmp_path):
     assert writable.execute(query).fetchall() == []
 
 
-def test_partial_activation_retry(connection, environ_enabled):
+def test_partial_activation_retry(connection, optional_views):
     db = connection(manual=True)
 
     def deny_second_view(action, name, unused, schema, source):
@@ -140,7 +139,7 @@ def test_partial_activation_retry(connection, environ_enabled):
     db.set_authorizer(None)
     assert "meta" not in [row[1] for row in db.execute("PRAGMA database_list")]
     db.execute("SELECT isa('meta')")
-    assert db.execute("SELECT count(*) FROM meta.sqlite_schema").fetchone() == (18 + environ_enabled,)
+    assert db.execute("SELECT count(*) FROM meta.sqlite_schema").fetchone() == (18 + len(optional_views),)
 
 
 def test_authorizer_error_during_scan_and_retry(connection):
