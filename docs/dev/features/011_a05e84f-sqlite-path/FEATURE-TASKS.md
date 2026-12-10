@@ -8,4 +8,4 @@
 
 ### Milestone 4.2 — Phase review
 
-- [ ] T-009 — Verify and incorporate SQLite binary path reporting. Depends on T-008. Review both entry paths, the test matrix, desktop clients and release inputs. Update user and developer guidance, incorporate the accepted contract, archive the feature records and publish review evidence with the handoff.
+- [x] T-009 — Verify and incorporate SQLite binary path reporting. Depends on T-008. Review both entry paths, the test matrix, desktop clients and release inputs. Update user and developer guidance, incorporate the accepted contract, archive the feature records and publish review evidence with the handoff.

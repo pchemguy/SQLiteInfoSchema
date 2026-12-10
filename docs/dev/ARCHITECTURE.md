@@ -8,4 +8,6 @@ Each read-only inventory has a descriptor. Each SQL-backed scan prepares a separ
 
 The optional environment descriptor selects a native cursor. Its module shares connection setup, innocuous configuration, planning, registration and teardown with the other helpers. Each scan copies process data independently of activation. The build switch governs access because stored SQL can read this helper even after the public attachment is detached.
 
+In enabled builds the path scalar borrows an address in the SQLite image through function data. Bind the loadable host's API table at registration so another registration cannot change the selected image. The bundled core uses a private static anchor. The stats SELECT calls the scalar directly. Lookup follows the loader and preserves its result without executable fallback or normalization.
+
 [Project brief](PROJECT.md) · [Component interfaces](DECOMPOSITION.md)

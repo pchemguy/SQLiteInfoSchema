@@ -15,4 +15,10 @@ A nonzero `SQLITE_ENABLE_ENVIRON` adds the read-only, innocuous `infoschema_envi
 
 Keep scalar values intact. Split on every native path separator (semicolon on Windows, colon elsewhere). Emit a JSON array even when zero or one field survives. Discard blank fields, reuse paired outer quotes, escape inner quotes once, and encode backslashes and control characters. Preserve order and duplicates. Replace malformed UTF-8 in lists. [Examples](features/009_3f2b71b-environ/FEATURE.md#value-formatting) · [SQL checks](../../infoschema/tests/test_environ.py)
 
+## SQLite binary path
+
+A nonzero `SQLITE_ENABLE_ENVIRON` registers the innocuous zero-argument `infoschema_sqlite_path()` on successful initialization, including manual-only connections. Stored SQL can call it with either schema trust setting. It remains available after `DETACH`. A direct scan of `infoschema_stats` or its public view emits `sqlite_path` once between `sqlite_version` and `source_id`. With the switch undefined or zero, omit the scalar, measurement and lookup dependencies.
+
+Return the loader's spelling of the current engine image as a single UTF-8 TEXT value, preserving relative names. Return SQL NULL for an unsupported or failed lookup, empty name, truncation or failed conversion. Report allocation failure as an error. Compare the additional row independently and preserve all other reference measurements, including live registration counts. [SQL checks](../../infoschema/tests/test_sqlite_path.py)
+
 [Source queries](../ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Decisions](EXPLORATORY_NOTES.md)
