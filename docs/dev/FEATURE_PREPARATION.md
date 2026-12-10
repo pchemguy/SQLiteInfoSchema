@@ -18,3 +18,4 @@
 - FDOCS-002 The maintainer accepted [the revised brief](https://github.com/pchemguy/SQLiteInfoSchema/blob/9a1c19ce8e5e2f75d05692305f04dc33ec73e3ad/docs/dev/FEATURE.md). The examples agree with the handling of empty fields, paired quotes, embedded quotes and list separators. The build guard and trust setting are explicit.
 - FDOCS-003 [Architecture](FEATURE_ARCHITECTURE.md) reviewed against both initialization paths and activation rollback. The shared registration loop can install a second module implementation without a second lifecycle.
 - FDOCS-004 [Component review](FEATURE_DECOMPOSITION.md) covers native capture, scan lifetime, JSON rendering and cleanup. The two TEXT columns and existing activation function cover the public interface.
+- FDOCS-005 [Specification](FEATURE-SPEC.md) and [contract review](FEATURE-SPEC-REVIEW.md) cover both surfaces, activation, output classes, error cases and trust. No open contract findings.
