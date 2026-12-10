@@ -79,14 +79,21 @@ int main(void) {
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_autoexts_view(connection, optional_views, trusted, extension_path):
+def test_autoexts_view(connection, optional_views, trusted):
     db = connection()
     db.execute(f"PRAGMA trusted_schema = {trusted}")
     assert not db.execute(
         "SELECT 1 FROM pragma_module_list WHERE name='infoschema_autoexts'"
     ).fetchall()
+    expected = "autoexts" in optional_views
+    present = db.execute(
+        "SELECT 1 FROM information_schema.sqlite_schema "
+        "WHERE type='view' AND name='autoexts'"
+    ).fetchone() is not None
+    assert present == expected, f"information_schema.autoexts expected={expected}, present={present}"
+
     query = "SELECT * FROM information_schema.autoexts"
-    if "autoexts" not in optional_views:
+    if not expected:
         with pytest.raises(sqlite3.OperationalError, match="no such table"):
             db.execute(query)
         return
@@ -96,12 +103,11 @@ def test_autoexts_view(connection, optional_views, trusted, extension_path):
     rows = cursor.fetchall()
     assert rows == sorted(set(rows))
     assert all(name and name == name.lower() for name, in rows)
-    if not extension_path:
-        # In the amalgamation, Info Schema sees the core's own build flags.
-        options = {row[0] for row in db.execute("PRAGMA compile_options")}
-        for name in BUILTINS:
-            if f"ENABLE_{name.upper()}" in options:
-                assert (name,) in rows
+    assert ("infoschema",) in rows
+    options = {row[0] for row in db.execute("PRAGMA compile_options")}
+    for name in BUILTINS:
+        if f"ENABLE_{name.upper()}" in options:
+            assert (name,) in rows
     db.execute("DETACH information_schema")
 
     def deny_registry(action, name, column, schema, source):
