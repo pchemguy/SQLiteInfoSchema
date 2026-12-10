@@ -479,7 +479,9 @@ The [connection fixtures](infoschema/tests/conftest.py) clear inherited startup 
 
 Omit both settings to detect the build automatically. Set them explicitly when testing a build matrix so an unexpected configuration fails the run. These settings check the compiled library and do not change its behavior.
 
-The [registry tests](infoschema/tests/test_autoexts.py) check the SQL interface under both schema trust settings. With Tcl and a GCC-compatible C compiler on `PATH`, they also generate a dispatcher in a temporary directory and check the bracketless entries and initializer calls for every subset of three test extensions. The suite detects `autoexts` on the active connection. When the view is present in a bundled build, the tests require the built-ins reported by `PRAGMA compile_options` to appear in it. A build without the view can also pass. If your build requires the registry, verify that [`has_autoexts`](#check-optional-features) returns 1 and compare the names with your build configuration.
+The [registry tests](infoschema/tests/test_autoexts.py) determine whether to expect `autoexts` independently of the views on the connection. For a bundled core, pytest checks `sqlite_compileoption_used('EXTRA_AUTOEXT=sqlite3ExtraAutoExtInit')`. When this returns 1, the view must exist and list `infoschema` and the supported built-ins reported by `PRAGMA compile_options`. The standard loadable build and a core that registers `sqlite3InfoschemaInit` directly must omit the view. Both checks run with `trusted_schema` off and on.
+
+This check assumes the [supplied build conventions](#bundled-sqlite-core) and SQLite compile-option diagnostics. SQLite does not report `SQLITE_AUTOEXT_LIST` itself. With Tcl and a GCC-compatible C compiler on `PATH`, pytest also generates a dispatcher in a temporary directory and checks the bracketless entries and initializer calls for every subset of three test extensions.
 
 The [environment tests](infoschema/tests/test_environ.py) use isolated processes with synthetic variables to exercise formatting, both trust settings, custom names, reactivation and interleaved scans.
 

@@ -77,15 +77,18 @@ def environ_enabled(extension_path):
 
 @pytest.fixture(scope="session")
 def optional_views(extension_path, environ_enabled):
-    """Only the environment view has a corresponding Info Schema module."""
+    """Derive the expected view names without inspecting the attached schema."""
     names = {"environ"} if environ_enabled else set()
-    with initialized_database(extension_path) as db:
-        db.execute("SELECT isa()")
-        if db.execute(
-            "SELECT 1 FROM information_schema.sqlite_schema "
-            "WHERE type='view' AND name='autoexts'"
-        ).fetchone():
-            names.add("autoexts")
+    if extension_path:
+        return names
+
+    # A core can register sqlite3InfoschemaInit directly without a generated list.
+    with closing(sqlite3.connect(":memory:")) as db:
+        dispatcher, = db.execute(
+            "SELECT sqlite_compileoption_used('EXTRA_AUTOEXT=sqlite3ExtraAutoExtInit')"
+        ).fetchone()
+    if dispatcher:
+        names.add("autoexts")
     return names
 
 
