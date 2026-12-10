@@ -100,7 +100,7 @@ typedef enum {
 } NameKind;
 
 static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
-                       sqlite3_vtab **out, char **error);
+                       sqlite3_vtab **out, char **pzErrMsg);
 static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan);
 static int infoDisconnect(sqlite3_vtab *table);
 static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out);
@@ -514,14 +514,14 @@ static const Inventory inventories[] = {
 ** On success, return a table wrapper that xDisconnect will free.
 */
 static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
-                       sqlite3_vtab **out, char **error) {
+                       sqlite3_vtab **out, char **pzErrMsg) {
     const Inventory *inventory = (const Inventory *)aux;
     InfoTable *table;
     int rc;
 
     (void)argc;
     (void)argv;
-    (void)error;
+    (void)pzErrMsg;
 
     rc = sqlite3_vtab_config(db, SQLITE_VTAB_INNOCUOUS);
     if (rc == SQLITE_OK) {
@@ -1158,7 +1158,7 @@ static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
 ** follow this step. On the first failure the caller cleans up the attachment.
 */
 static int createInventoryViews(sqlite3 *db, const char *schema, const char *suffix,
-                                char **error) {
+                                char **pzErrMsg) {
     int i;
 
     for (i = 0; i < INVENTORY_COUNT; ++i) {
@@ -1168,7 +1168,7 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
         if (!sql) {
             return SQLITE_NOMEM;
         }
-        rc = sqlite3_exec(db, sql, NULL, NULL, error);
+        rc = sqlite3_exec(db, sql, NULL, NULL, pzErrMsg);
         sqlite3_free(sql);
         if (rc != SQLITE_OK) {
             return rc;
@@ -1207,24 +1207,24 @@ static int registerInventoryModules(sqlite3 *db, Activation *state) {
 
 /*
 ** Try to remove an attachment created by this activation. If DETACH also
-** fails and diagnostics were requested, combine both causes in *error.
+** fails and diagnostics were requested, combine both causes in *pzErrMsg.
 ** The caller still returns the original activation result code.
 */
 static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc,
-                               char **error) {
+                               char **pzErrMsg) {
     char detach[sizeof("DETACH ") + IS_SCHEMA_WIDTH];
     char *cleanupError = NULL;
     int rc;
 
     sqlite3_snprintf(sizeof(detach), detach, "DETACH %s", schema);
     rc = sqlite3_exec(db, detach, NULL, NULL, &cleanupError);
-    if (rc != SQLITE_OK && error) {
-        const char *cause = *error ? *error : sqlite3_errstr(activationRc);
+    if (rc != SQLITE_OK && pzErrMsg) {
+        const char *cause = *pzErrMsg ? *pzErrMsg : sqlite3_errstr(activationRc);
         const char *cleanup = cleanupError ? cleanupError : sqlite3_errstr(rc);
         char *detail = sqlite3_mprintf("%s; could not detach %s: %s", cause, schema, cleanup);
 
-        sqlite3_free(*error);
-        *error = detail;
+        sqlite3_free(*pzErrMsg);
+        *pzErrMsg = detail;
     }
     sqlite3_free(cleanupError);
 }
@@ -1236,7 +1236,7 @@ static void detachAfterFailure(sqlite3 *db, const char *schema, int activationRc
 ** probe connections, and restores the original open flags after ATTACH.
 ** The public-API build uses the ordinary :memory: filename.
 */
-static int attachInformationSchema(sqlite3 *db, const char *schema, char **error) {
+static int attachInformationSchema(sqlite3 *db, const char *schema, char **pzErrMsg) {
     char attach[sizeof(IS_ATTACH_SQL) + IS_SCHEMA_WIDTH];
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
     unsigned int savedFlags = db->openFlags;
@@ -1246,11 +1246,11 @@ static int attachInformationSchema(sqlite3 *db, const char *schema, char **error
     sqlite3_snprintf(sizeof(attach), attach, IS_ATTACH_SQL "%s", schema);
 #if defined(SQLITE_CORE) && defined(SQLITE_AMALGAMATION)
     db->openFlags = savedFlags | SQLITE_OPEN_URI;
-    rc = sqlite3_exec(db, attach, NULL, NULL, error);
+    rc = sqlite3_exec(db, attach, NULL, NULL, pzErrMsg);
     db->openFlags = savedFlags;
     return rc;
 #else
-    return sqlite3_exec(db, attach, NULL, NULL, error);
+    return sqlite3_exec(db, attach, NULL, NULL, pzErrMsg);
 #endif
 }
 
@@ -1287,25 +1287,25 @@ static int finishAttachedSchema(sqlite3 *db, const char *schema, int rc) {
 ** the amalgamation can finish the new B-tree inside a caller transaction.
 */
 static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *schema,
-                                  const char *suffix, char **error) {
+                                  const char *suffix, char **pzErrMsg) {
     int rc;
 
 #if !defined(SQLITE_CORE) || !defined(SQLITE_AMALGAMATION)
     /* The public API cannot commit a single attached database. */
     if (!sqlite3_get_autocommit(db)) {
-        if (error) {
-            *error = sqlite3_mprintf("fresh information schema activation requires autocommit");
+        if (pzErrMsg) {
+            *pzErrMsg = sqlite3_mprintf("fresh information schema activation requires autocommit");
         }
         return SQLITE_ERROR;
     }
 #endif
 
-    rc = attachInformationSchema(db, schema, error);
+    rc = attachInformationSchema(db, schema, pzErrMsg);
     if (rc != SQLITE_OK) {
         return rc;
     }
 
-    rc = createInventoryViews(db, schema, suffix, error);
+    rc = createInventoryViews(db, schema, suffix, pzErrMsg);
     if (rc == SQLITE_OK) {
         rc = registerInventoryModules(db, state);
     }
@@ -1315,7 +1315,7 @@ static int infoschemaInitActivate(sqlite3 *db, Activation *state, const char *sc
     }
 #endif
     if (rc != SQLITE_OK) {
-        detachAfterFailure(db, schema, rc, error);
+        detachAfterFailure(db, schema, rc, pzErrMsg);
         return rc;
     }
 
@@ -1337,7 +1337,7 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     Activation *state = sqlite3_user_data(ctx);
     const char *schema = IS_SCHEMA;
     const char *suffix = "";
-    char *error = NULL;
+    char *pzErrMsg = NULL;
     int rc;
 
     if (argc > 2) {
@@ -1356,13 +1356,13 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
         return;
     }
     if (rc == SQLITE_OK) {
-        rc = infoschemaInitActivate(db, state, schema, suffix, &error);
+        rc = infoschemaInitActivate(db, state, schema, suffix, &pzErrMsg);
     }
     if (rc != SQLITE_OK) {
-        sqlite3_result_error(ctx, error ? error : sqlite3_errstr(rc), -1);
+        sqlite3_result_error(ctx, pzErrMsg ? pzErrMsg : sqlite3_errstr(rc), -1);
         sqlite3_result_error_code(ctx, rc);
     }
-    sqlite3_free(error);
+    sqlite3_free(pzErrMsg);
 }
 
 
@@ -1439,7 +1439,7 @@ static int readStartupName(NameKind kind, char *out) {
 ** Read both startup names before attempting ATTACH. An invalid setting
 ** fails initialization before any new schema is attached.
 */
-static int autoactivate(sqlite3 *db, Activation *state, char **error) {
+static int autoactivate(sqlite3 *db, Activation *state, char **pzErrMsg) {
     char schema[sizeof(IS_SCHEMA)];
     char suffix[sizeof(IS_SUFFIX)];
     int rc = readStartupName(SCHEMA_NAME, schema);
@@ -1448,12 +1448,12 @@ static int autoactivate(sqlite3 *db, Activation *state, char **error) {
         rc = readStartupName(VIEW_SUFFIX, suffix);
     }
     if (rc != SQLITE_OK) {
-        if (error) {
-            *error = sqlite3_mprintf("invalid information schema name or view suffix");
+        if (pzErrMsg) {
+            *pzErrMsg = sqlite3_mprintf("invalid information schema name or view suffix");
         }
         return rc;
     }
-    return infoschemaInitActivate(db, state, schema, suffix, error);
+    return infoschemaInitActivate(db, state, schema, suffix, pzErrMsg);
 }
 #endif  /* SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE */
 
@@ -1465,13 +1465,13 @@ static int autoactivate(sqlite3 *db, Activation *state, char **error) {
 ** On failure after client data installation, unwind the attachment and module
 ** registrations as applicable, then clear the record.
 */
-static int infoschemaInit(sqlite3 *db, char **error) {
+static int infoschemaInit(sqlite3 *db, char **pzErrMsg) {
     Activation *state;
     int rc;
 
     if (sqlite3_libversion_number() < 3044000) {
-        if (error) {
-            *error = sqlite3_mprintf("Info Schema requires SQLite 3.44 or later");
+        if (pzErrMsg) {
+            *pzErrMsg = sqlite3_mprintf("Info Schema requires SQLite 3.44 or later");
         }
         return SQLITE_ERROR;
     }
@@ -1490,7 +1490,7 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     }
 #ifndef SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE
     if (!omitAutoactivate()) {
-        rc = autoactivate(db, state, error);
+        rc = autoactivate(db, state, pzErrMsg);
     }
 #endif
     if (rc == SQLITE_OK) {
@@ -1502,7 +1502,7 @@ static int infoschemaInit(sqlite3 *db, char **error) {
     }
 
     if (state->activeSchema[0]) {
-        detachAfterFailure(db, state->activeSchema, rc, error);
+        detachAfterFailure(db, state->activeSchema, rc, pzErrMsg);
     }
     while (state->registeredModules > 0) {
         --state->registeredModules;
@@ -1536,9 +1536,13 @@ int sqlite3InfoschemaInit(sqlite3 *db) {
 # ifdef _WIN32
 __declspec(dllexport)
 # endif
-int sqlite3_infoschema_init(sqlite3 *db, char **error, const sqlite3_api_routines *api) {
-    SQLITE_EXTENSION_INIT2(api);
-    return infoschemaInit(db, error);
+int sqlite3_infoschema_init(
+    sqlite3 *db,
+    char **pzErrMsg,
+    const sqlite3_api_routines *pApi
+) {
+    SQLITE_EXTENSION_INIT2(pApi);
+    return infoschemaInit(db, pzErrMsg);
 }
 
 
