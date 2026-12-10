@@ -83,3 +83,5 @@ The maintainer approved the [binary path brief](FEATURE.md) and requested autodo
 The [task list](FEATURE-TASKS.md) completes the approved documentation pass. The maintainer explicitly requested implementation afterward. Review the package before publishing preparation to main and activating phase 4.
 
 The [preparation package](FEATURE-QC-REPORT.md) passed review. Publish the preparation merge, close milestone 11 and verify phase 4 tracking before implementing T-008.
+
+Preparation integrated at [2ab1ce5](https://github.com/pchemguy/SQLiteInfoSchema/commit/2ab1ce52139642b7ceac3435bdeca78fc12dc049). Milestone 11 closed. The phase 4 label, milestones 12 and 13 and issues [46](https://github.com/pchemguy/SQLiteInfoSchema/issues/46) and [47](https://github.com/pchemguy/SQLiteInfoSchema/issues/47) were verified before implementation on `feature/011_a05e84f-sqlite-path`. [Milestone 4.1](features/011_a05e84f-sqlite-path/4.1.md) records the implementation and checks. T-009 owns cumulative review and incorporation.

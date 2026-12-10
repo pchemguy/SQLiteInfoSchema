@@ -4,7 +4,7 @@
 
 ### Milestone 4.1 — Binary path
 
-- [ ] T-008 — Implement and review SQLite binary path reporting. Add guarded native lookup, the innocuous scalar, the second stats measurement and SQL tests. Verify disabled builds, image identity, manual activation, trust, unavailable paths and unchanged reference rows. Record the milestone review and handoff.
+- [x] T-008 — Implement and review SQLite binary path reporting. Add guarded native lookup, the innocuous scalar, the second stats measurement and SQL tests. Verify disabled builds, image identity, manual activation, trust, unavailable paths and unchanged reference rows. Record the milestone review and handoff.
 
 ### Milestone 4.2 — Phase review
 
