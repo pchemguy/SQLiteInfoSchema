@@ -15,6 +15,7 @@
 #define INFOSCHEMA_H
 
 /* glibc exposes Dl_info only when requested before the first system header. */
+
 #if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
 # if defined(__linux__) && !defined(_GNU_SOURCE)
 #  define _GNU_SOURCE
