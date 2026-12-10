@@ -388,7 +388,7 @@ The [SQLite-ICU-MinGW harness](https://github.com/pchemguy/SQLite-ICU-MinGW/tree
 | External [MSVC driver](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/MSVC) | Enabled by default with project hooks | The [MSVC hook](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/MSVC/sqlite_ext_infoschema.bat) supplies no `SQLITE_ENABLE_ENVIRON` definition |
 | External [GCC driver](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC) | Included in the default `full` preset | The [GCC hook](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/GCC/sqlite_ext_infoschema.sh) supplies no `SQLITE_ENABLE_ENVIRON` definition |
 
-**GCC package check.** If the GCC hook fails with `no such table: funcs`, its smoke query uses a retired shortcut. With default activation, replace that query in the hook with the following SQL. The driver expects `1` before publishing the package.
+**GCC package check.** The [updated hook](https://github.com/pchemguy/SQLite-ICU-MinGW/pull/38) checks the default attachment before publishing the package. If an older checkout reports `no such table: funcs`, update the hook. The following query should return `1`.
 
 ```sql
 SELECT EXISTS (
@@ -399,7 +399,7 @@ SELECT EXISTS (
 
 ### Run the tests
 
-Run `python -m pytest -q` from the repository root with pytest, FTS5 and **automatic activation compiled in**. Leave `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE` undefined at compile time. The suite exercises both automatic and manual activation by changing the runtime setting.
+Run `python -m pytest -q` from the repository root with pytest and an FTS5-enabled SQLite runtime. The same suite supports automatic and manual-only builds with or without environment access.
 
 - **Loadable extension.** Use Python with a stock SQLite runtime that supports loading extensions. Set `INFOSCHEMA_EXTENSION` to the absolute path of the extension.
 - **Bundled core.** Use Python linked against the custom SQLite library. Leave `INFOSCHEMA_EXTENSION` unset.
@@ -414,14 +414,17 @@ with closing(sqlite3.connect(":memory:")) as db:
     print(db.execute("SELECT infoschema_sqlite_path()").fetchone()[0])
 ```
 
-**Manual-only builds.** The full suite expects a default attachment and detects `environ` through a registered module. For a build compiled with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`, run the [registration check](#check-optional-features) on a fresh connection, call `SELECT isa();`, then repeat the check and query `information_schema.stats`. With environment access enabled, expect `(0, 1)` before activation and `(1, 1)` afterward.
+The [connection fixtures](infoschema/tests/conftest.py) clear inherited startup settings and check a fresh connection before calling `isa()`. Tests of startup behavior inspect the connection directly. For inventory tests, the fixture calls `isa()` when automatic activation was compiled out. A separate probe explicitly activates the schema before checking for `infoschema_environ`.
 
-| Pytest setting | What it checks |
+| Optional pytest setting | What it checks |
 | --- | --- |
-| `INFOSCHEMA_EXPECT_ENVIRON` | `1` requires the module and `0` requires its absence. If unset, pytest detects the module. |
-| `INFOSCHEMA_EXPECT_SQLITE_PATH` | An exact loader name requires that spelling. An empty string expects SQL NULL. The identity test skips when the module is absent. |
+| `INFOSCHEMA_EXPECT_AUTOACTIVATE` | `1` requires automatic attachment on clean startup. Use `0` for a build compiled with `SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE`, even when the macro is defined as zero. |
+| `INFOSCHEMA_EXPECT_ENVIRON` | `1` requires the environment module after activation. `0` requires its absence. |
+| `INFOSCHEMA_EXPECT_SQLITE_PATH` | Supply the exact loader name or an empty string to expect SQL NULL. Either expectation fails if the feature is absent. |
 
-**To require a particular engine**, set `INFOSCHEMA_EXPECT_ENVIRON=1` and give `INFOSCHEMA_EXPECT_SQLITE_PATH` the expected loader name. Without a path override, the [path tests](infoschema/tests/test_sqlite_path.py) use `dladdr` on an exported SQLite symbol from Python's SQLite module on Linux. The identity check skips on other platforms or when the symbol is private.
+Omit the first two settings to detect the build automatically. Set them explicitly when testing a build matrix so an unexpected configuration fails the run. These settings check the compiled library and do not change its behavior.
+
+Without a path override, the [engine identity test](infoschema/tests/test_sqlite_path.py) uses `dladdr` on an exported SQLite symbol from Python's SQLite module on Linux. It skips when binary path reporting is disabled, the symbol is private or the platform is outside Linux.
 
 The [environment tests](infoschema/tests/test_environ.py) use isolated processes with synthetic variables to exercise formatting, both trust settings, custom names, reactivation and interleaved scans.
 

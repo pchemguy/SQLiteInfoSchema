@@ -97,3 +97,5 @@ Phase 4 merged at [0a5154a](https://github.com/pchemguy/SQLiteInfoSchema/commit/
 ## Revision 013_57cce56
 
 [Revision 012](reviews/012_7cfb2c2-readme/REVISION-REPORT.md) merged into main at [57cce56](https://github.com/pchemguy/SQLiteInfoSchema/commit/57cce5668a76bdc2e11839831b4507aed4e49a00). After [GCC PR 38](https://github.com/pchemguy/SQLite-ICU-MinGW/pull/38) merged, the maintainer's [pytest compatibility revision](reviews/013_57cce56-pytest-activation/REVISION-PLAN.md) started from that Info Schema baseline on `revision/013_57cce56-pytest-activation`. The target is `main`. Keep the runtime and version unchanged.
+
+[Revision 013 results](reviews/013_57cce56-pytest-activation/REVISION-REPORT.md) complete A-001. All eight Linux combinations passed. The test suite now detects clean startup separately from optional functionality and accepts explicit expectations for both. Return the verified revision to `main` without a runtime or version change.
