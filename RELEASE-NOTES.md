@@ -1,4 +1,16 @@
-# SQLite Info Schema 0.3.1
+# SQLite Info Schema 0.4.0
+
+SQLite Info Schema adds the optional `infoschema_environ` virtual table and `information_schema.environ(name, value)` view. Each scan reads a fresh process environment snapshot. Values containing a semicolon on Windows or a colon elsewhere become JSON arrays. Empty and space-only elements drop out. Other values remain text.
+
+Set `SQLITE_ENABLE_ENVIRON=1` when compiling the loadable extension or bundled core to enable it. Any nonzero integer works. Leaving the macro undefined or setting it to zero keeps the original 18 views.
+
+**Access warning.** The helper uses `SQLITE_VTAB_INNOCUOUS`. Stored SQL can read process secrets even with `trusted_schema=OFF`. Enable this feature only for trusted workloads.
+
+[Usage and examples](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.4.0/README.md#environ-optional) · [Verification](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.4.0/docs/dev/features/009_3f2b71b-environ/PHASE-REPORT.md)
+
+Download `infoschema.c` and `infoschema.c.sha256` for the single-file distribution.
+
+## SQLite Info Schema 0.3.1
 
 This source-documentation patch explains how an InfoSchema view reaches its inventory query, who owns each cursor's prepared statement, and how activation handles repeated calls, partial failures and caller savepoints. [Reviewed changes](https://github.com/pchemguy/SQLiteInfoSchema/pull/25)
 
