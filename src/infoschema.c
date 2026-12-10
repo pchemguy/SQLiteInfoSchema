@@ -1337,7 +1337,7 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     Activation *state = sqlite3_user_data(ctx);
     const char *schema = IS_SCHEMA;
     const char *suffix = "";
-    char *pzErrMsg = NULL;
+    char *zErrMsg = NULL;
     int rc;
 
     if (argc > 2) {
@@ -1356,13 +1356,13 @@ static void activateSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
         return;
     }
     if (rc == SQLITE_OK) {
-        rc = infoschemaInitActivate(db, state, schema, suffix, &pzErrMsg);
+        rc = infoschemaInitActivate(db, state, schema, suffix, &zErrMsg);
     }
     if (rc != SQLITE_OK) {
-        sqlite3_result_error(ctx, pzErrMsg ? pzErrMsg : sqlite3_errstr(rc), -1);
+        sqlite3_result_error(ctx, zErrMsg ? zErrMsg : sqlite3_errstr(rc), -1);
         sqlite3_result_error_code(ctx, rc);
     }
-    sqlite3_free(pzErrMsg);
+    sqlite3_free(zErrMsg);
 }
 
 
