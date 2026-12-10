@@ -81,3 +81,5 @@ Revision 010 integrated at [50c2a9e](https://github.com/pchemguy/SQLiteInfoSchem
 The maintainer approved the [binary path brief](FEATURE.md) and requested autodoc followed by implementation. Keep the loader spelling and omit the Linux executable fallback. [Preparation](FEATURE_PREPARATION.md) records this decision.
 
 The [task list](FEATURE-TASKS.md) completes the approved documentation pass. The maintainer explicitly requested implementation afterward. Review the package before publishing preparation to main and activating phase 4.
+
+The [preparation package](FEATURE-QC-REPORT.md) passed review. Publish the preparation merge, close milestone 11 and verify phase 4 tracking before implementing T-008.
