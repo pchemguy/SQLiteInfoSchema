@@ -93,3 +93,7 @@ T-008 was published at [8f32ce6](https://github.com/pchemguy/SQLiteInfoSchema/co
 Phase 4 merged at [0a5154a](https://github.com/pchemguy/SQLiteInfoSchema/commit/0a5154a6b65dfc738e182eeb6063b03f7cf0c5d6) and [0.5.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.5.0) shipped. The maintainer approved R01–R10 for a [focused README revision](reviews/012_7cfb2c2-readme/REVISION-PLAN.md) on `revision/012_7cfb2c2-readme` from [main, 7cfb2c2](https://github.com/pchemguy/SQLiteInfoSchema/commit/7cfb2c2d498113a5e61351403ca864370c6de2f2). Return to `main` after verification. Keep the current composition and leave code and external harness changes separate.
 
 [Revision 012 verification](reviews/012_7cfb2c2-readme/REVISION-REPORT.md) covers all ten accepted README findings. A-001 passed the Linux build and example checks for integration into `main`. The external GCC hook and support for manual-only builds in the full pytest suite remain separate work.
+
+## Revision 013_57cce56
+
+[Revision 012](reviews/012_7cfb2c2-readme/REVISION-REPORT.md) merged into main at [57cce56](https://github.com/pchemguy/SQLiteInfoSchema/commit/57cce5668a76bdc2e11839831b4507aed4e49a00). After [GCC PR 38](https://github.com/pchemguy/SQLite-ICU-MinGW/pull/38) merged, the maintainer's [pytest compatibility revision](reviews/013_57cce56-pytest-activation/REVISION-PLAN.md) started from that Info Schema baseline on `revision/013_57cce56-pytest-activation`. The target is `main`. Keep the runtime and version unchanged.
