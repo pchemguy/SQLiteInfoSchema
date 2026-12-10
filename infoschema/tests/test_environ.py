@@ -106,6 +106,7 @@ def exercise_inventory(path, trust):
             db.load_extension(path)
             db.enable_load_extension(False)
         db.execute(f"PRAGMA trusted_schema = {trust}")
+        db.execute("SELECT isa()")
         db.execute("DETACH information_schema")
         db.execute("SELECT isa('meta', '_x')")
         db.execute("CREATE VIEW main.env_probe AS SELECT * FROM infoschema_environ")

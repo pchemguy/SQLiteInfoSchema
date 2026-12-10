@@ -93,9 +93,11 @@ def linux_engine_image():
 
 def test_sqlite_path_expected_image(connection, environ_enabled):
     """A controlled host can supply the exact loader spelling, or empty for NULL."""
-    if not environ_enabled:
-        pytest.skip("requires SQLITE_ENABLE_ENVIRON")
     expected = os.getenv("INFOSCHEMA_EXPECT_SQLITE_PATH")
+    if not environ_enabled:
+        if expected is not None:
+            pytest.fail("INFOSCHEMA_EXPECT_SQLITE_PATH requires SQLITE_ENABLE_ENVIRON")
+        pytest.skip("requires SQLITE_ENABLE_ENVIRON")
     if expected is None:
         if not sys.platform.startswith("linux"):
             pytest.skip("set INFOSCHEMA_EXPECT_SQLITE_PATH for this host")
