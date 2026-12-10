@@ -61,3 +61,5 @@ The [environment inventory campaign](FEATURE_PREPARATION.md) starts from main at
 The approved environment brief and its design, specification, delivery and task records are ready for package review. The maintainer directed implementation after the single documentation pass.
 
 The [environment inventory package](FEATURE-QC-REPORT.md) passed review. After integration into main, close milestone 8 and verify phase 3 tracking before T-006 on feature/009_3f2b71b-environ.
+
+Preparation merged at [11d04f1](https://github.com/pchemguy/SQLiteInfoSchema/commit/11d04f15189042a22fe3d53bf0d1973bb77daad2). Milestone 8 closed. Phase 3 tracking was verified for [T-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/35) and [T-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/36) before implementation. [Milestone 3.1](features/009_3f2b71b-environ/3.1.md) records the native cursor and SQL checks. T-007 covers cumulative review and incorporation.

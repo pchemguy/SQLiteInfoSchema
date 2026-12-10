@@ -4,7 +4,7 @@
 
 ### Milestone 3.1 — Environment inventory
 
-- [ ] T-006 — Implement and review the optional environment inventory. Add guarded declarations and native scan callbacks in src/infoschema.c, register the innocuous helper and named view, and test both through SQL. Verify the platform separator, quoting, snapshot lifetime, activation and disabled builds. Record the milestone review and handoff.
+- [x] T-006 — Implement and review the optional environment inventory. Add guarded declarations and native scan callbacks in src/infoschema.c, register the innocuous helper and named view, and test both through SQL. Verify the platform separator, quoting, snapshot lifetime, activation and disabled builds. Record the milestone review and handoff.
 
 ### Milestone 3.2 — Phase review
 

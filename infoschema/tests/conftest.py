@@ -54,3 +54,16 @@ def connection(monkeypatch, extension_path):
     yield open_connection
     for db in connections:
         db.close()
+
+
+@pytest.fixture
+def environ_enabled(connection):
+    db = connection()
+    enabled = db.execute(
+        "SELECT 1 FROM pragma_module_list WHERE name = 'infoschema_environ'"
+    ).fetchone() is not None
+    expected = os.getenv("INFOSCHEMA_EXPECT_ENVIRON")
+    if expected is not None:
+        assert expected in ("0", "1")
+        assert enabled == (expected == "1")
+    return enabled
