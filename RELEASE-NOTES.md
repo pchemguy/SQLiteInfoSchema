@@ -1,3 +1,19 @@
+# SQLite Info Schema 0.6.0
+
+SQLite Info Schema 0.6.0 adds [`information_schema.autoexts`](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.6.0/README.md#autoexts-optional). Query it to see which extensions the build selected through its dispatcher and which of eight supported SQLite built-ins it includes.
+
+```sql
+SELECT name FROM information_schema.autoexts;
+```
+
+The view returns distinct names in alphabetical order. It describes the build and does not track extensions loaded later or the success of initialization calls. It works independently of `SQLITE_ENABLE_ENVIRON`.
+
+**Building and upgrading.** The standard loadable build omits this view. For a bundled build, use the [matching generator and source](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.6.0/README.md#bundled-sqlite-core). Refresh cached copies of `infoschema.c`, regenerate `misc_ext_init.c` and place it before `infoschema.c` in the amalgamation. The generator now supplies comma-terminated entries and Info Schema adds the built-ins and array brackets.
+
+**Testing.** The pytest suite now supports builds with automatic activation compiled out and checks the SQLite binary path against the active Python installation. [Verification](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.6.0/docs/dev/reviews/017_0b8d1fe-readme/REVISION-REPORT.md) covered eight Linux build configurations.
+
+Download `infoschema.c` and `infoschema.c.sha256` for the single-file distribution. The [source archive](https://github.com/pchemguy/SQLiteInfoSchema/archive/refs/tags/v0.6.0.zip) includes the generator, build scripts and tests.
+
 # SQLite Info Schema 0.5.0
 
 Use `SELECT infoschema_sqlite_path();` to identify the SQLite library or executable serving the current connection. The same value appears as the second measurement in `infoschema_stats` and `information_schema.stats`, under `sqlite_path`. The function works before manual activation and after `DETACH`.
