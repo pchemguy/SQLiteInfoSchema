@@ -71,3 +71,15 @@ T-006 was published at [81301bd](https://github.com/pchemguy/SQLiteInfoSchema/co
 Campaign 009 merged at [916aff4](https://github.com/pchemguy/SQLiteInfoSchema/commit/916aff4512d2df876d3f1d5d30eeb7401b9d9247) and [0.4.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.4.0) shipped. The [README revision](reviews/010_3700c2f-readme/REVISION-PLAN.md) covers released behavior and the subsequent Windows harness changes on `revision/010_3700c2f-readme`, targeting `main`. The maintainer preapproved focused documentation changes within the existing structure.
 
 [Revision 010 results](reviews/010_3700c2f-readme/REVISION-REPORT.md) cover the README examples, view reference, access warning and differences between the release and the current build scripts. A-001 passed verification for integration into `main`. No structural or runtime changes are pending.
+
+## Feature 011_a05e84f
+
+Revision 010 integrated at [50c2a9e](https://github.com/pchemguy/SQLiteInfoSchema/commit/50c2a9e2e78be4c9e45244cf1bd0d52ab4866976). The [binary path campaign](FEATURE_PREPARATION.md) starts at [a05e84f](https://github.com/pchemguy/SQLiteInfoSchema/commit/a05e84f45e3698f84db48eae2edbba8df6933396) on `design-docs/011_a05e84f-sqlite-path`, targeting `main`. [Preparation tasks](FEATURE_DOCS_TASKS.md) track the stages. The first checkpoint is the maintainer's review of the feature brief.
+
+[FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/commit/88b7387aff1cdb5a58c55a52b3f4ab55a4be74eb) is published and issue #37 is closed. The [feature brief](FEATURE.md) awaits review of registration timing and unavailable-path behavior. Resume at [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/38) before dependent design.
+
+The maintainer approved the [binary path brief](FEATURE.md) and requested autodoc followed by implementation. Keep the loader spelling and omit the Linux executable fallback. [Preparation](FEATURE_PREPARATION.md) records this decision.
+
+The [task list](FEATURE-TASKS.md) completes the approved documentation pass. The maintainer explicitly requested implementation afterward. Review the package before publishing preparation to main and activating phase 4.
+
+The [preparation package](FEATURE-QC-REPORT.md) passed review. Publish the preparation merge, close milestone 11 and verify phase 4 tracking before implementing T-008.
