@@ -2,7 +2,8 @@
 ** SQLite Info Schema exposes connection metadata and the catalog of main.
 ** Each connection can attach a private in-memory database (information_schema
 ** by default). Live inventories read eponymous virtual tables named
-** infoschema_*. The optional autoexts view reads the dispatcher's JSON list.
+** infoschema_*. The optional autoexts view lists dispatched and built-in
+** extensions selected at compile time.
 ** A SQL-backed scan runs its SELECT on the caller's connection, so it sees
 ** that connection's functions, attachments and visible schema changes.
 **
@@ -535,11 +536,68 @@ static const Inventory inventories[] = {
 #define INVENTORY_COUNT ((int)(sizeof(inventories) / sizeof(inventories[0])))
 
 #if defined(SQLITE_AUTOEXT_LIST)
-/* The dispatcher supplies a build-time constant. No helper is needed. */
+/*
+** The dispatcher supplies comma-terminated entries. Append the built-ins
+** that SQLite initializes itself. json_each accepts the final comma.
+*/
+#ifdef SQLITE_ENABLE_FTS3
+# define IS_AUTOEXT_FTS3 "\"fts3\","
+#else
+# define IS_AUTOEXT_FTS3 ""
+#endif
+#ifdef SQLITE_ENABLE_FTS5
+# define IS_AUTOEXT_FTS5 "\"fts5\","
+#else
+# define IS_AUTOEXT_FTS5 ""
+#endif
+#ifdef SQLITE_ENABLE_ICU
+# define IS_AUTOEXT_ICU "\"icu\","
+#else
+# define IS_AUTOEXT_ICU ""
+#endif
+#ifdef SQLITE_ENABLE_RTREE
+# define IS_AUTOEXT_RTREE "\"rtree\","
+#else
+# define IS_AUTOEXT_RTREE ""
+#endif
+#ifdef SQLITE_ENABLE_DBPAGE_VTAB
+# define IS_AUTOEXT_DBPAGE_VTAB "\"dbpage_vtab\","
+#else
+# define IS_AUTOEXT_DBPAGE_VTAB ""
+#endif
+#ifdef SQLITE_ENABLE_DBSTAT_VTAB
+# define IS_AUTOEXT_DBSTAT_VTAB "\"dbstat_vtab\","
+#else
+# define IS_AUTOEXT_DBSTAT_VTAB ""
+#endif
+#ifdef SQLITE_ENABLE_STMTVTAB
+# define IS_AUTOEXT_STMTVTAB "\"stmtvtab\","
+#else
+# define IS_AUTOEXT_STMTVTAB ""
+#endif
+#ifdef SQLITE_ENABLE_BYTECODE_VTAB
+# define IS_AUTOEXT_BYTECODE_VTAB "\"bytecode_vtab\","
+#else
+# define IS_AUTOEXT_BYTECODE_VTAB ""
+#endif
+
+#define IS_AUTOEXT_JSON \
+    "[" \
+        SQLITE_AUTOEXT_LIST \
+        IS_AUTOEXT_FTS3 \
+        IS_AUTOEXT_FTS5 \
+        IS_AUTOEXT_ICU \
+        IS_AUTOEXT_RTREE \
+        IS_AUTOEXT_DBPAGE_VTAB \
+        IS_AUTOEXT_DBSTAT_VTAB \
+        IS_AUTOEXT_STMTVTAB \
+        IS_AUTOEXT_BYTECODE_VTAB \
+    "]"
+
 static const char autoextView[] =
     "CREATE VIEW information_schema.autoexts__demo AS\n"
-    "SELECT value AS name\n"
-    "FROM json_each('" SQLITE_AUTOEXT_LIST "')\n"
+    "SELECT DISTINCT value AS name\n"
+    "FROM json_each('" IS_AUTOEXT_JSON "')\n"
     "ORDER BY name;";
 #endif
 

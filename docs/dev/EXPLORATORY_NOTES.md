@@ -39,7 +39,7 @@
 
 ## Autoextension registry
 
-- Generate `SQLITE_AUTOEXT_LIST` from the same compile-time guards as the dispatcher. Include `misc_ext_init.c` ahead of `infoschema.c`.
+- Generate `SQLITE_AUTOEXT_LIST` as comma-terminated dispatcher entries without brackets. In `infoschema.c`, append the eight guarded built-ins and wrap the combined list in brackets. Include `misc_ext_init.c` ahead of `infoschema.c`.
 - When the macro is available, expose `autoexts(name)` as a direct view over `json_each` in name order. Keep runtime loading and callback state outside this list.
 
 ## Process environment

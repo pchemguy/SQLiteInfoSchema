@@ -1,7 +1,6 @@
-"""Check dispatcher selection independently of the active Python build."""
+"""Check built-in and dispatched entries independently of the active Python build."""
 
 from itertools import product
-import json
 from pathlib import Path
 import shutil
 import sqlite3
@@ -11,6 +10,10 @@ import pytest
 
 
 GENERATOR = Path(__file__).resolve().parents[2] / "tool" / "patch_sqlite_misc_autoext.tcl"
+BUILTINS = (
+    "fts3", "fts5", "icu", "rtree",
+    "dbpage_vtab", "dbstat_vtab", "stmtvtab", "bytecode_vtab",
+)
 
 
 def test_dispatcher_registry(tmp_path):
@@ -62,18 +65,21 @@ int main(void) {
 """)
     executable = tmp_path / "probe.exe"
     modules = {"compress": "Compress", "csv": "Csv", "json2_text": "Json2Text"}
+
     for mask in product((False, True), repeat=len(modules)):
         selected = [name for name, enabled in zip(modules, mask) if enabled]
         # A defined guard includes the initializer even when its value is zero.
         flags = [f"-DSQLITE_ENABLE_{name.upper()}=0" for name in selected]
+        # Built-in names belong to infoschema.c, outside the generated fragment.
+        flags.extend(f"-DSQLITE_ENABLE_{name.upper()}" for name in BUILTINS)
         subprocess.run([cc, *flags, "probe.c", "-o", executable], cwd=tmp_path, check=True)
-        output = subprocess.check_output([executable], text=True).splitlines()
-        assert json.loads(output[0]) == selected
-        assert output[1:] == [modules[name] for name in selected]
+        entries, *calls = subprocess.check_output([executable], text=True).splitlines()
+        assert entries == "".join(f'"{name}",' for name in selected)
+        assert calls == [modules[name] for name in selected]
 
 
 @pytest.mark.parametrize("trusted", [0, 1])
-def test_autoexts_view(connection, optional_views, trusted):
+def test_autoexts_view(connection, optional_views, trusted, extension_path):
     db = connection()
     db.execute(f"PRAGMA trusted_schema = {trusted}")
     assert not db.execute(
@@ -90,6 +96,12 @@ def test_autoexts_view(connection, optional_views, trusted):
     rows = cursor.fetchall()
     assert rows == sorted(set(rows))
     assert all(name and name == name.lower() for name, in rows)
+    if not extension_path:
+        # In the amalgamation, Info Schema sees the core's own build flags.
+        options = {row[0] for row in db.execute("PRAGMA compile_options")}
+        for name in BUILTINS:
+            if f"ENABLE_{name.upper()}" in options:
+                assert (name,) in rows
     db.execute("DETACH information_schema")
 
     def deny_registry(action, name, column, schema, source):

@@ -2,7 +2,7 @@
 
 The host loads the SQLite extension or compiles its core entry point into SQLite. Initialization registers the activation function on that database handle. Both startup activation and SQL activation use the same routine.
 
-An activation attaches a private in-memory database and creates the public views. Each live view reads an unqualified eponymous-only module registered on the same connection. The optional `autoexts` view reads the dispatcher's constant JSON array through `json_each`, without a separate module. View names are materialized from fixed-width SQL templates. Module names are fixed. SELECT templates that read another inventory resolve the schema and suffix for the current connection when a scan starts. Literal references to main.sqlite_schema always inspect main.
+An activation attaches a private in-memory database and creates the public views. Each live view reads an unqualified eponymous-only module registered on the same connection. The optional `autoexts` view reads a single JSON5 array of dispatched and built-in extension names through `json_each`, without a separate module. View names are materialized from fixed-width SQL templates. Module names are fixed. SELECT templates that read another inventory resolve the schema and suffix for the current connection when a scan starts. Literal references to main.sqlite_schema always inspect main.
 
 Each read-only inventory has a descriptor. Each SQL-backed scan prepares a separate SQLite statement on the caller's connection and streams its columns without converting their values. This preserves current connection registrations, transaction visibility and NULL values. Innocuous helpers allow stored views under trusted_schema=OFF. Activation changes connection state and is direct-only.
 

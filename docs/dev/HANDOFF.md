@@ -113,3 +113,9 @@ Revision 014 integrated at [7176345](https://github.com/pchemguy/SQLiteInfoSchem
 The maintainer supplied the [registry requirements](reviews/015_7176345-autoextension-registry/REVISION-PLAN.md#a-001--expose-the-configured-autoextensions). Revision 015 now includes the dispatcher's source ordering from [c84c13f](https://github.com/pchemguy/SQLiteInfoSchema/commit/c84c13fbb4f92e55e134b74e441d54c7621a0d63). Execute the generator and view change together under A-001.
 
 [Revision 015 results](reviews/015_7176345-autoextension-registry/REVISION-REPORT.md) complete A-001. The dispatcher supplies `SQLITE_AUTOEXT_LIST` and the optional `autoexts(name)` view exposes it. All eight Linux configurations and both desktop checks passed. Return the revision to `main` with the existing version unchanged.
+
+## Revision 016_c3a40f8
+
+Revision 015 integrated at [c3a40f8](https://github.com/pchemguy/SQLiteInfoSchema/commit/c3a40f88f3bf613c8946ed6f8651f53a218d0661). The [built-in registry revision](reviews/016_c3a40f8-builtin-autoexts/REVISION-PLAN.md) starts there on `revision/016_c3a40f8-builtin-autoexts`. Extend the list and use SQLite's trailing-comma support while preserving the existing initialization sequence.
+
+[Revision 016 verification](reviews/016_c3a40f8-builtin-autoexts/REVISION-REPORT.md) completes A-001. The generator supplies dispatcher entries without array brackets. Info Schema adds the built-ins and brackets in `IS_AUTOEXT_JSON`. All eight Linux suite configurations passed. Return the verified change to `main` with the version unchanged.

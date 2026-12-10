@@ -105,11 +105,13 @@ The [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sql
 
 #### `autoexts` (optional)
 
-**Columns**  `name`. One row per autoextension selected by the generated dispatcher, ordered by name. For example, `SQLITE_ENABLE_COMPRESS` contributes `compress`. A bundled build that dispatches Info Schema itself includes `infoschema`.
+**Columns**  `name`. One row per distinct extension name, ordered by name. The view combines the generated dispatcher list with eight SQLite built-ins when their respective `SQLITE_ENABLE_*` macros are defined. For example, `SQLITE_ENABLE_COMPRESS` contributes `compress`. A bundled build that dispatches Info Schema itself includes `infoschema`.
 
 ```sql
 SELECT name FROM information_schema.autoexts;
 ```
+
+The built-in names are `fts3`, `fts5`, `icu`, `rtree`, `dbpage_vtab`, `dbstat_vtab`, `stmtvtab` and `bytecode_vtab`. Each uses the lowercase suffix of its build flag.
 
 The list describes the compiled build. It does not track successful calls, later `sqlite3_auto_extension()` registrations or extensions loaded at runtime. After fresh activation with `isa('meta', '_info')`, query `meta.autoexts_info`.
 
@@ -334,7 +336,7 @@ Consider a scan of `meta.tables_columns_info` after `isa('meta', '_info')` activ
 
 The helper executes its SELECT on the connection, which lets an attached view expose `main` metadata. `infoBestIndex()` offers a full scan for each inventory. SQLite applies caller predicates to the rows it receives. Each helper declares itself `SQLITE_VTAB_INNOCUOUS` for use by views with `trusted_schema=OFF`. The scalar `isa` function changes connection state and is registered `SQLITE_DIRECTONLY`.
 
-The `autoexts` view reads a constant JSON array through `json_each`. It has no `infoschema_autoexts` helper. Detaching and reactivating changes the public name only.
+The `autoexts` view reads the combined JSON5 array through one `json_each` call. It has no `infoschema_autoexts` helper. Detaching and reactivating changes the public name only.
 
 The optional `environ` helper takes a snapshot at the start of each scan. On Windows it reads the environment block with `GetEnvironmentStringsW()` and converts UTF-16 to UTF-8. On macOS it copies the vector from `*_NSGetEnviron()`. On other POSIX systems it copies `environ`. Each cursor owns its snapshot until the next scan or close. On POSIX, coordinate writes with capture. Once capture finishes, an existing scan keeps its original rows and a new scan sees completed changes.
 
@@ -378,7 +380,9 @@ The core entry point is `sqlite3InfoschemaInit(sqlite3 *)`. With `SQLITE_ENABLE_
 
 **Dispatcher registry.** From the staging directory, run `tclsh path/to/patch_sqlite_misc_autoext.tcl file1.c file2.c` on staged copies. The [generator](tool/patch_sqlite_misc_autoext.tcl) patches those files in place and regenerates `misc_ext_init.c`, retaining earlier registrations in that directory. Start with a clean staging directory to remove old registrations. Place `misc_ext_init.c` before `infoschema.c` in the same amalgamation so `SQLITE_AUTOEXT_LIST` is visible. Separately compiled sources and older generators omit the view unless they supply the macro themselves.
 
-The dispatcher and array use the same `SQLITE_ENABLE_*` guards. A macro defined as `0` still selects its entry. Leave the macro undefined to omit it. With no selected entries the array is `[]` and the view returns zero rows. With no `SQLITE_AUTOEXT_LIST` definition the view is absent.
+Regenerate `misc_ext_init.c` when upgrading from a generator that supplied a complete array. `SQLITE_AUTOEXT_LIST` now supplies only comma-terminated strings for dispatched extensions. In `infoschema.c`, `IS_AUTOEXT_JSON` appends the enabled built-ins and supplies the brackets. SQLite accepts the trailing comma. The dispatcher makes no additional calls for built-ins.
+
+A `SQLITE_ENABLE_*` guard defined as `0` still selects its entry. Leave the macro undefined to omit it. With no selected entries the array is `[]` and the view returns zero rows. With no `SQLITE_AUTOEXT_LIST` definition the view is absent.
 
 **Windows builds in this repository.** The [current wrapper](sqlite_msbuild_extra.bat) sets `USE_EXTRAS=1`, `SQLITE_ENABLE_INFOSCHEMA=1` and `SQLITE_ENABLE_ENVIRON=1` before calling [the driver](sqlite_msbuild.bat). The wrapper overrides values inherited from the command prompt. To keep its other settings and omit both environment and binary path access, change its `SQLITE_ENABLE_ENVIRON` assignment to `0` or run these commands from the repository root in an MSVC developer command prompt.
 
@@ -441,7 +445,7 @@ The [connection fixtures](infoschema/tests/conftest.py) clear inherited startup 
 
 Omit both settings to detect the build automatically. Set them explicitly when testing a build matrix so an unexpected configuration fails the run. These settings check the compiled library and do not change its behavior.
 
-The [registry tests](infoschema/tests/test_autoexts.py) check the SQL interface under both schema trust settings. With Tcl and a GCC-compatible C compiler on `PATH`, they also generate a dispatcher in a temporary directory and compare its JSON array with actual initializer calls for every subset of three test extensions.
+The [registry tests](infoschema/tests/test_autoexts.py) check the SQL interface under both schema trust settings. With Tcl and a GCC-compatible C compiler on `PATH`, they also generate a dispatcher in a temporary directory and check the bracketless entries and initializer calls for every subset of three test extensions. Bundled runs check the built-in names against `PRAGMA compile_options`.
 
 The [environment tests](infoschema/tests/test_environ.py) use isolated processes with synthetic variables to exercise formatting, both trust settings, custom names, reactivation and interleaved scans.
 
@@ -468,7 +472,7 @@ The extension ships as [one C file](src/infoschema.c). Its embedded header pairs
 | To understand or change | Start here |
 | --- | --- |
 | An inventory's public name, columns, or query | `Inventory` and `inventories[]`. Each descriptor gives the fixed `moduleName`, virtual-table `tableDeclaration`, public `viewTemplate` and either a full `selectSql` or a `nativeModule`. |
-| Dispatcher list | `autoextView` holds the complete guarded SQL. `createInventoryViews()` calls `createView()` for it separately from the helper descriptors. |
+| Dispatcher list | `IS_AUTOEXT_JSON` combines the generated entries with the guarded built-ins. `autoextView` holds the complete SQL. `createInventoryViews()` calls `createView()` for it separately from the helper descriptors. |
 | The SQLite callback interface | The embedded header holds the callback prototypes, `infoModule` and the guarded `environModule`. Both modules use `infoConnect`, `infoBestIndex` and `infoDisconnect`. |
 | Native environment scan | `environFilter()` replaces the snapshot using `captureEnvironment()`. `positionEnviron()` locates the name delimiter. `resultEnvironValue()` splits lists on `PATH_LIST_SEP`. `appendEnvironField()` handles blanks and outer quotes, and `appendEnvironString()` writes JSON escapes. `environClose()` frees the snapshot and cursor. |
 | SQLite binary path | `infoschemaInit()` binds the engine address to `sqlitePathSql()`. The guarded declarations and implementation follow their `environ` counterparts. On Windows, see `resultWindowsPath()` and `resultPathUtf8()`. The `stats` descriptor guards only the extra `UNION ALL` term. |
