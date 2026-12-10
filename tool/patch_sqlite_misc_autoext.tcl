@@ -25,7 +25,8 @@
 #              4. Dynamic Wrapper: Appends a '#ifndef SQLITE_CORE' block to 
 #                 maintain dual static/dynamic load capability.
 #              5. Dispatcher Gen: Generates 'misc_ext_init.c' with forward 
-#                 declarations and the 'sqlite3ExtraAutoExtInit' dispatcher.
+#                 declarations, the 'sqlite3ExtraAutoExtInit' dispatcher and
+#                 SQLITE_AUTOEXT_LIST for sources later in the amalgamation.
 #                 Intelligently converts CamelCase names to UPPER_SNAKE_CASE 
 #                 (e.g., StmtVtab -> STMT_VTAB) for build macros.
 #              6. State Preservation: Reads existing 'misc_ext_init.c' to 
@@ -256,16 +257,48 @@ proc load_existing_registry {outfile registry_var} {
         set content [read $fp]
         close $fp
         
-        # Match ONLY the forward declarations: int sqlite3NameInit(sqlite3*);
-        set pattern {int\s+sqlite3([A-Z][a-zA-Z0-9_]*?)Init\s*\(\s*sqlite3\s*\*\s*\)\s*;}
-        
-        foreach {- old_camel} [regexp -all -inline $pattern $content] {
+        # Keep the original guard. Json2Text alone cannot distinguish
+        # SQLITE_ENABLE_JSON2_TEXT from SQLITE_ENABLE_JSON2TEXT.
+        set pattern [string cat \
+            {#ifdef\s+SQLITE_ENABLE_([A-Z0-9_]+)\s+} \
+            {int\s+sqlite3([A-Z][a-zA-Z0-9_]*?)Init\s*\(\s*sqlite3\s*\*\s*\)\s*;}]
+
+        foreach {- old_upper old_camel} [regexp -all -inline $pattern $content] {
             # Extra safety: never register the dispatcher itself
             if {$old_camel ne "ExtraAutoExt"} {
-                set registry($old_camel) [camel_to_upper_snake $old_camel]
+                set registry($old_camel) $old_upper
             }
         }
     }
+}
+
+# Directives cannot appear inside a continued #define. Give each enabled
+# initializer a JSON fragment, prefixing a comma only after the first one.
+proc emit_autoext_list {fp registered_modules} {
+    puts $fp "\n/* JSON array of autoextensions selected by the dispatcher guards. */"
+    foreach module $registered_modules {
+        lassign $module mod_camel mod_upper
+        set names [list @KEY@ $mod_upper @name@ [string tolower $mod_upper]]
+        puts $fp [string map $names {#if defined(SQLITE_ENABLE_@KEY@)
+# if defined(SQLITE_AUTOEXT_HAS_ENTRY)
+#  define SQLITE_AUTOEXT_ITEM_@KEY@ ",\"@name@\""
+# else
+#  define SQLITE_AUTOEXT_ITEM_@KEY@ "\"@name@\""
+#  define SQLITE_AUTOEXT_HAS_ENTRY
+# endif
+#else
+# define SQLITE_AUTOEXT_ITEM_@KEY@ ""
+#endif}]
+    }
+    puts $fp "#undef SQLITE_AUTOEXT_HAS_ENTRY\n"
+
+    puts $fp "#define SQLITE_AUTOEXT_LIST \\"
+    puts $fp "    \"\[\" \\"
+    foreach module $registered_modules {
+        lassign $module mod_camel mod_upper
+        puts $fp "    SQLITE_AUTOEXT_ITEM_$mod_upper \\"
+    }
+    puts $fp {    "]"}
 }
 
 # Task 7: Generate the dispatcher source file
@@ -298,6 +331,7 @@ proc generate_dispatcher {outfile registered_modules} {
 
     puts $fp "  return rc;"
     puts $fp "}"
+    emit_autoext_list $fp $registered_modules
 
     close $fp
     puts "\nGenerated '$outfile' with dispatcher sqlite3ExtraAutoExtInit."

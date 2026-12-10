@@ -9,6 +9,12 @@
 
 7. **Dependent inventories.** Resolve companion view names per connection after successful activation. Preserve the reference SQL joins, object filters, NULLs, hidden labels, and JSON array ordering. Only the two `_nosqlite` variants filter names matching `sqlite_*`. Both column inventories leave row order unspecified.
 
+## Autoextension registry
+
+When `SQLITE_AUTOEXT_LIST` is defined, create `<schema>.autoexts<suffix>` with one `name` column. Read the JSON array with `json_each` and order by name. An empty array gives zero rows. Omit the view if the macro is absent. Register no additional helper.
+
+The generated array contains the lowercase suffix of each defined dispatcher guard, once per selected initializer. A guard defined as zero counts as defined. Runtime loading and subsequent connection activity leave the list unchanged.
+
 ## Process environment
 
 A nonzero `SQLITE_ENABLE_ENVIRON` adds the read-only, innocuous `infoschema_environ` module and `<schema>.environ<suffix>`. An undefined or zero switch omits both and their enumeration dependencies. Automatic activation is independent. Both columns, `name` and `value`, return TEXT. A fresh scan copies the current environment with independent one-based row IDs. Preserve equals signs within values and the initial equals sign of a Windows drive name. Propagate capture and size errors without disclosing variable contents.

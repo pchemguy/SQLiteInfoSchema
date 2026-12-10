@@ -22,7 +22,7 @@ def attached_schemas(db):
     ("1", False), ("00", False), ("0 ", False), ("false", False),
 ])
 def test_autoactivation_switch(raw_connection, monkeypatch, value, allows_startup,
-                               autoactivate, environ_enabled):
+                               autoactivate, optional_views):
     if value is not None:
         monkeypatch.setenv("SQLITE_OMIT_INFOSCHEMA_AUTOACTIVATE", value)
     db = raw_connection()
@@ -30,16 +30,16 @@ def test_autoactivation_switch(raw_connection, monkeypatch, value, allows_startu
     assert attached_schemas(db) == expected
     db.execute("SELECT isa()")
     assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
-                      "WHERE type='view'").fetchone() == (18 + environ_enabled,)
+                      "WHERE type='view'").fetchone() == (18 + len(optional_views),)
 
 
-def test_old_omit_variable_is_ignored(raw_connection, monkeypatch, autoactivate, environ_enabled):
+def test_old_omit_variable_is_ignored(raw_connection, monkeypatch, autoactivate, optional_views):
     monkeypatch.setenv("OMIT_INFOSCHEMA_AUTOACTIVATE", "1")
     db = raw_connection()
     if autoactivate:
         assert attached_schemas(db) == {"information_schema"}
         assert db.execute("SELECT count(*) FROM information_schema.sqlite_schema "
-                          "WHERE type='view'").fetchone() == (18 + environ_enabled,)
+                          "WHERE type='view'").fetchone() == (18 + len(optional_views),)
     else:
         assert not attached_schemas(db)
 
@@ -117,7 +117,7 @@ def test_default_schema_collision_and_retry(monkeypatch, extension_path, autoact
 
 
 @pytest.mark.parametrize("rollback", ["ROLLBACK TO caller", "ROLLBACK"])
-def test_db_browser_execute_sql(connection, extension_path, rollback, environ_enabled):
+def test_db_browser_execute_sql(connection, extension_path, rollback, optional_views):
     db = connection()
     db.execute("DETACH information_schema")
     db.execute("CREATE TABLE edits(value)")
@@ -139,7 +139,7 @@ def test_db_browser_execute_sql(connection, extension_path, rollback, environ_en
         db.execute(activate)
     views = db.execute("SELECT name FROM information_schema.sqlite_schema WHERE type='view'")
     names = [name for name, in views]
-    assert len(names) == 18 + environ_enabled
+    assert len(names) == 18 + len(optional_views)
     for name in names:
         if name == "environ":
             db.execute("SELECT name FROM information_schema.environ LIMIT 1").fetchone()
@@ -176,7 +176,7 @@ def test_maximum_width_and_fresh_defaults(connection):
     ("", "", "information_schema", ""),
 ])
 def test_startup_names(raw_connection, monkeypatch, name, suffix, expected_schema,
-                       expected_suffix, autoactivate, environ_enabled):
+                       expected_suffix, autoactivate, optional_views):
     for key, value in [("SQLITE_INFOSCHEMA_NAME", name), ("SQLITE_INFOSCHEMA_SUFFIX", suffix)]:
         if value is None:
             monkeypatch.delenv(key, raising=False)
@@ -195,8 +195,7 @@ def test_startup_names(raw_connection, monkeypatch, name, suffix, expected_schem
                    "pragmas", "databases", "main_schema", "stats", "tables", "tables_nosqlite",
                    "tables_columns", "views", "views_columns", "triggers", "indexes",
                    "indexes_nosqlite", "fkeys", "fkey_src_indexes"}
-    if environ_enabled:
-        inventories.add("environ")
+    inventories.update(optional_views)
     assert names == {view + expected_suffix for view in inventories}
     db.execute(f"SELECT * FROM {expected_schema}.collations{expected_suffix}").fetchall()
     db.execute(f"DETACH {expected_schema}")

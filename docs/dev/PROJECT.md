@@ -1,12 +1,13 @@
 # SQLite Info Schema
 
-SQLite Info Schema gives SQL users and application developers 18 live reflection views on each activated connection and an optional process environment view. A client can discover registered functions or inspect the main database catalog with ordinary SELECT statements. The extension also works with a read-only main database.
+SQLite Info Schema gives SQL users and application developers 18 live reflection views on each activated connection and optional views for process variables and the configured autoextensions. A client can discover registered functions or inspect the main database catalog with ordinary SELECT statements. The extension also works with a read-only main database.
 
 | View | Columns in order | Rows and ordering |
 | --- | --- | --- |
 | `collations` | name | Registered collations by name |
 | `compile_options` | name, value | Compile options by name. Split at the first equals sign and use NULL when absent. |
 | `functions` | name, builtin, type, enc, narg, flags | Function overloads by builtin, name, narg |
+| `autoexts` (optional) | name | Autoextensions selected by the generated dispatcher, ordered by name. |
 | `modules` | name | Registered modules by name, excluding names matching the case-sensitive SQLite GLOB pattern `pragma_*` |
 | `pragmas` | name | Supported PRAGMAs by name |
 | `databases` | seq, name, file | Attached databases by sequence number |
@@ -28,6 +29,6 @@ Enable the additional inventory and [SQLite binary path](SPEC.md#sqlite-binary-p
 
 By default, clients can query `information_schema.collations` immediately. Builds and deployments can suppress automatic activation. In that case `SELECT isa('meta', '_info')` exposes the same inventory as `meta.collations_info`. All views use the same schema and suffix. While that schema remains attached, activation is idempotent. After detachment, a new activation may choose fresh names.
 
-Developers maintain complete SQL statements in the embedded header of `src/infoschema.c`. Each public view reads its own innocuous eponymous helper. Verification checks the native inventory against synthetic variables and compares the 18 SQL-backed helpers and views with their reference queries on the same connection, including an application schema and locally registered objects.
+Developers maintain complete SQL statements in the embedded header of `src/infoschema.c`. Live views read innocuous eponymous helpers. [`autoexts`](SPEC.md#autoextension-registry) reads the build's constant list directly. Verification checks the native inventory against synthetic variables and compares the 18 SQL-backed helpers and views with their reference queries on the same connection, including an application schema and locally registered objects.
 
 [Exploratory decisions](EXPLORATORY_NOTES.md) · [Reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test schema](../ai-logs/test-schema/schema.sql)

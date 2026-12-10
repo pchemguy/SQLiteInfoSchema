@@ -1,7 +1,8 @@
 /*
 ** SQLite Info Schema exposes connection metadata and the catalog of main.
 ** Each connection can attach a private in-memory database (information_schema
-** by default). Its views read eponymous virtual tables named infoschema_*.
+** by default). Live inventories read eponymous virtual tables named
+** infoschema_*. The optional autoexts view reads the dispatcher's JSON list.
 ** A SQL-backed scan runs its SELECT on the caller's connection, so it sees
 ** that connection's functions, attachments and visible schema changes.
 **
@@ -533,6 +534,15 @@ static const Inventory inventories[] = {
 };
 #define INVENTORY_COUNT ((int)(sizeof(inventories) / sizeof(inventories[0])))
 
+#if defined(SQLITE_AUTOEXT_LIST)
+/* The dispatcher supplies a build-time constant. No helper is needed. */
+static const char autoextView[] =
+    "CREATE VIEW information_schema.autoexts__demo AS\n"
+    "SELECT value AS name\n"
+    "FROM json_each('" SQLITE_AUTOEXT_LIST "')\n"
+    "ORDER BY name;";
+#endif
+
 #endif /* INFOSCHEMA_H */
 /************** End of candidate infoschema.h ******************************************/
 /* #include "infoschema.h" */
@@ -657,7 +667,8 @@ static int infoNext(sqlite3_vtab_cursor *base) {
 ** Render validated names into a sqlite3_free()-owned copy, or return NULL
 ** on allocation failure. Left-pad the schema and right-pad the suffix with
 ** spaces to preserve slot widths and keep the suffix adjacent to its view
-** name. Match against the original template so inserted text is never rescanned.
+** name. Match the dot and space delimiting the slots in the original SQL
+** so a module name inside the JSON array cannot be mistaken for a slot.
 */
 static char *renderSql(const char *source, const char *schema, const char *suffix) {
     char *sql = sqlite3_mprintf("%s", source);
@@ -674,11 +685,11 @@ static char *renderSql(const char *source, const char *schema, const char *suffi
         const char *input = source + offset;
         char *output = sql + offset;
 
-        if (strncmp(input, IS_SCHEMA, IS_SCHEMA_WIDTH) == 0) {
+        if (strncmp(input, IS_SCHEMA ".", IS_SCHEMA_WIDTH + 1) == 0) {
             memset(output, ' ', schemaPadding);
             memcpy(output + schemaPadding, schema, schemaLength);
             offset += IS_SCHEMA_WIDTH;
-        } else if (strncmp(input, IS_SUFFIX, IS_SUFFIX_WIDTH) == 0) {
+        } else if (strncmp(input, IS_SUFFIX " ", IS_SUFFIX_WIDTH + 1) == 0) {
             memcpy(output, suffix, suffixLength);
             memset(output + suffixLength, ' ', IS_SUFFIX_WIDTH - suffixLength);
             offset += IS_SUFFIX_WIDTH;
@@ -1275,6 +1286,21 @@ static int readName(sqlite3_value *arg, NameKind kind, const char **name) {
 }
 
 
+/* Render one public view and release its SQL even if creation fails. */
+static int createView(sqlite3 *db, const char *viewTemplate, const char *schema,
+                      const char *suffix, char **pzErrMsg) {
+    char *sql = renderSql(viewTemplate, schema, suffix);
+    int rc;
+
+    if (!sql) {
+        return SQLITE_NOMEM;
+    }
+    rc = sqlite3_exec(db, sql, NULL, NULL, pzErrMsg);
+    sqlite3_free(sql);
+    return rc;
+}
+
+
 /*
 ** Create the public view definitions in the newly attached schema. SQLite
 ** resolves their helper names when the views are used, so registration can
@@ -1285,19 +1311,17 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
     int i;
 
     for (i = 0; i < INVENTORY_COUNT; ++i) {
-        char *sql = renderSql(inventories[i].viewTemplate, schema, suffix);
-        int rc;
+        int rc = createView(db, inventories[i].viewTemplate, schema, suffix, pzErrMsg);
 
-        if (!sql) {
-            return SQLITE_NOMEM;
-        }
-        rc = sqlite3_exec(db, sql, NULL, NULL, pzErrMsg);
-        sqlite3_free(sql);
         if (rc != SQLITE_OK) {
             return rc;
         }
     }
+#if defined(SQLITE_AUTOEXT_LIST)
+    return createView(db, autoextView, schema, suffix, pzErrMsg);
+#else
     return SQLITE_OK;
+#endif
 }
 
 
