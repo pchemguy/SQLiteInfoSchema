@@ -1,5 +1,9 @@
 -- Load after schema.sql. Seed pictures use demo/YYYY/subject directories.
 
+INSERT INTO handle_types (name)
+VALUES ('camera'), ('phone')
+ON CONFLICT (name) DO NOTHING;
+
 INSERT INTO collections (name)
 VALUES ('Architecture'), ('Coast'), ('Forest'), ('Mountains'), ('Wildlife'),
        ('2021'), ('2022'), ('2023'), ('2024'), ('2025')

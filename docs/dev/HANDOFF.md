@@ -123,3 +123,5 @@ Revision 015 integrated at [c3a40f8](https://github.com/pchemguy/SQLiteInfoSchem
 ## Revision 017_0b8d1fe
 
 Revision 016 integrated at [ad7b28b](https://github.com/pchemguy/SQLiteInfoSchema/commit/ad7b28b8c166e6c5b9b69f5275cc5180dc659e6f). The [README revision](reviews/017_0b8d1fe-readme/REVISION-PLAN.md) starts after PR #48 on `revision/017_0b8d1fe-readme`. Complete A-001, integrate into main and publish 0.6.0 from the verified release commit.
+
+[Revision 017 verification](reviews/017_0b8d1fe-readme/REVISION-REPORT.md) completes R01–R15 under A-001. All eight Linux suite configurations and four supplemental checks passed. Return to `main` for the authorized 0.6.0 release. Verify VERSION, release notes, the tag target and both source distribution assets.
