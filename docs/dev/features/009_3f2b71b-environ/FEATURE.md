@@ -1,6 +1,6 @@
 # Process environment inventory
 
-A build with environment inspection enabled lets a SQL user inspect the host process's environment from the same connection as the existing [Info Schema inventories](PROJECT.md). Each scan reads the process environment and exposes one row per variable, with its name and formatted value. The inventory is read-only.
+A build with environment inspection enabled lets a SQL user inspect the host process's environment from the same connection as the existing [Info Schema inventories](../../PROJECT.md). Each scan reads the process environment and exposes one row per variable, with its name and formatted value. The inventory is read-only.
 
 ## SQL interface
 

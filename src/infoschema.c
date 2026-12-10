@@ -2,7 +2,7 @@
 ** SQLite Info Schema exposes connection metadata and the catalog of main.
 ** Each connection can attach a private in-memory database (information_schema
 ** by default). Its views read eponymous virtual tables named infoschema_*.
-** A scan runs the inventory SELECT on the caller's connection, so it sees
+** A SQL-backed scan runs its SELECT on the caller's connection, so it sees
 ** that connection's functions, attachments and visible schema changes.
 **
 ** The embedded header holds the inventory SQL and shared module interface.
@@ -48,13 +48,17 @@
 /*
 ** One inventory pairs a fixed module name with its public view definition.
 ** tableDeclaration gives SQLite the column names and affinities. selectSql
-** must return the same columns in the same order: xColumn forwards by index.
+** returns those columns in order for SQL-backed inventories. A native
+** inventory supplies its own module instead of a SELECT.
 */
 typedef struct {
     const char *moduleName;
     const char *tableDeclaration;
     const char *selectSql;
     const char *viewTemplate;
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+    const sqlite3_module *nativeModule;
+#endif
 } Inventory;
 
 /*
@@ -94,6 +98,94 @@ typedef enum {
     SCHEMA_NAME,
     VIEW_SUFFIX
 } NameKind;
+
+static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
+                       sqlite3_vtab **out, char **error);
+static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan);
+static int infoDisconnect(sqlite3_vtab *table);
+static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out);
+static int infoClose(sqlite3_vtab_cursor *base);
+static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
+                      int argc, sqlite3_value **argv);
+static int infoNext(sqlite3_vtab_cursor *base);
+static int infoEof(sqlite3_vtab_cursor *base);
+static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column);
+static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid);
+
+/*
+** SQL-backed helpers share these read-only callbacks. Leaving xCreate unset makes
+** each helper eponymous-only: its registered module name is its SQL name.
+*/
+static const sqlite3_module infoModule = {
+    .iVersion    = 1,
+    .xConnect    = infoConnect,
+    .xBestIndex  = infoBestIndex,
+    .xDisconnect = infoDisconnect,
+    .xOpen       = infoOpen,
+    .xClose      = infoClose,
+    .xFilter     = infoFilter,
+    .xNext       = infoNext,
+    .xEof        = infoEof,
+    .xColumn     = infoColumn,
+    .xRowid      = infoRowid,
+};
+
+
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+/*
+** The process environment is a native inventory. Its cursor owns a packed
+** sequence of UTF-8 name=value strings followed by an empty string. entry
+** and delimiter point into that snapshot until the next filter or close.
+*/
+#ifdef _WIN32
+# include <windows.h>
+# include <wchar.h>
+# include <limits.h>
+# define PATH_LIST_SEP ';'
+#else
+# define PATH_LIST_SEP ':'
+# ifdef __APPLE__
+#  include <crt_externs.h>
+# else
+extern char **environ;
+# endif
+#endif
+
+typedef struct {
+    sqlite3_vtab_cursor base;
+    char *snapshot;
+    const char *entry;
+    const char *delimiter;
+    sqlite3_int64 rowid;
+} EnvironCursor;
+
+static int environOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out);
+static int environClose(sqlite3_vtab_cursor *base);
+static int environFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
+                         int argc, sqlite3_value **argv);
+static int environNext(sqlite3_vtab_cursor *base);
+static int environEof(sqlite3_vtab_cursor *base);
+static int environColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column);
+static int environRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid);
+
+/*
+** Share infoConnect, including SQLITE_VTAB_INNOCUOUS. Enabling this module
+** grants stored SQL access to the process environment even with trust off.
+*/
+static const sqlite3_module environModule = {
+    .iVersion    = 1,
+    .xConnect    = infoConnect,
+    .xBestIndex  = infoBestIndex,
+    .xDisconnect = infoDisconnect,
+    .xOpen       = environOpen,
+    .xClose      = environClose,
+    .xFilter     = environFilter,
+    .xNext       = environNext,
+    .xEof        = environEof,
+    .xColumn     = environColumn,
+    .xRowid      = environRowid,
+};
+#endif /* SQLITE_ENABLE_ENVIRON */
 
 /*
 ** Add each inventory here with its full SELECT and CREATE VIEW template.
@@ -397,41 +489,19 @@ static const Inventory inventories[] = {
         .viewTemplate     =
             "CREATE VIEW information_schema.fkey_src_indexes__demo AS\n"
             "SELECT * FROM infoschema_fkey_src_indexes;"
-    }
+    },
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+    {
+        .moduleName       = "infoschema_environ",
+        .tableDeclaration = "CREATE TABLE x(name TEXT, value TEXT)",
+        .nativeModule     = &environModule,
+        .viewTemplate     =
+            "CREATE VIEW information_schema.environ__demo AS\n"
+            "SELECT * FROM infoschema_environ;"
+    },
+#endif
 };
 #define INVENTORY_COUNT ((int)(sizeof(inventories) / sizeof(inventories[0])))
-
-static int infoConnect(sqlite3 *db, void *aux, int argc, const char *const *argv,
-                       sqlite3_vtab **out, char **error);
-static int infoBestIndex(sqlite3_vtab *table, sqlite3_index_info *plan);
-static int infoDisconnect(sqlite3_vtab *table);
-static int infoOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out);
-static int infoClose(sqlite3_vtab_cursor *base);
-static int infoFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
-                      int argc, sqlite3_value **argv);
-static int infoNext(sqlite3_vtab_cursor *base);
-static int infoEof(sqlite3_vtab_cursor *base);
-static int infoColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column);
-static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid);
-
-/*
-** All helpers share these read-only callbacks. Leaving xCreate unset makes
-** each helper eponymous-only: its registered module name is its SQL name.
-*/
-static const sqlite3_module infoModule = {
-    .iVersion    = 1,
-    .xConnect    = infoConnect,
-    .xBestIndex  = infoBestIndex,
-    .xDisconnect = infoDisconnect,
-    .xOpen       = infoOpen,
-    .xClose      = infoClose,
-    .xFilter     = infoFilter,
-    .xNext       = infoNext,
-    .xEof        = infoEof,
-    .xColumn     = infoColumn,
-    .xRowid      = infoRowid,
-};
-
 
 #endif /* INFOSCHEMA_H */
 /************** End of candidate infoschema.h ******************************************/
@@ -673,6 +743,345 @@ static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
 }
 
 
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+/*
+** Capture the current environment at xFilter, independently of activation.
+** Return a double-NUL-terminated block owned by the caller on success.
+*/
+#ifdef _WIN32
+static int captureEnvironment(char **out) {
+    wchar_t *block = GetEnvironmentStringsW();
+    const wchar_t *end = block;
+    int length;
+    int bytes;
+    char *copy = NULL;
+    int rc = SQLITE_OK;
+
+    if (!block) {
+        return SQLITE_ERROR;
+    }
+    while (*end) {
+        end += wcslen(end) + 1;
+    }
+
+    /* Include the empty record that terminates the block. */
+    if (end - block >= INT_MAX) {
+        FreeEnvironmentStringsW(block);
+        return SQLITE_TOOBIG;
+    }
+    length = (int)(end - block) + 1;
+    bytes = WideCharToMultiByte(CP_UTF8, 0, block, length, NULL, 0, NULL, NULL);
+    if (!bytes) {
+        rc = SQLITE_ERROR;
+    } else {
+        copy = sqlite3_malloc(bytes);
+        if (!copy) {
+            rc = SQLITE_NOMEM;
+        } else if (!WideCharToMultiByte(CP_UTF8, 0, block, length, copy, bytes, NULL, NULL)) {
+            sqlite3_free(copy);
+            rc = SQLITE_ERROR;
+        }
+    }
+
+    FreeEnvironmentStringsW(block);
+    if (rc == SQLITE_OK) {
+        *out = copy;
+    }
+    return rc;
+}
+#else
+/*
+** POSIX exposes a borrowed vector. The host must serialize changes with
+** this copy. After capture, changes cannot invalidate the cursor's rows.
+*/
+static int captureEnvironment(char **out) {
+#ifdef __APPLE__
+    char **vars = *_NSGetEnviron();
+#else
+    char **vars = environ;
+#endif
+    sqlite3_str *block = sqlite3_str_new(NULL);
+    int rc;
+
+    while (vars && *vars) {
+        if (**vars) {
+            sqlite3_str_appendall(block, *vars);
+            sqlite3_str_appendchar(block, 1, '\0');
+        }
+        ++vars;
+    }
+    sqlite3_str_appendchar(block, 1, '\0');
+
+    rc = sqlite3_str_errcode(block);
+    *out = sqlite3_str_finish(block);
+    return rc;
+}
+#endif
+
+
+/*
+** Return the byte length of a valid non-ASCII UTF-8 character, or zero
+** for malformed input. POSIX environment strings can contain arbitrary
+** bytes. A split value must still be valid JSON text.
+*/
+static int environUtf8Width(const unsigned char *s, size_t available) {
+    int width;
+    int i;
+
+    if (s[0] < 0xc2 || s[0] > 0xf4) {
+        return 0;
+    }
+    width = s[0] < 0xe0 ? 2 : (s[0] < 0xf0 ? 3 : 4);
+    if (available < (size_t)width) {
+        return 0;
+    }
+    for (i = 1; i < width; ++i) {
+        if ((s[i] & 0xc0) != 0x80) {
+            return 0;
+        }
+    }
+
+    /* Reject overlong encodings, surrogates and values above U+10FFFF. */
+    if ((s[0] == 0xe0 && s[1] < 0xa0) || (s[0] == 0xed && s[1] >= 0xa0) ||
+        (s[0] == 0xf0 && s[1] < 0x90) || (s[0] == 0xf4 && s[1] >= 0x90)) {
+        return 0;
+    }
+    return width;
+}
+
+
+/*
+** Append one JSON string. A backslash before a quote already escapes it.
+** Encode other backslashes literally so Windows paths survive JSON decoding.
+*/
+static void appendEnvironString(sqlite3_str *json, const char *p, const char *end) {
+    sqlite3_str_appendchar(json, 1, '"');
+    while (p < end) {
+        unsigned char c = (unsigned char)*p;
+
+        if (c == '\\' && p + 1 < end && p[1] == '"') {
+            ++p;
+            c = '"';
+        }
+        if (c == '"' || c == '\\') {
+            sqlite3_str_appendchar(json, 1, '\\');
+            sqlite3_str_appendchar(json, 1, (char)c);
+        } else if (c < 0x20) {
+            sqlite3_str_appendf(json, "\\u%04x", (unsigned)c);
+        } else if (c < 0x80) {
+            sqlite3_str_appendchar(json, 1, (char)c);
+        } else {
+            int width = environUtf8Width((const unsigned char *)p, (size_t)(end - p));
+
+            if (width) {
+                sqlite3_str_append(json, p, width);
+                p += width - 1;
+            } else {
+                sqlite3_str_appendall(json, "\\ufffd");
+            }
+        }
+        ++p;
+    }
+    sqlite3_str_appendchar(json, 1, '"');
+}
+
+
+/*
+** Skip blank fields. Trim spaces only to recognize a pair of outer quotes.
+** Spaces within that pair or in an unquoted path belong to the path.
+*/
+static void appendEnvironField(sqlite3_str *json, const char *start, const char *end) {
+    const char *left = start;
+    const char *right = end;
+
+    while (left < right && *left == ' ') {
+        ++left;
+    }
+    if (left == right) {
+        return;
+    }
+    while (right[-1] == ' ') {
+        --right;
+    }
+    if (right - left >= 2 && *left == '"' && right[-1] == '"') {
+        start = left + 1;
+        end = right - 1;
+        left = start;
+        while (left < end && *left == ' ') {
+            ++left;
+        }
+        if (left == end) {
+            return;
+        }
+    }
+
+    if (sqlite3_str_length(json) > 1) {
+        sqlite3_str_appendchar(json, 1, ',');
+    }
+    appendEnvironString(json, start, end);
+}
+
+
+/*
+** Preserve scalars verbatim. A single separator selects array formatting
+** even when no fields survive. Give SQLite ownership of the finished text.
+*/
+static int resultEnvironValue(sqlite3_context *ctx, const char *value) {
+    const char *sep = strchr(value, PATH_LIST_SEP);
+    sqlite3_str *json;
+    char *text;
+    int rc;
+
+    if (!sep) {
+        sqlite3_result_text(ctx, value, -1, SQLITE_TRANSIENT);
+        return SQLITE_OK;
+    }
+
+    json = sqlite3_str_new(sqlite3_context_db_handle(ctx));
+    sqlite3_str_appendchar(json, 1, '[');
+    do {
+        appendEnvironField(json, value, sep);
+        value = sep + 1;
+        sep = strchr(value, PATH_LIST_SEP);
+    } while (sep);
+    appendEnvironField(json, value, value + strlen(value));
+    sqlite3_str_appendchar(json, 1, ']');
+
+    rc = sqlite3_str_errcode(json);
+    text = sqlite3_str_finish(json);
+    if (rc != SQLITE_OK) {
+        sqlite3_free(text);
+        return rc;
+    }
+    sqlite3_result_text(ctx, text, -1, sqlite3_free);
+    return SQLITE_OK;
+}
+
+
+/*
+** Allocate a cursor with no snapshot until SQLite starts a scan.
+*/
+static int environOpen(sqlite3_vtab *table, sqlite3_vtab_cursor **out) {
+    EnvironCursor *cursor = sqlite3_malloc(sizeof(*cursor));
+
+    (void)table;
+    if (!cursor) {
+        return SQLITE_NOMEM;
+    }
+    memset(cursor, 0, sizeof(*cursor));
+    *out = &cursor->base;
+    return SQLITE_OK;
+}
+
+
+/*
+** Release both allocations, including on early exit from a scan.
+*/
+static int environClose(sqlite3_vtab_cursor *base) {
+    EnvironCursor *cursor = (EnvironCursor *)base;
+
+    sqlite3_free(cursor->snapshot);
+    sqlite3_free(cursor);
+    return SQLITE_OK;
+}
+
+
+/*
+** Find a named record or the final empty string. A Windows drive entry
+** such as =C:=C:\work uses the second equals sign as its delimiter.
+*/
+static void positionEnviron(EnvironCursor *cursor) {
+    cursor->delimiter = NULL;
+    while (*cursor->entry) {
+        const char *start = cursor->entry;
+#ifdef _WIN32
+        if (*start == '=') {
+            ++start;
+        }
+#endif
+        cursor->delimiter = strchr(start, '=');
+        if (cursor->delimiter && cursor->delimiter != start) {
+            ++cursor->rowid;
+            return;
+        }
+        cursor->delimiter = NULL;
+        cursor->entry += strlen(cursor->entry) + 1;
+    }
+}
+
+
+/*
+** Replace a previous scan, including when SQLite reuses a cursor in a join.
+*/
+static int environFilter(sqlite3_vtab_cursor *base, int idx, const char *name,
+                         int argc, sqlite3_value **argv) {
+    EnvironCursor *cursor = (EnvironCursor *)base;
+    int rc;
+
+    (void)idx;
+    (void)name;
+    (void)argc;
+    (void)argv;
+
+    sqlite3_free(cursor->snapshot);
+    cursor->snapshot = NULL;
+    cursor->delimiter = NULL;
+    cursor->rowid = 0;
+    rc = captureEnvironment(&cursor->snapshot);
+    if (rc == SQLITE_OK) {
+        cursor->entry = cursor->snapshot;
+        positionEnviron(cursor);
+    }
+    return rc;
+}
+
+
+/*
+** Walk past the current record's terminator and seek the next named row.
+*/
+static int environNext(sqlite3_vtab_cursor *base) {
+    EnvironCursor *cursor = (EnvironCursor *)base;
+
+    cursor->entry += strlen(cursor->entry) + 1;
+    positionEnviron(cursor);
+    return SQLITE_OK;
+}
+
+
+/*
+** A missing delimiter marks the end of the snapshot.
+*/
+static int environEof(sqlite3_vtab_cursor *base) {
+    return ((EnvironCursor *)base)->delimiter == NULL;
+}
+
+
+/*
+** Return the name up to the delimiter or format only the requested value.
+*/
+static int environColumn(sqlite3_vtab_cursor *base, sqlite3_context *ctx, int column) {
+    EnvironCursor *cursor = (EnvironCursor *)base;
+
+    if (column == 0) {
+        int length = (int)(cursor->delimiter - cursor->entry);
+
+        sqlite3_result_text(ctx, cursor->entry, length, SQLITE_TRANSIENT);
+        return SQLITE_OK;
+    }
+    return resultEnvironValue(ctx, cursor->delimiter + 1);
+}
+
+
+/*
+** Report the one-based position in this cursor's snapshot.
+*/
+static int environRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
+    *rowid = ((EnvironCursor *)base)->rowid;
+    return SQLITE_OK;
+}
+#endif /* SQLITE_ENABLE_ENVIRON */
+
+
 /*
 ** Validate a byte-counted, unquoted identifier fragment before SQL rendering.
 ** Both kinds allow ASCII letters, digits and underscore within their slot.
@@ -765,7 +1174,15 @@ static int createInventoryViews(sqlite3 *db, const char *schema, const char *suf
 static int registerInventoryModules(sqlite3 *db, Activation *state) {
     while (state->registeredModules < INVENTORY_COUNT) {
         const Inventory *item = &inventories[state->registeredModules];
-        int rc = sqlite3_create_module(db, item->moduleName, &infoModule, (void *)item);
+        const sqlite3_module *module = &infoModule;
+        int rc;
+
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+        if (item->nativeModule) {
+            module = item->nativeModule;
+        }
+#endif
+        rc = sqlite3_create_module(db, item->moduleName, module, (void *)item);
 
         if (rc != SQLITE_OK) {
             return rc;
