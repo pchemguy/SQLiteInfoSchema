@@ -65,3 +65,9 @@ The [environment inventory package](features/009_3f2b71b-environ/FEATURE-QC-REPO
 Preparation merged at [11d04f1](https://github.com/pchemguy/SQLiteInfoSchema/commit/11d04f15189042a22fe3d53bf0d1973bb77daad2). Milestone 8 closed. Phase 3 tracking was verified for [T-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/35) and [T-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/36) before implementation. [Milestone 3.1](features/009_3f2b71b-environ/3.1.md) records the native cursor and SQL checks. T-007 covers cumulative review and incorporation.
 
 T-006 was published at [81301bd](https://github.com/pchemguy/SQLiteInfoSchema/commit/81301bd0869224381e61e5e5bbd00137fa69f3b5) and milestone 9 closed. T-007 incorporates the accepted feature documents and [cumulative results](features/009_3f2b71b-environ/PHASE-REPORT.md). The [implementation report](features/009_3f2b71b-environ/IMPLEMENTATION-REPORT.md) describes the release inputs and native platform limits. After publication, close milestone 10, integrate the feature and verify the 0.4.0 source release on main.
+
+## Revision 010_3700c2f
+
+Campaign 009 merged at [916aff4](https://github.com/pchemguy/SQLiteInfoSchema/commit/916aff4512d2df876d3f1d5d30eeb7401b9d9247) and [0.4.0](https://github.com/pchemguy/SQLiteInfoSchema/releases/tag/v0.4.0) shipped. The [README revision](reviews/010_3700c2f-readme/REVISION-PLAN.md) covers released behavior and the subsequent Windows harness changes on `revision/010_3700c2f-readme`, targeting `main`. The maintainer preapproved focused documentation changes within the existing structure.
+
+[Revision 010 results](reviews/010_3700c2f-readme/REVISION-REPORT.md) cover the README examples, view reference, access warning and differences between the release and the current build scripts. A-001 passed verification for integration into `main`. No structural or runtime changes are pending.
