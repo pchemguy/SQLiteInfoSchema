@@ -79,3 +79,5 @@ Revision 010 integrated at [50c2a9e](https://github.com/pchemguy/SQLiteInfoSchem
 [FDOCS-001](https://github.com/pchemguy/SQLiteInfoSchema/commit/88b7387aff1cdb5a58c55a52b3f4ab55a4be74eb) is published and issue #37 is closed. The [feature brief](FEATURE.md) awaits review of registration timing and unavailable-path behavior. Resume at [FDOCS-002](https://github.com/pchemguy/SQLiteInfoSchema/issues/38) before dependent design.
 
 The maintainer approved the [binary path brief](FEATURE.md) and requested autodoc followed by implementation. Keep the loader spelling and omit the Linux executable fallback. [Preparation](FEATURE_PREPARATION.md) records this decision.
+
+The [task list](FEATURE-TASKS.md) completes the approved documentation pass. The maintainer explicitly requested implementation afterward. Review the package before publishing preparation to main and activating phase 4.

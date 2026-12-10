@@ -23,3 +23,4 @@
 - FDOCS-005 [Contract review](FEATURE-SPEC-REVIEW.md) passed for the [specification](FEATURE-SPEC.md), including disabled builds, a missing path and a direct call without an attached schema.
 - FDOCS-006 The [delivery plan](FEATURE-PLAN.md) keeps both SQL interfaces in one milestone and reserves cumulative checks and incorporation for the phase review.
 - FDOCS-007 Reuse [layout.md](layout.md). The [combined review](FEATURE-PLAN-REVIEW.md) confirms existing locations for all changed code, tests and guidance.
+- FDOCS-008 [Task review](FEATURE-TASKS-REVIEW.md) passed. [T-008 and T-009](FEATURE-TASKS.md) follow the last incorporated task and cover the agreed scope.
