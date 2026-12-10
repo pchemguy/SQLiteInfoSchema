@@ -19,3 +19,4 @@
 - FDOCS-003 [Architecture](FEATURE_ARCHITECTURE.md) reviewed against both initialization paths and activation rollback. The shared registration loop can install a second module implementation without a second lifecycle.
 - FDOCS-004 [Component review](FEATURE_DECOMPOSITION.md) covers native capture, scan lifetime, JSON rendering and cleanup. The two TEXT columns and existing activation function cover the public interface.
 - FDOCS-005 [Specification](FEATURE-SPEC.md) and [contract review](FEATURE-SPEC-REVIEW.md) cover both surfaces, activation, output classes, error cases and trust. No open contract findings.
+- FDOCS-006 [Delivery plan](FEATURE-PLAN.md) reviewed for dependency order and independently verifiable exits. The native scan and public view form one deliverable followed by a dedicated phase review.
