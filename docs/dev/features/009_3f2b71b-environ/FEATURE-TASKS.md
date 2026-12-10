@@ -8,4 +8,4 @@
 
 ### Milestone 3.2 — Phase review
 
-- [ ] T-007 — Verify and incorporate the environment inventory. Depends on T-006. Check cumulative pytest results across both build paths, native client behavior, source layout and release inputs. Incorporate contracts and user guidance, archive the campaign documents and publish the phase and implementation reports with the handoff.
+- [x] T-007 — Verify and incorporate the environment inventory. Depends on T-006. Check cumulative pytest results across both build paths, native client behavior, source layout and release inputs. Incorporate contracts and user guidance, archive the campaign documents and publish the phase and implementation reports with the handoff.

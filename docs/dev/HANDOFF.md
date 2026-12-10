@@ -56,10 +56,12 @@ A-001 is complete. The [revision report](reviews/008_42f189e-source-comments/REV
 
 ## Feature 009_3f2b71b
 
-The [environment inventory campaign](FEATURE_PREPARATION.md) starts from main at 3f2b71bca22e04f6a86b6a6a1f80a57bcdf808c8 on `design-docs/009_3f2b71b-environ`. [Preparation tasks](FEATURE_DOCS_TASKS.md) track the work. The first checkpoint is approval of the proposed environment module and view brief before dependent design.
+The [environment inventory campaign](features/009_3f2b71b-environ/FEATURE_PREPARATION.md) starts from main at 3f2b71bca22e04f6a86b6a6a1f80a57bcdf808c8 on `design-docs/009_3f2b71b-environ`. [Preparation tasks](features/009_3f2b71b-environ/FEATURE_DOCS_TASKS.md) track the work. The first checkpoint is approval of the proposed environment module and view brief before dependent design.
 
 The approved environment brief and its design, specification, delivery and task records are ready for package review. The maintainer directed implementation after the single documentation pass.
 
-The [environment inventory package](FEATURE-QC-REPORT.md) passed review. After integration into main, close milestone 8 and verify phase 3 tracking before T-006 on feature/009_3f2b71b-environ.
+The [environment inventory package](features/009_3f2b71b-environ/FEATURE-QC-REPORT.md) passed review. After integration into main, close milestone 8 and verify phase 3 tracking before T-006 on feature/009_3f2b71b-environ.
 
 Preparation merged at [11d04f1](https://github.com/pchemguy/SQLiteInfoSchema/commit/11d04f15189042a22fe3d53bf0d1973bb77daad2). Milestone 8 closed. Phase 3 tracking was verified for [T-006](https://github.com/pchemguy/SQLiteInfoSchema/issues/35) and [T-007](https://github.com/pchemguy/SQLiteInfoSchema/issues/36) before implementation. [Milestone 3.1](features/009_3f2b71b-environ/3.1.md) records the native cursor and SQL checks. T-007 covers cumulative review and incorporation.
+
+T-006 was published at [81301bd](https://github.com/pchemguy/SQLiteInfoSchema/commit/81301bd0869224381e61e5e5bbd00137fa69f3b5) and milestone 9 closed. T-007 incorporates the accepted feature documents and [cumulative results](features/009_3f2b71b-environ/PHASE-REPORT.md). The [implementation report](features/009_3f2b71b-environ/IMPLEMENTATION-REPORT.md) describes the release inputs and native platform limits. After publication, close milestone 10, integrate the feature and verify the 0.4.0 source release on main.

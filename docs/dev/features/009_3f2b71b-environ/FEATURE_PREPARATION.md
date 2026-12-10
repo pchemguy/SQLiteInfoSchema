@@ -5,7 +5,7 @@
 - Campaign `009_3f2b71b` starts at [main, 3f2b71bca22e04f6a86b6a6a1f80a57bcdf808c8](https://github.com/pchemguy/SQLiteInfoSchema/commit/3f2b71bca22e04f6a86b6a6a1f80a57bcdf808c8). The repository reports version 0.3.1.
 - Preparation branch `design-docs/009_3f2b71b-environ` targets `main`. The intended implementation branch is `feature/009_3f2b71b-environ`, based on integrated preparation on `main`.
 - The maintainer requested an optional read-only `infoschema_environ(name, value)` module, its attached view, platform-specific splitting into JSON arrays and nonzero `SQLITE_ENABLE_ENVIRON` guards in both sections of `src/infoschema.c`. The maintainer subsequently required `SQLITE_VTAB_INNOCUOUS`.
-- [Project](PROJECT.md), [architecture](ARCHITECTURE.md), [components](DECOMPOSITION.md), [contract](SPEC.md), [plan](PLAN.md) and [tasks](TASKS.md) define the existing inventory and activation behavior. The affected implementation is [infoschema.c](../../src/infoschema.c), with [pytest coverage](../../infoschema/tests/) and [user documentation](../../README.md).
+- [Project](../../PROJECT.md), [architecture](../../ARCHITECTURE.md), [components](../../DECOMPOSITION.md), [contract](../../SPEC.md), [plan](../../PLAN.md) and [tasks](../../TASKS.md) define the existing inventory and activation behavior. The affected implementation is [infoschema.c](../../../../src/infoschema.c), with [pytest coverage](../../../../infoschema/tests/) and [user documentation](../../../../README.md).
 
 ## Control and evidence
 
@@ -20,6 +20,6 @@
 - FDOCS-004 [Component review](FEATURE_DECOMPOSITION.md) covers native capture, scan lifetime, JSON rendering and cleanup. The two TEXT columns and existing activation function cover the public interface.
 - FDOCS-005 [Specification](FEATURE-SPEC.md) and [contract review](FEATURE-SPEC-REVIEW.md) cover both surfaces, activation, output classes, error cases and trust. No open contract findings.
 - FDOCS-006 [Delivery plan](FEATURE-PLAN.md) reviewed for dependency order and independently verifiable exits. The native scan and public view form one deliverable followed by a dedicated phase review.
-- FDOCS-007 Reuse [layout.md](layout.md). The embedded header and body take guarded subblocks, existing inventory tests cover activation and new pytest cases exercise process values. [Plan and layout review](FEATURE-PLAN-REVIEW.md) passed.
+- FDOCS-007 Reuse [layout.md](../../layout.md). The embedded header and body take guarded subblocks, existing inventory tests cover activation and new pytest cases exercise process values. [Plan and layout review](FEATURE-PLAN-REVIEW.md) passed.
 - FDOCS-008 [Feature tasks](FEATURE-TASKS.md) and [task review](FEATURE-TASKS-REVIEW.md) pass. The approved one-pass preparation is ready for the requested package review and implementation.
 - FDOCS-009 [Package review](FEATURE-QC-REPORT.md) passed after the requested documentation pass. All preparation sources were read back and checked against the approved rules and both delivery milestones.

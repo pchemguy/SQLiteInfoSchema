@@ -36,3 +36,8 @@
 ## Remaining inventories
 
 - Campaign 004 completes the [reference SQL](../ai-logs/reflection/info_schema_fixed_sqlite.sql). Dependent helpers resolve their companion views using the last successful schema and suffix on that connection. Ordered JSON aggregates require SQLite 3.44 or later with JSON support.
+
+## Process environment
+
+- Keep enumeration opt-in under nonzero `SQLITE_ENABLE_ENVIRON`. Share the innocuous registration path with the existing helpers. This grants stored SQL access to host secrets even with schema trust disabled.
+- Use a native snapshot per scan. Keep scalar text and render path lists as JSON according to the [approved examples](features/009_3f2b71b-environ/FEATURE.md#value-formatting).

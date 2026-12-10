@@ -29,3 +29,15 @@ Each delivery task includes review of its milestone's code, tests, milestone rep
 - [x] T-005 — Verify the cumulative implementation, run desktop and build checks, incorporate the accepted documents and prepare the source release. Depends on T-004.
 
 [Milestone 2.1](features/004_e34749d-remaining-inventories/2.1.md) · [Phase review](features/004_e34749d-remaining-inventories/PHASE-REPORT.md)
+
+## Phase 3 — Process environment
+
+### Milestone 3.1 — Environment inventory
+
+- [x] T-006 — Implement and review the optional environment inventory. Add guarded declarations and native scan callbacks in src/infoschema.c, register the innocuous helper and named view, and test both through SQL. Verify the platform separator, quoting, snapshot lifetime, activation and disabled builds. Record the milestone review and handoff.
+
+### Milestone 3.2 — Phase review
+
+- [x] T-007 — Verify and incorporate the environment inventory. Depends on T-006. Check cumulative pytest results across both build paths, native client behavior, source layout and release inputs. Incorporate contracts and user guidance, archive the campaign documents and publish the phase and implementation reports with the handoff.
+
+[Milestone 3.1](features/009_3f2b71b-environ/3.1.md) · [Phase review](features/009_3f2b71b-environ/PHASE-REPORT.md) · [Implementation report](features/009_3f2b71b-environ/IMPLEMENTATION-REPORT.md)

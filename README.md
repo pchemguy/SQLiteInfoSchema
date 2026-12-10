@@ -57,7 +57,7 @@ For a larger example, open a fresh scratch database in a shell launched from the
 
 Use the default names below as `information_schema.<view>`. After activation as `isa('meta', '_info')`, the same view is `meta.<view>_info`. Each also has a fixed eponymous virtual table, `infoschema_<view>`, that you can query directly on the activated connection.
 
-The reference SQL defines standalone views such as `main.tables__demo`. Read it to see the full projection, joins, filters, and ordering behind each inventory. To execute it independently, use a scratch database. The script drops and recreates its demo views in `main`. Loading the extension supplies the public views automatically. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql)
+The reference SQL defines standalone views such as `main.tables__demo`. Read it to see the full projection, joins, filters, and ordering behind each SQL-backed inventory. The optional `environ` inventory reads the host process directly. To run the reference script independently, use a scratch database. The script drops and recreates its demo views in `main`. Loading the extension supplies the public views automatically. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql)
 
 ### Engine and connection metadata
 
@@ -84,6 +84,23 @@ The reference SQL defines standalone views such as `main.tables__demo`. Read it 
 #### `databases`
 
 **Columns**  `seq, name, file`. One row per database listed on this connection, ordered by SQLite's sequence number `seq`. `name` is the schema name used in SQL. `file` is the filename, which can be empty for an in-memory database. This inventory includes the information-schema attachment itself.
+
+#### `environ` (optional)
+
+**Columns**  `name, value` (both TEXT). Each scan takes a fresh snapshot of the host process environment. Row order is unspecified. The helper is `infoschema_environ`. The view follows the usual naming rules, so `isa('meta', '_info')` creates `meta.environ_info` on fresh activation. See the [build switch and access warning](#enabling-process-environment-access).
+
+Values without a list separator retain their original text, including empty strings. A semicolon on Windows or a colon elsewhere makes the result a JSON array of strings. This applies to every variable, so a URL can split on its scheme delimiter. Empty and space-only fields drop out, including quoted blanks. The formatter removes one pair of enclosing double quotes, preserves order and duplicates, and escapes embedded quotes once. A list with no surviving fields returns `[]`.
+
+For example, start the host with `INFOSCHEMA_DEMO` set to `"one two";;three` on Windows or `"one two"::three` elsewhere. The first query returns `["one two","three"]`. The second returns one row per path.
+
+```sql
+SELECT value FROM information_schema.environ WHERE name = 'INFOSCHEMA_DEMO';
+
+SELECT part.key, part.value
+FROM information_schema.environ AS e, json_each(e.value) AS part
+WHERE e.name = 'INFOSCHEMA_DEMO'
+ORDER BY part.key;
+```
 
 #### `stats`
 
@@ -217,7 +234,7 @@ The loadable extension and other builds using only SQLite's public API require a
 
 **GUI detach crash in the current stable release (3.13.1).** With a table in `main`, open an `information_schema` view in **Browse Data**, then choose **Detach Database**. The detach succeeds, but the refresh looks up saved table settings for the missing schema and throws `std::out_of_range`. On 3.13.1, run `DETACH DATABASE information_schema;` in **Execute SQL** instead. GUI detach worked in the tested **3.13.99 nightly**. For source builds, include the fix that makes `getTableByName()` return an empty result for a missing schema. [Upstream fix](https://github.com/sqlitebrowser/sqlitebrowser/commit/37dcb65c7845f32f9e13bb949c0248e6bea5de7f)
 
-**Manual activation in Execute SQL.** DB Browser can wrap an editor query in a savepoint and fetch its result again with `LIMIT 50 OFFSET 0`. Earlier implementations could lose the newly created views when the caller reverted pending edits. With the corrected amalgamated core, execute `DETACH information_schema;` and `SELECT isa();` as separate statements. Fetch the single NULL result (it can look blank), then run `PRAGMA database_list;` to confirm the attachment. **Database Structure → F5** refreshes a stale tree in DB Browser 3.13.1. **Revert Changes** rolls back outstanding edits to `main` while preserving the attached views. [Original savepoint fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/0c4025f3d524aa3ca0275d1747cf5d1ca737e8f3) · [DB Browser and SQLiteStudio verification](docs/dev/features/004_e34749d-remaining-inventories/2.2.md)
+**Manual activation in Execute SQL.** DB Browser can wrap an editor query in a savepoint and fetch its result again with `LIMIT 50 OFFSET 0`. Earlier implementations could lose the newly created views when the caller reverted pending edits. With the corrected amalgamated core, execute `DETACH information_schema;` and `SELECT isa();` as separate statements. Fetch the single NULL result (it can look blank), then run `PRAGMA database_list;` to confirm the attachment. **Database Structure → F5** refreshes a stale tree in DB Browser 3.13.1. **Revert Changes** rolls back outstanding edits to `main` while preserving the attached views. [Original savepoint fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/0c4025f3d524aa3ca0275d1747cf5d1ca737e8f3) · [DB Browser and Letos verification](docs/dev/features/009_3f2b71b-environ/3.2.md)
 
 ## Extension architecture
 
@@ -229,11 +246,19 @@ Consider a scan of `meta.tables_columns_info` after `isa('meta', '_info')` activ
 
 The helper executes its SELECT on the connection, which lets an attached view expose `main` metadata. `infoBestIndex()` offers a full scan for each inventory. SQLite applies caller predicates to the rows it receives. Each helper declares itself `SQLITE_VTAB_INNOCUOUS` for use by views with `trusted_schema=OFF`. The scalar `isa` function changes connection state and is registered `SQLITE_DIRECTONLY`.
 
+The optional native cursor copies the Windows environment block as UTF-8, reads `*_NSGetEnviron()` on macOS or copies `environ` on other POSIX systems. Each cursor keeps its own copy until the next scan or close. Coordinate POSIX environment writes with capture. Once capture finishes, later changes appear on the next scan.
+
 SQLite owns the activation record for each connection. It remembers the last successfully activated schema, its suffix, and how many modules have been registered. Modules survive `DETACH`. A fresh activation creates views under the new names, and dependent scans resolve those names using the connection's updated record.
 
 ## Building, embedding, and testing
 
 **Requirements.** Use SQLite 3.44 or later for the headers and runtime, with virtual tables, the reference PRAGMAs, and JSON support. The index and foreign-key queries use ordered JSON aggregates. Releases distribute the single source file `infoschema.c` and `infoschema.c.sha256`. The source archive includes the build scripts and tests. [Releases](https://github.com/pchemguy/SQLiteInfoSchema/releases)
+
+### Enabling process environment access
+
+The default build omits both the module and the view. To include them, add `-DSQLITE_ENABLE_ENVIRON=1` to the compiler command (`/DSQLITE_ENABLE_ENVIRON=1` with MSVC) for the extension or the SQLite amalgamation that contains it. Any nonzero integer enables the feature. Zero and an undefined macro disable it. The switch is independent of automatic activation.
+
+**Enable this only for trusted workloads.** The helper uses `SQLITE_VTAB_INNOCUOUS` so stored views and triggers can read process variables even with `trusted_schema=OFF`. Those variables may include passwords or tokens. Detaching the view database leaves the registered helper accessible.
 
 ### Loadable extension
 
@@ -268,6 +293,8 @@ The main **SQLite-ICU-MinGW** harness ships platform-specific drivers and Info S
 
 Run `python -m pytest -q` from the repository root with pytest and an FTS5-enabled SQLite runtime. For the loadable build, point `INFOSCHEMA_EXTENSION` at the absolute path to the extension before starting pytest. For the bundled build, use Python linked against the custom SQLite library and leave `INFOSCHEMA_EXTENSION` unset.
 
+Set `INFOSCHEMA_EXPECT_ENVIRON=1` or `0` when testing an explicit build configuration. Otherwise pytest detects the module. The [environment tests](infoschema/tests/test_environ.py) check presence or absence and run the enabled cases in isolated processes with synthetic data.
+
 The suite loads a local copy of the pictures-and-collections schema and compares helpers and public views with the canonical queries on the same connection at both `trusted_schema` settings. Independent assertions check the expected rows for cases such as same-named TEMP objects, expression indexes and composite foreign keys. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Fixture used by pytest](infoschema/tests/schema.sql) · [SQL surface tests](infoschema/tests/test_sql_surface.py)
 
 ## Guide to `src/infoschema.c`
@@ -276,16 +303,17 @@ The extension ships as one C file. Its embedded header brings the inventory decl
 
 | To understand or change | Start here |
 | --- | --- |
-| An inventory's public name, columns, or query | `Inventory` and `inventories[]`. Each descriptor gives the fixed `moduleName`, virtual-table `tableDeclaration`, full `selectSql` and public `viewTemplate`. |
-| The SQLite callback interface | The embedded header holds the callback prototypes and `infoModule`. The definitions below it are shared by all descriptors. |
-| One scan's lifetime | `infoConnect()` declares the columns and marks the helper innocuous. `infoOpen()` allocates an `InfoCursor`. `infoFilter()` calls `prepareInventory()` and starts the scan. `infoNext()` advances, `infoColumn()` forwards the value, and `infoClose()` finalizes the statement. |
+| An inventory's public name, columns, or query | `Inventory` and `inventories[]`. Each descriptor gives the fixed `moduleName`, virtual-table `tableDeclaration`, public `viewTemplate` and either a full `selectSql` or a `nativeModule`. |
+| The SQLite callback interface | The embedded header holds the callback prototypes, `infoModule` and the guarded `environModule`. Both modules use `infoConnect`, `infoBestIndex` and `infoDisconnect`. |
+| Native environment scan | `environFilter()` replaces the snapshot using `captureEnvironment()`. `positionEnviron()` locates the name delimiter. `resultEnvironValue()` handles path lists on demand. `environClose()` frees the snapshot and cursor. |
+| SQL scan lifetime | `infoConnect()` declares the columns and marks the helper innocuous. `infoOpen()` allocates an `InfoCursor`. `infoFilter()` calls `prepareInventory()` and starts the scan. `infoNext()` advances, `infoColumn()` forwards the value, and `infoClose()` finalizes the statement. |
 | Public names and references to other views | `validateName()` checks identifier rules. `renderSql()` substitutes schema and suffix into view definitions and dependent SELECTs. `prepareInventory()` prepares independent SELECTs directly. |
 | Activation and error recovery | `sqlite3_infoschema_init()` (loadable) and `sqlite3InfoschemaInit()` (core) both call `infoschemaInit()`. `autoactivate()` handles startup settings and `activateSql()` handles SQL arguments. `infoschemaInitActivate()` coordinates attachment, view creation, module registration and cleanup on failure. `finishAttachedSchema()` contains the amalgamation-specific transaction handling. |
 
-### Adding or changing an inventory
+### Adding or changing a SQL-backed inventory
 
 1. **Start with a runnable SQL definition.** Edit the [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) and exercise it against the [test database schema](docs/ai-logs/test-schema/schema.sql). Select concrete expected rows as well as examples that should be absent.
-2. **Keep the full query together.** In the embedded header, use one descriptor for each inventory. Store complete SQL statements as adjacent C string literals, preserving SQL indentation and line breaks. Put the virtual-table column declaration next to the SELECT so names, order and value types can be reviewed together. All inventories use the same cursor callbacks.
+2. **Keep the full query together.** In the embedded header, use one descriptor for each inventory. Store complete SQL statements as adjacent C string literals, preserving SQL indentation and line breaks. Put the virtual-table column declaration next to the SELECT so names, order and value types can be reviewed together. SQL-backed inventories share one set of cursor callbacks.
 3. **Distinguish a companion view from an inspected object.** Write companion references as `information_schema.<view>__demo` in the template. The renderer copies the SQL, pads a shorter schema on the left and a shorter suffix on the right, and replaces the fixed-width slots while scanning the original template. Genuine catalog references remain literal, for example `main.sqlite_schema` or the `'main'` argument of `pragma_index_xinfo`. This leaves joins, predicates and ordering visible in the SQL.
 4. **Preserve the C layout.** Keep constants, SQL, file-scope typedefs, and standard module callback prototypes in the embedded header. Use one field per line and align designated initializers. Use one blank line between logical blocks within a function and two between function definitions. These conventions make the common callbacks and per-inventory differences easy to locate. [Contributor guidance](AGENTS.md)
 5. **Verify both SQL interfaces.** Update this reference and the inventory names expected by the tests. Compare the public view and helper against the reference SELECT, then add a separate expected-result assertion for the behavior being introduced. The latter caught the case where a TEMP index supplied the wrong metadata to both copies of a query. [Inventory comparisons](infoschema/tests/test_inventories.py) · [Regression tests](infoschema/tests/test_sql_surface.py)

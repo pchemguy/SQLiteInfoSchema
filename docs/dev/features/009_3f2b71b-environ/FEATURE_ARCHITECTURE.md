@@ -1,6 +1,6 @@
 # Environment inventory architecture
 
-Extend the [existing descriptor table](ARCHITECTURE.md) with one optional entry. Its public view resolves through the same name templates as the other inventories. Its eponymous module reads the process environment directly, so it needs a native scan in place of a prepared SELECT. Reuse the existing declaration, innocuous configuration, planner and disconnect callbacks.
+Extend the [existing descriptor table](../../ARCHITECTURE.md) with one optional entry. Its public view resolves through the same name templates as the other inventories. Its eponymous module reads the process environment directly, so it needs a native scan in place of a prepared SELECT. Reuse the existing declaration, innocuous configuration, planner and disconnect callbacks.
 
 The module participates in the usual registration and rollback accounting. Each cursor captures a private copy on each scan. This lets the application complete a change between scans while an older cursor continues reading its own snapshot. The host must coordinate concurrent environment mutations during capture.
 
