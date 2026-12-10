@@ -407,7 +407,7 @@ The [SQLite-ICU-MinGW harness](https://github.com/pchemguy/SQLite-ICU-MinGW/tree
 | --- | --- | --- |
 | [Loadable commands above](#loadable-extension) | Loaded explicitly | Omitted unless enabled at compilation |
 | Local [MSVC extras wrapper](sqlite_msbuild_extra.bat) | Bundled | Both enabled |
-| External [MSVC driver](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/MSVC) | Enabled by default with project hooks | The [MSVC hook](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/MSVC/sqlite_ext_infoschema.bat) supplies no `SQLITE_ENABLE_ENVIRON` definition |
+| External [MSVC driver](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/MSVC) | Enabled by default with project hooks | The [full MSVC launcher](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/MSVC/sqlite_msbuild_bare_icu_ext_extra.bat) forces both on. When calling the driver directly, the [hook](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/MSVC/sqlite_ext_infoschema.bat) enables them only for `SQLITE_ENABLE_ENVIRON=1`. |
 | External [GCC driver](https://github.com/pchemguy/SQLite-ICU-MinGW/tree/master/Current/GCC) | Included in the default `full` preset | The [GCC hook](https://github.com/pchemguy/SQLite-ICU-MinGW/blob/master/Current/GCC/sqlite_ext_infoschema.sh) supplies no `SQLITE_ENABLE_ENVIRON` definition |
 
 **GCC package check.** The [updated hook](https://github.com/pchemguy/SQLite-ICU-MinGW/pull/38) checks the default attachment before publishing the package. If an older checkout reports `no such table: funcs`, update the hook. The following query should return `1`.
