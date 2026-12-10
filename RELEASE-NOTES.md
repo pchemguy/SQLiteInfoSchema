@@ -1,3 +1,13 @@
+# SQLite Info Schema 0.5.0
+
+Use `SELECT infoschema_sqlite_path();` to identify the SQLite library or executable serving the current connection. The same value appears as the second measurement in `infoschema_stats` and `information_schema.stats`, under `sqlite_path`. The function works before manual activation and after `DETACH`.
+
+The result preserves the loader's spelling, including relative paths. If the path is unavailable, the function and measurement return SQL NULL. Windows uses the wide-character module APIs. Linux, macOS and supported BSD systems use `dladdr`. Some Linux toolchains require `-ldl`.
+
+A nonzero `SQLITE_ENABLE_ENVIRON` enables both binary path reporting and environment inspection. An undefined or zero switch omits both. The included MSVC extras wrapper now enables this option. Use it only where stored SQL may access process secrets and the engine path, even with `trusted_schema=OFF`.
+
+The [verification report](https://github.com/pchemguy/SQLiteInfoSchema/blob/v0.5.0/docs/dev/features/011_a05e84f-sqlite-path/PHASE-REPORT.md) covers Linux loadable and bundled builds, DB Browser, Letos and cross-compilation limits.
+
 # SQLite Info Schema 0.4.0
 
 SQLite Info Schema adds the optional `infoschema_environ` virtual table and `information_schema.environ(name, value)` view. Each scan reads a fresh process environment snapshot. Values containing a semicolon on Windows or a colon elsewhere become JSON arrays. Empty and space-only elements drop out. Other values remain text.
