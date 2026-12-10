@@ -62,6 +62,10 @@ def test_reference_queries(connection, trusted, name, environ_enabled):
         actual = db.execute(f"SELECT * FROM {relation}")
         assert [c[0] for c in actual.description] == columns, relation
         actual_rows = actual.fetchall()
+        if name == "stats" and environ_enabled:
+            # Stock SQLite has no path scalar. Check the extra row separately.
+            path, = db.execute("SELECT infoschema_sqlite_path()").fetchone()
+            assert actual_rows.pop(1) == ("sqlite_path", path)
         if name in {"tables_columns", "views_columns"}:
             # The reference SQL leaves the row order unspecified.
             assert Counter(actual_rows) == Counter(rows), relation

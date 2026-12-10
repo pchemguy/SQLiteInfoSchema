@@ -7,7 +7,7 @@ urls:
 
 # SQLite Info Schema
 
-SQLite Info Schema makes SQLite metadata available through SQL views. Use them to discover which functions a connection supports, inspect the design of the main database, or find indexes that match a foreign key. An optional [`environ` view](#environ-optional) also lets you inspect the host process's environment, including search paths.
+SQLite Info Schema makes SQLite metadata available through SQL views. Use them to discover which functions a connection supports, inspect the design of the main database, or find indexes that match a foreign key. An optional [`environ` view](#environ-optional) also lets you inspect the host process's environment, including search paths. The same build option lets you identify the SQLite binary serving this connection through [`stats`](#stats).
 
 You can load the C extension at runtime or compile it into the SQLite library. By default, it attaches a private in-memory database named `information_schema` to each connection where it runs. Its views read live data. Renaming the attachment changes how you address the views. The database-object views still inspect `main` and see schema changes visible in the caller's transaction.
 
@@ -36,6 +36,17 @@ SELECT EXISTS (
 ```
 
 A result of `1` means the helper is registered on this connection. Its name stays the same with a custom schema or suffix. A result of `0` after successful activation means this build omits the helper. If startup activation was suppressed, run `SELECT isa();` first.
+
+### Which SQLite binary is this client using?
+
+With environment support enabled in Info Schema 0.5.0 or later, run the first query as soon as the extension initializes. The second uses the default attachment.
+
+```sql
+SELECT infoschema_sqlite_path();
+SELECT value FROM information_schema.stats WHERE name = 'sqlite_path';
+```
+
+Both return the loader's name for the SQLite library, executable or other module containing the engine. For example, a GUI may use its own copy of `sqlite3.dll`. The name may be relative. SQL NULL means the loader could not supply a usable name. If the feature is absent, the function is unregistered and the second query returns no rows. To check availability across versions, look for `infoschema_sqlite_path` with `narg = 0` in `pragma_function_list`. The environment module alone was already available in 0.4.0.
 
 ### Find an index for a foreign key
 
@@ -68,7 +79,7 @@ For a larger example, open a fresh scratch database in a shell launched from the
 
 Query a view as `information_schema.<view>` with the default settings or `meta.<view>_info` after fresh activation with `isa('meta', '_info')`. Each view reads a fixed eponymous virtual table, `infoschema_<view>`, which you can also query directly.
 
-The [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) shows the queries behind the SQL-backed views. Run the script only in a scratch database. It drops and recreates demo views such as `main.tables__demo`. The extension creates its own views during activation. The optional `environ` view reads native process data and has no standalone SQL equivalent.
+The [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) shows the queries behind the SQL-backed views. Run the script only in a scratch database. It drops and recreates demo views such as `main.tables__demo`. The extension creates its own views during activation. The optional `environ` view reads native process data and has no standalone SQL equivalent. The native `sqlite_path` measurement also exists only in the extension.
 
 ### Engine and connection metadata
 
@@ -86,7 +97,7 @@ The [reference information schema](docs/ai-logs/reflection/info_schema_fixed_sql
 
 #### `functions`
 
-**Columns**  `name, builtin, type, enc, narg, flags`. One row per function signature reported on this connection, ordered by `builtin, name, narg`. A name can occur several times. `builtin` distinguishes built-ins (1) from application or extension registrations (0). `type` identifies scalar (`s`), aggregate (`a`), or window (`w`) functions. `enc` is the preferred text encoding, `narg` is the argument count (−1 for variable arity), and `flags` is SQLite's function-property bitmask.
+**Columns**  `name, builtin, type, enc, narg, flags`. One row per function signature reported on this connection, ordered by `builtin, name, narg`. A name can occur several times. `builtin` distinguishes built-ins (1) from application or extension registrations (0). `type` identifies scalar (`s`), aggregate (`a`), or window (`w`) functions. `enc` is the preferred text encoding, `narg` is the argument count (−1 for variable arity), and `flags` is SQLite's function-property bitmask. Enabled builds list `infoschema_sqlite_path` as an innocuous scalar with zero arguments.
 
 #### `collations`
 
@@ -125,13 +136,14 @@ ORDER BY part.key;
 | Metric name | Scope | Value |
 | --- | --- | --- |
 | `sqlite_version` | Library | SQLite version, text |
+| `sqlite_path` (optional) | Library | [SQLite binary path](#which-sqlite-binary-is-this-client-using), a single TEXT value or NULL. The helper and view emit it second in a full scan. |
 | `source_id` | Library | SQLite source identifier, text |
 | `schema_version` | `main` | Schema change counter, integer |
 | `application_id` | `main` | Application ID from the database header, integer |
 | `user_version` | `main` | Application-managed version number, integer |
 | `journal_mode` | `main` | Current journaling mode, text |
 | `databases` | Connection | Number of databases in `pragma_database_list` |
-| `functions_distinct` | Connection | Count of distinct function names across all overloads |
+| `functions_distinct` | Connection | Count of distinct function names across all overloads, including `infoschema_sqlite_path` when enabled |
 | `collations` | Connection | Count of registered collations |
 | `modules` | Connection | Count of modules after the same `pragma_*` exclusion as the `modules` view, including any registered Info Schema helpers |
 | `pragmas` | Library | Number of names in `pragma_pragma_list` |
@@ -225,7 +237,7 @@ SELECT isa();
 SELECT name FROM information_schema.databases ORDER BY seq;
 ```
 
-`DETACH` removes the public views. The registered modules remain available on the connection. In particular, an enabled `infoschema_environ` can still read the environment after detachment. A new activation recreates the public views with the requested names.
+`DETACH` removes the public views. The registered modules remain available on the connection. The optional `infoschema_sqlite_path()` function also works before the first manual activation and after `DETACH`. In particular, an enabled `infoschema_environ` can still read the environment after detachment. A new activation recreates the public views with the requested names.
 
 ### Startup settings
 
@@ -252,7 +264,7 @@ The loadable extension and other builds using only SQLite's public API require a
 
 **GUI detach crash in DB Browser 3.13.1.** With a table in `main`, open an `information_schema` view in **Browse Data**, then choose **Detach Database**. The detach succeeds, but the refresh looks up saved table settings for the missing schema and throws `std::out_of_range`. On 3.13.1, run `DETACH DATABASE information_schema;` in **Execute SQL** instead. GUI detach worked in the tested **3.13.99 nightly**. For source builds, include the fix that makes `getTableByName()` return an empty result for a missing schema. [Upstream fix](https://github.com/sqlitebrowser/sqlitebrowser/commit/37dcb65c7845f32f9e13bb949c0248e6bea5de7f)
 
-**Manual activation in Execute SQL.** DB Browser can wrap an editor query in a savepoint and fetch its result again with `LIMIT 50 OFFSET 0`. Earlier implementations could lose the newly created views when the caller reverted pending edits. With the corrected amalgamated core, execute `DETACH information_schema;` and `SELECT isa();` as separate statements. Fetch the single NULL result (it can look blank), then run `PRAGMA database_list;` to confirm the attachment. **Database Structure → F5** refreshes a stale tree in DB Browser 3.13.1. **Revert Changes** rolls back outstanding edits to `main` while preserving the attached views. [Original savepoint fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/0c4025f3d524aa3ca0275d1747cf5d1ca737e8f3) · [DB Browser and Letos verification](docs/dev/features/009_3f2b71b-environ/3.2.md)
+**Manual activation in Execute SQL.** DB Browser can wrap an editor query in a savepoint and fetch its result again with `LIMIT 50 OFFSET 0`. Earlier implementations could lose the newly created views when the caller reverted pending edits. With the corrected amalgamated core, execute `DETACH information_schema;` and `SELECT isa();` as separate statements. Fetch the single NULL result (it can look blank), then run `PRAGMA database_list;` to confirm the attachment. **Database Structure → F5** refreshes a stale tree in DB Browser 3.13.1. **Revert Changes** rolls back outstanding edits to `main` while preserving the attached views. [Original savepoint fix](https://github.com/pchemguy/SQLiteInfoSchemaV1/commit/0c4025f3d524aa3ca0275d1747cf5d1ca737e8f3) · [DB Browser and Letos verification](docs/dev/features/011_a05e84f-sqlite-path/4.2.md)
 
 ## Extension architecture
 
@@ -266,6 +278,8 @@ The helper executes its SELECT on the connection, which lets an attached view ex
 
 The optional `environ` helper takes a snapshot at the start of each scan. On Windows it reads the environment block with `GetEnvironmentStringsW()` and converts UTF-16 to UTF-8. On macOS it copies the vector from `*_NSGetEnviron()`. On other POSIX systems it copies `environ`. Each cursor owns its snapshot until the next scan or close. On POSIX, coordinate writes with capture. Once capture finishes, an existing scan keeps its original rows and a new scan sees completed changes.
 
+The path function identifies the engine by an address inside it. A loadable extension saves the host SQLite API table address (`pApi`) for each registration. A bundled build uses a private static object compiled into the same binary as SQLite. Windows resolves the address with `GetModuleHandleExW` and converts the `GetModuleFileNameW` result to UTF-8. Linux, macOS and supported BSD systems use `dladdr`. The function preserves the loader's spelling, including symlink names, and returns NULL on unsupported systems. Environment list formatting never applies to the result.
+
 SQLite owns the activation record for each connection. It remembers the last successfully activated schema, its suffix, and how many modules have been registered. Modules survive `DETACH`. A fresh activation creates views under the new names, and dependent scans resolve those names using the connection's updated record.
 
 ## Building, embedding, and testing
@@ -274,9 +288,9 @@ SQLite owns the activation record for each connection. It remembers the last suc
 
 ### Enabling process environment access
 
-In [`infoschema.c`](src/infoschema.c), an undefined `SQLITE_ENABLE_ENVIRON` or a value of `0` omits both the helper and the view. Any nonzero integer includes them. The [Windows wrapper in this repository](#bundled-sqlite-core) enables the feature explicitly. Setting an environment variable when launching an already compiled application cannot add or remove the module.
+In [`infoschema.c`](src/infoschema.c), an undefined `SQLITE_ENABLE_ENVIRON` or a value of `0` omits the `environ` helper and view, the `infoschema_sqlite_path()` function and the `sqlite_path` measurement. Any nonzero integer includes all four. The [Windows wrapper in this repository](#bundled-sqlite-core) enables the feature explicitly. Setting an environment variable when launching an already compiled application cannot add or remove the module.
 
-**Enable this only for trusted workloads.** The helper uses `SQLITE_VTAB_INNOCUOUS` so stored views and triggers can read process variables even with `trusted_schema=OFF`. Those variables may contain passwords or tokens. Suppressing automatic activation delays registration. Detaching the schema after registration leaves the helper accessible.
+**Enable this only for trusted workloads.** The helper uses `SQLITE_VTAB_INNOCUOUS` so stored views and triggers can read process variables even with `trusted_schema=OFF`. Those variables may contain passwords or tokens. The path function uses `SQLITE_INNOCUOUS`, so stored SQL can also read the engine path. Suppressing automatic activation delays module registration only. Detaching the schema leaves both the registered helper and the scalar accessible.
 
 ### Loadable extension
 
@@ -292,7 +306,7 @@ On Windows, build the DLL from an MSVC developer command prompt.
 cl /nologo /std:c11 /O2 /LD src\infoschema.c /link /OUT:infoschema.dll
 ```
 
-Both commands above omit environment access. To include it, add `-DSQLITE_ENABLE_ENVIRON=1` to the `cc` command or `/DSQLITE_ENABLE_ENVIRON=1` before `/link` in the `cl` command. For a custom SQLite core, apply the definition when compiling the amalgamation containing `infoschema.c`.
+Both commands above omit environment access and binary path reporting. To include both, add `-DSQLITE_ENABLE_ENVIRON=1` to the `cc` command or `/DSQLITE_ENABLE_ENVIRON=1` before `/link` in the `cl` command. For a custom SQLite core, apply the definition when compiling the amalgamation containing `infoschema.c`. On Linux, append `-ldl` if the linker requires it for `dladdr`. When embedding in a custom translation unit, ensure `_GNU_SOURCE` is defined before the first system header on glibc.
 
 Supply a header directory with `-I` or `/I` as needed. For a standalone source download, use its local path in place of `src/infoschema.c`. Load the resulting library into an SQLite shell that supports extension loading using `.load ./infoschema`. The [quick-start query](#quick-start) verifies the public SQL interface.
 
@@ -302,7 +316,7 @@ The project baseline is **SQLiteExtensionTemplate**. Its Alphabet example illust
 
 The core entry point is `sqlite3InfoschemaInit(sqlite3 *)`. With `SQLITE_ENABLE_INFOSCHEMA` defined, the generated `sqlite3ExtraAutoExtInit` dispatcher calls it for each new connection. The [Windows hook](sqlite_ext_infoschema.bat) stages `infoschema.c` from the source cache, [patches the dispatcher](tool/patch_sqlite_misc_autoext.tcl) and bundles the source into the amalgamation. On a cache miss it downloads the file from `main`. When testing local changes or reproducing a release, verify the staged copy.
 
-**Windows builds in this repository.** The [current wrapper](sqlite_msbuild_extra.bat) sets `USE_EXTRAS=1`, `SQLITE_ENABLE_INFOSCHEMA=1` and `SQLITE_ENABLE_ENVIRON=1` before calling [the driver](sqlite_msbuild.bat). The wrapper overrides values inherited from the command prompt. To keep its other settings and omit process environment access, change its `SQLITE_ENABLE_ENVIRON` assignment to `0` or run these commands from the repository root in an MSVC developer command prompt.
+**Windows builds in this repository.** The [current wrapper](sqlite_msbuild_extra.bat) sets `USE_EXTRAS=1`, `SQLITE_ENABLE_INFOSCHEMA=1` and `SQLITE_ENABLE_ENVIRON=1` before calling [the driver](sqlite_msbuild.bat). The wrapper overrides values inherited from the command prompt. To keep its other settings and omit both environment and binary path access, change its `SQLITE_ENABLE_ENVIRON` assignment to `0` or run these commands from the repository root in an MSVC developer command prompt.
 
 ```bat
 set "USE_ICU=0"
@@ -332,7 +346,9 @@ Run `python -m pytest -q` from the repository root with pytest and an FTS5-enabl
 
 Set `INFOSCHEMA_EXPECT_ENVIRON=1` to require the environment helper or `0` to require its absence. This is a pytest assertion, independent of the compiler switch. If unset, pytest detects the module. The [environment tests](infoschema/tests/test_environ.py) check presence or absence and exercise enabled builds in isolated processes with synthetic variables, both trust settings, custom names, reactivation and interleaved scans.
 
-The suite loads a local copy of the pictures-and-collections schema and compares SQL-backed helpers and public views with the canonical queries on the same connection at both `trusted_schema` settings. Independent assertions check the expected rows for cases such as same-named TEMP objects, expression indexes and composite foreign keys. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Fixture used by pytest](infoschema/tests/schema.sql) · [SQL surface tests](infoschema/tests/test_sql_surface.py)
+The [binary path tests](infoschema/tests/test_sqlite_path.py) check registration, stored views, activation and the second `stats` row. Set `INFOSCHEMA_EXPECT_SQLITE_PATH` to the exact loader name to check engine identity, or to an empty string to expect SQL NULL. Without an override, the identity check uses `dladdr` on an exported SQLite symbol from Python's SQLite module on Linux. It skips that check on other platforms or when the symbol is private.
+
+The suite loads a local copy of the pictures-and-collections schema and compares SQL-backed helpers and public views with the canonical queries on the same connection at both `trusted_schema` settings. It checks the extra `sqlite_path` row separately before comparing the rest of `stats`. Independent assertions check the expected rows for cases such as same-named TEMP objects, expression indexes and composite foreign keys. [Reference information schema](docs/ai-logs/reflection/info_schema_fixed_sqlite.sql) · [Test database schema](docs/ai-logs/test-schema/schema.sql) · [Fixture used by pytest](infoschema/tests/schema.sql) · [SQL surface tests](infoschema/tests/test_sql_surface.py)
 
 ## Guide to `src/infoschema.c`
 
@@ -343,6 +359,7 @@ The extension ships as [one C file](src/infoschema.c). Its embedded header pairs
 | An inventory's public name, columns, or query | `Inventory` and `inventories[]`. Each descriptor gives the fixed `moduleName`, virtual-table `tableDeclaration`, public `viewTemplate` and either a full `selectSql` or a `nativeModule`. |
 | The SQLite callback interface | The embedded header holds the callback prototypes, `infoModule` and the guarded `environModule`. Both modules use `infoConnect`, `infoBestIndex` and `infoDisconnect`. |
 | Native environment scan | `environFilter()` replaces the snapshot using `captureEnvironment()`. `positionEnviron()` locates the name delimiter. `resultEnvironValue()` splits lists on `PATH_LIST_SEP`. `appendEnvironField()` handles blanks and outer quotes, and `appendEnvironString()` writes JSON escapes. `environClose()` frees the snapshot and cursor. |
+| SQLite binary path | `infoschemaInit()` binds the engine address to `sqlitePathSql()`. The guarded declarations and implementation follow their `environ` counterparts. On Windows, see `resultWindowsPath()` and `resultPathUtf8()`. The `stats` descriptor guards only the extra `UNION ALL` term. |
 | SQL scan lifetime | `infoConnect()` declares the columns and marks the helper innocuous. `infoOpen()` allocates an `InfoCursor`. `infoFilter()` calls `prepareInventory()` and starts the scan. `infoNext()` advances, `infoColumn()` forwards the value, and `infoClose()` finalizes the statement. |
 | Public names and references to other views | `validateName()` checks identifier rules. `renderSql()` substitutes schema and suffix into view definitions and dependent SELECTs. `prepareInventory()` prepares independent SELECTs directly. |
 | Activation and error recovery | `sqlite3_infoschema_init()` (loadable) and `sqlite3InfoschemaInit()` (core) both call `infoschemaInit()`. `autoactivate()` handles startup settings and `activateSql()` handles SQL arguments. `infoschemaInitActivate()` coordinates attachment, view creation, module registration and cleanup on failure. `finishAttachedSchema()` contains the amalgamation-specific transaction handling. |

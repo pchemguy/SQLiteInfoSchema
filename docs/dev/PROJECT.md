@@ -11,7 +11,7 @@ SQLite Info Schema gives SQL users and application developers 18 live reflection
 | `pragmas` | name | Supported PRAGMAs by name |
 | `databases` | seq, name, file | Attached databases by sequence number |
 | `main_schema` | type, name, tbl_name, sql | Objects from `main.sqlite_schema` by type, tbl_name, name |
-| `stats` | name, value | Version and source ID, PRAGMA values, registration and attachment counts, then counts by object type present in main. Values retain their SQLite storage class. |
+| `stats` | name, value | Version, optional `sqlite_path`, source ID, PRAGMA values, registration and attachment counts, then counts by object type present in main. Values retain their SQLite storage class. |
 | `tables` | tbl_name, type, ncol, wr, strict, sql | Main tables, including virtual and shadow tables, by type and table name. |
 | `tables_nosqlite` | Same as `tables` | Same order, excludes table names matching `sqlite_*`. |
 | `tables_columns` | tbl_name, cid, name, type, notnull, dflt_value, pk, hidden | One row per column. Hidden labels are normal, hidden, dynamic (virtual generated), or stored. Row order is unspecified. |
@@ -24,7 +24,7 @@ SQLite Info Schema gives SQL users and application developers 18 live reflection
 | `fkey_src_indexes` | src_table, src_cols, candidate_index, index_columns | Indexes whose leading columns match the foreign key source columns. Unmatched keys have NULL index fields. Ordered by source table, candidate index and source columns. |
 | `environ` (optional) | name, value | Process environment at scan start. Scalar text or a JSON list, with no row ordering guarantee. |
 
-Enable the additional inventory with a nonzero `SQLITE_ENABLE_ENVIRON` definition only where stored SQL may read process secrets. [Environment contract](SPEC.md#process-environment)
+Enable the additional inventory and [SQLite binary path](SPEC.md#sqlite-binary-path) with a nonzero `SQLITE_ENABLE_ENVIRON` definition only where stored SQL may read process secrets. [Environment contract](SPEC.md#process-environment)
 
 By default, clients can query `information_schema.collations` immediately. Builds and deployments can suppress automatic activation. In that case `SELECT isa('meta', '_info')` exposes the same inventory as `meta.collations_info`. All views use the same schema and suffix. While that schema remains attached, activation is idempotent. After detachment, a new activation may choose fresh names.
 

@@ -14,6 +14,13 @@
 #ifndef INFOSCHEMA_H
 #define INFOSCHEMA_H
 
+/* glibc exposes Dl_info only when requested before the first system header. */
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+# if defined(__linux__) && !defined(_GNU_SOURCE)
+#  define _GNU_SOURCE
+# endif
+#endif
+
 #ifdef SQLITE_CORE
 # include "sqlite3.h"
 #else
@@ -185,6 +192,24 @@ static const sqlite3_module environModule = {
     .xColumn     = environColumn,
     .xRowid      = environRowid,
 };
+
+/*
+** Locate the image containing SQLite. Only a bundled build can use an
+** address in this file. A loadable extension must use the host API table.
+*/
+#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || \
+    defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+# include <dlfcn.h>
+# define IS_HAVE_DLADDR 1
+#endif
+
+#ifdef SQLITE_CORE
+static const char sqlitePathAnchor = 0;
+#endif
+
+static const char sqlitePathName[] = "infoschema_sqlite_path";
+
+static void sqlitePathSql(sqlite3_context *ctx, int argc, sqlite3_value **argv);
 #endif /* SQLITE_ENABLE_ENVIRON */
 
 /*
@@ -283,6 +308,9 @@ static const Inventory inventories[] = {
             "CREATE TABLE x(name TEXT, value)",
         .selectSql        =
             "SELECT 'sqlite_version',     sqlite_version()\n"
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+            "UNION ALL SELECT 'sqlite_path',        infoschema_sqlite_path()\n"
+#endif
             "UNION ALL SELECT 'source_id',          sqlite_source_id()\n"
             "UNION ALL SELECT 'schema_version',     schema_version       FROM pragma_schema_version\n"
             "UNION ALL SELECT 'application_id',     application_id       FROM pragma_application_id\n"
@@ -1091,6 +1119,99 @@ static int environRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
 }
 
 
+#ifdef _WIN32
+/*
+** Convert an exact UTF-16 filename to UTF-8 even in SQLITE_OMIT_UTF16 builds.
+** Give SQLite the converted buffer only after the complete conversion succeeds.
+*/
+static void resultPathUtf8(sqlite3_context *ctx, const wchar_t *path, int length) {
+    int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path, length,
+                                    NULL, 0, NULL, NULL);
+    char *text;
+
+    if (!bytes) {
+        sqlite3_result_null(ctx);
+        return;
+    }
+    text = sqlite3_malloc(bytes);
+    if (!text) {
+        sqlite3_result_error_nomem(ctx);
+        return;
+    }
+
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path, length,
+                            text, bytes, NULL, NULL) != bytes) {
+        sqlite3_free(text);
+        sqlite3_result_null(ctx);
+        return;
+    }
+    sqlite3_result_text(ctx, text, bytes, sqlite3_free);
+}
+
+
+/*
+** Borrow the module handle for the given address. GetModuleFileNameW
+** returns the capacity on truncation. Never publish a partial filename.
+*/
+static void resultWindowsPath(sqlite3_context *ctx, const void *address) {
+    const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+    const DWORD capacity = 32768;
+    HMODULE module = NULL;
+    wchar_t *path;
+    DWORD length;
+
+    if (!GetModuleHandleExW(flags, (LPCWSTR)address, &module)) {
+        sqlite3_result_null(ctx);
+        return;
+    }
+
+    path = sqlite3_malloc64(capacity * sizeof(*path));
+    if (!path) {
+        sqlite3_result_error_nomem(ctx);
+        return;
+    }
+
+    length = GetModuleFileNameW(module, path, capacity);
+    if (length == 0 || length >= capacity) {
+        sqlite3_result_null(ctx);
+    } else {
+        resultPathUtf8(ctx, path, (int)length);
+    }
+    sqlite3_free(path);
+}
+#endif
+
+
+/*
+** Return the loader's spelling of the engine path, including relative paths.
+** The address belongs to this registration even if a different SQLite image
+** subsequently initializes the same extension. Missing metadata yields NULL.
+*/
+static void sqlitePathSql(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
+    const void *address = sqlite3_user_data(ctx);
+#ifdef IS_HAVE_DLADDR
+    Dl_info image;
+#endif
+
+    (void)argc;
+    (void)argv;
+
+#ifdef _WIN32
+    resultWindowsPath(ctx, address);
+#elif defined(IS_HAVE_DLADDR)
+    if (dladdr(address, &image) && image.dli_fname && *image.dli_fname) {
+        sqlite3_result_text(ctx, image.dli_fname, -1, SQLITE_TRANSIENT);
+    } else {
+        sqlite3_result_null(ctx);
+    }
+#else
+    (void)address;
+    sqlite3_result_null(ctx);
+#endif
+}
+
+
 #endif /* SQLITE_ENABLE_ENVIRON */
 
 
@@ -1461,13 +1582,22 @@ static int autoactivate(sqlite3 *db, Activation *state, char **pzErrMsg) {
 /*
 ** Initialize one SQLite connection. Client data owns the activation record;
 ** isa() borrows it. An existing record makes repeated initialization a no-op.
-** Run optional startup activation before installing the direct-only function.
+** Install the scalar functions independently of optional startup activation.
+** The path scalar borrows an address that lives as long as the SQLite image.
 ** On failure after client data installation, unwind the attachment and module
 ** registrations as applicable, then clear the record.
 */
 static int infoschemaInit(sqlite3 *db, char **pzErrMsg) {
     Activation *state;
     int rc;
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+# ifdef SQLITE_CORE
+    const void *image = &sqlitePathAnchor;
+# else
+    /* SQLITE_EXTENSION_INIT2 just installed this connection's pApi. */
+    const void *image = sqlite3_api;
+# endif
+#endif
 
     if (sqlite3_libversion_number() < 3044000) {
         if (pzErrMsg) {
@@ -1493,9 +1623,22 @@ static int infoschemaInit(sqlite3 *db, char **pzErrMsg) {
         rc = autoactivate(db, state, pzErrMsg);
     }
 #endif
+
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+    if (rc == SQLITE_OK) {
+        rc = sqlite3_create_function_v2(db, sqlitePathName, 0, SQLITE_UTF8 | SQLITE_INNOCUOUS,
+                                        (void *)image, sqlitePathSql, NULL, NULL, NULL);
+    }
+#endif
     if (rc == SQLITE_OK) {
         rc = sqlite3_create_function_v2(db, "isa", -1, SQLITE_UTF8 | SQLITE_DIRECTONLY,
                                         state, activateSql, NULL, NULL, NULL);
+#if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
+        if (rc != SQLITE_OK) {
+            sqlite3_create_function_v2(db, sqlitePathName, 0, SQLITE_UTF8,
+                                       NULL, NULL, NULL, NULL, NULL);
+        }
+#endif
     }
     if (rc == SQLITE_OK) {
         return SQLITE_OK;

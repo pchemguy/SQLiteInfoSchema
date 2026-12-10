@@ -41,3 +41,8 @@
 
 - Keep enumeration opt-in under nonzero `SQLITE_ENABLE_ENVIRON`. Share the innocuous registration path with the existing helpers. This grants stored SQL access to host secrets even with schema trust disabled.
 - Use a native snapshot per scan. Keep scalar text and render path lists as JSON according to the [approved examples](features/009_3f2b71b-environ/FEATURE.md#value-formatting).
+
+## SQLite binary path
+
+- Use the same nonzero `SQLITE_ENABLE_ENVIRON` switch for `infoschema_sqlite_path()` and the second `stats` measurement. Register the innocuous scalar independently of attachment.
+- Identify the engine by the host API table or a bundled static anchor. Keep the loader name as returned, even when relative. No Linux executable fallback. Missing paths yield SQL NULL.
