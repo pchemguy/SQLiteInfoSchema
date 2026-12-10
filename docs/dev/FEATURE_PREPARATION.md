@@ -20,3 +20,4 @@
 - FDOCS-004 [Component review](FEATURE_DECOMPOSITION.md) covers native capture, scan lifetime, JSON rendering and cleanup. The two TEXT columns and existing activation function cover the public interface.
 - FDOCS-005 [Specification](FEATURE-SPEC.md) and [contract review](FEATURE-SPEC-REVIEW.md) cover both surfaces, activation, output classes, error cases and trust. No open contract findings.
 - FDOCS-006 [Delivery plan](FEATURE-PLAN.md) reviewed for dependency order and independently verifiable exits. The native scan and public view form one deliverable followed by a dedicated phase review.
+- FDOCS-007 Reuse [layout.md](layout.md). The embedded header and body take guarded subblocks, existing inventory tests cover activation and new pytest cases exercise process values. [Plan and layout review](FEATURE-PLAN-REVIEW.md) passed.
