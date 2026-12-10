@@ -210,6 +210,7 @@ static const char sqlitePathAnchor = 0;
 static const char sqlitePathName[] = "infoschema_sqlite_path";
 
 static void sqlitePathSql(sqlite3_context *ctx, int argc, sqlite3_value **argv);
+
 #endif /* SQLITE_ENABLE_ENVIRON */
 
 /*
@@ -307,7 +308,7 @@ static const Inventory inventories[] = {
         .tableDeclaration =
             "CREATE TABLE x(name TEXT, value)",
         .selectSql        =
-            "SELECT 'sqlite_version',     sqlite_version()\n"
+                      "SELECT 'sqlite_version',     sqlite_version()\n"
 #if defined(SQLITE_ENABLE_ENVIRON) && SQLITE_ENABLE_ENVIRON != 0
             "UNION ALL SELECT 'sqlite_path',        infoschema_sqlite_path()\n"
 #endif
