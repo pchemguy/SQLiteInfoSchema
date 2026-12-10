@@ -11,9 +11,9 @@
 
 ## Autoextension registry
 
-When `SQLITE_AUTOEXT_LIST` is defined, create `<schema>.autoexts<suffix>` with one `name` column. Read the JSON array with `json_each` and order by name. An empty array gives zero rows. Omit the view if the macro is absent. Register no additional helper.
+When `SQLITE_AUTOEXT_LIST` is defined, create `<schema>.autoexts<suffix>` with one `name` column. Read the combined JSON5 array with `json_each` and order by name. An empty array gives zero rows. Omit the view if the macro is absent. Register no additional helper.
 
-The generated array contains the lowercase suffix of each defined dispatcher guard, once per selected initializer. A guard defined as zero counts as defined. Runtime loading and subsequent connection activity leave the list unchanged.
+`SQLITE_AUTOEXT_LIST` supplies comma-terminated JSON strings for selected dispatcher guards without array brackets. `infoschema.c` appends entries for the defined `SQLITE_ENABLE_*` guards for FTS3, FTS5, ICU, RTREE, DBPAGE_VTAB, DBSTAT_VTAB, STMTVTAB and BYTECODE_VTAB and supplies the brackets. Return each lowercase guard suffix once. A guard defined as zero counts as defined. Runtime loading and subsequent connection activity leave the list unchanged.
 
 ## Process environment
 

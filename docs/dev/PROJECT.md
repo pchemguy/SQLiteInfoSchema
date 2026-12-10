@@ -7,7 +7,7 @@ SQLite Info Schema gives SQL users and application developers 18 live reflection
 | `collations` | name | Registered collations by name |
 | `compile_options` | name, value | Compile options by name. Split at the first equals sign and use NULL when absent. |
 | `functions` | name, builtin, type, enc, narg, flags | Function overloads by builtin, name, narg |
-| `autoexts` (optional) | name | Autoextensions selected by the generated dispatcher, ordered by name. |
+| `autoexts` (optional) | name | Distinct names of dispatched extensions and selected SQLite built-ins, ordered by name. |
 | `modules` | name | Registered modules by name, excluding names matching the case-sensitive SQLite GLOB pattern `pragma_*` |
 | `pragmas` | name | Supported PRAGMAs by name |
 | `databases` | seq, name, file | Attached databases by sequence number |

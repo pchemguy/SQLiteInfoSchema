@@ -27,6 +27,8 @@
 #              5. Dispatcher Gen: Generates 'misc_ext_init.c' with forward 
 #                 declarations, the 'sqlite3ExtraAutoExtInit' dispatcher and
 #                 SQLITE_AUTOEXT_LIST for sources later in the amalgamation.
+#                 The macro contains comma-terminated JSON strings only.
+#                 Consumers supply the surrounding array brackets.
 #                 Intelligently converts CamelCase names to UPPER_SNAKE_CASE 
 #                 (e.g., StmtVtab -> STMT_VTAB) for build macros.
 #              6. State Preservation: Reads existing 'misc_ext_init.c' to 
@@ -272,33 +274,24 @@ proc load_existing_registry {outfile registry_var} {
     }
 }
 
-# Directives cannot appear inside a continued #define. Give each enabled
-# initializer a JSON fragment, prefixing a comma only after the first one.
+# SQLite's json_each accepts a trailing comma in a nonempty JSON5 array.
 proc emit_autoext_list {fp registered_modules} {
-    puts $fp "\n/* JSON array of autoextensions selected by the dispatcher guards. */"
+    puts $fp "\n/* Comma-terminated entries for a JSON5 array. */"
+    set items {}
     foreach module $registered_modules {
         lassign $module mod_camel mod_upper
-        set names [list @KEY@ $mod_upper @name@ [string tolower $mod_upper]]
-        puts $fp [string map $names {#if defined(SQLITE_ENABLE_@KEY@)
-# if defined(SQLITE_AUTOEXT_HAS_ENTRY)
-#  define SQLITE_AUTOEXT_ITEM_@KEY@ ",\"@name@\""
-# else
-#  define SQLITE_AUTOEXT_ITEM_@KEY@ "\"@name@\""
-#  define SQLITE_AUTOEXT_HAS_ENTRY
-# endif
-#else
-# define SQLITE_AUTOEXT_ITEM_@KEY@ ""
-#endif}]
-    }
-    puts $fp "#undef SQLITE_AUTOEXT_HAS_ENTRY\n"
+        set item SQLITE_AUTOEXT_ITEM_$mod_upper
+        lappend items $item
 
-    puts $fp "#define SQLITE_AUTOEXT_LIST \\"
-    puts $fp "    \"\[\" \\"
-    foreach module $registered_modules {
-        lassign $module mod_camel mod_upper
-        puts $fp "    SQLITE_AUTOEXT_ITEM_$mod_upper \\"
+        puts $fp "#ifdef SQLITE_ENABLE_$mod_upper"
+        puts $fp [format {# define %s "\"%s\","} $item [string tolower $mod_upper]]
+        puts $fp "#else"
+        puts $fp "# define $item \"\""
+        puts $fp "#endif"
     }
-    puts $fp {    "]"}
+
+    set continuation " \\\n    "
+    puts $fp "\n#define SQLITE_AUTOEXT_LIST$continuation[join $items $continuation]"
 }
 
 # Task 7: Generate the dispatcher source file
