@@ -14,14 +14,23 @@ WHERE name = 'INFOSCHEMA_DEMO';
 
 ## Value formatting
 
-Use `PATH_LIST_SEP` for the target platform. It is a semicolon on Windows and a colon elsewhere. Apply the rule to every variable, including values such as URLs that happen to contain the separator. Return the original text when the separator is absent. Otherwise split on every occurrence and return a valid JSON array of strings in input order.
+The goal is to make ordinary path lists easy to inspect. Use `PATH_LIST_SEP` for the target platform, a semicolon on Windows and a colon elsewhere. Apply the same rule to every variable. If the separator is absent, return the original text, including an empty string or any surrounding quotes.
 
-Preserve empty elements, duplicates and whitespace. Escape quotes, backslashes and control characters according to JSON rules. An empty value remains the empty string.
+When the value contains a separator, return a JSON array of strings.
+
+1. Split at every separator. Discard empty and space-only elements, including those at either end. Keep the original order and duplicates. If every element is discarded, return `[]`.
+2. Treat a matching pair of outer double quotes as the JSON string delimiters. Ignore spaces outside that pair, preserve spaces within a path and discard quoted empty or space-only elements.
+3. Escape embedded double quotes once. Treat a quote immediately preceded by a backslash as already escaped. Encode literal path backslashes and control characters according to JSON rules.
+
+A single surviving element still produces an array. Unusual input may lose information during formatting. The result must remain valid JSON whenever a value is split.
 
 | Target | Example input | Example result |
 | --- | --- | --- |
-| Windows | `C:\one;;D:\two;` | `["C:\\one","","D:\\two",""]` |
-| Other | `:one:two:one` | `["","one","two","one"]` |
+| Windows | `"C:\Program Files\bin";;  ;D:\tools;` | `["C:\\Program Files\\bin","D:\\tools"]` |
+| Other | `:/usr/bin:  :"/opt/My Tools":/usr/bin:` | `["/usr/bin","/opt/My Tools","/usr/bin"]` |
+| Other | `a"b:c\"d` | `["a\"b","c\"d"]` |
+| Windows | `;  ;"";;` | `[]` |
+| Other | `::"/opt/tools":` | `["/opt/tools"]` |
 | Other | `https://example.org` | `["https","//example.org"]` |
 | Either | `a=b` | `a=b` |
 
@@ -39,4 +48,4 @@ The module must declare `SQLITE_VTAB_INNOCUOUS` so the public view works with `t
 
 ## Verification
 
-Check undefined, zero and nonzero builds. Verify matching helper and view results under both trust settings, custom activation and reactivation after DETACH, the platform separators, empty fields, JSON escaping and independent scans. Check that a fresh scan observes a completed environment change. Use isolated test processes for environment changes and restrict assertions and diagnostic output to controlled fixtures.
+Check undefined, zero and nonzero builds. Verify matching helper and view results under both trust settings, custom activation and reactivation after DETACH, the platform separators and independent scans. Parse the JSON and compare the decoded strings for quoted paths, adjacent separators, empty and space-only fields, embedded quotes with and without a preceding backslash, and literal path backslashes. Include lists with zero or one surviving element and unsplit empty text. Check that a fresh scan observes a completed environment change. Use isolated test processes for environment changes and restrict assertions and diagnostic output to controlled fixtures.
