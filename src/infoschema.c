@@ -748,7 +748,11 @@ static int infoRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
 ** Capture the current environment at xFilter, independently of activation.
 ** Return a double-NUL-terminated block owned by the caller on success.
 */
+
+
 #ifdef _WIN32
+
+
 static int captureEnvironment(char **out) {
     wchar_t *block = GetEnvironmentStringsW();
     const wchar_t *end = block;
@@ -789,7 +793,11 @@ static int captureEnvironment(char **out) {
     }
     return rc;
 }
+
+
 #else
+
+
 /*
 ** POSIX exposes a borrowed vector. The host must serialize changes with
 ** this copy. After capture, changes cannot invalidate the cursor's rows.
@@ -816,7 +824,9 @@ static int captureEnvironment(char **out) {
     *out = sqlite3_str_finish(block);
     return rc;
 }
-#endif
+
+
+#endif /* _WIN32 */
 
 
 /*
@@ -1079,6 +1089,8 @@ static int environRowid(sqlite3_vtab_cursor *base, sqlite3_int64 *rowid) {
     *rowid = ((EnvironCursor *)base)->rowid;
     return SQLITE_OK;
 }
+
+
 #endif /* SQLITE_ENABLE_ENVIRON */
 
 
