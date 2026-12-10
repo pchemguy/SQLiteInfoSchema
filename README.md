@@ -350,7 +350,41 @@ Consider a scan of `meta.tables_columns_info` after `isa('meta', '_info')` activ
 
 The helper executes its SELECT on the connection, which lets an attached view expose `main` metadata. `infoBestIndex()` offers a full scan for each inventory. SQLite applies caller predicates to the rows it receives. Each helper declares itself `SQLITE_VTAB_INNOCUOUS` for use by views with `trusted_schema=OFF`. The scalar `isa` function changes connection state and is registered `SQLITE_DIRECTONLY`.
 
-The `autoexts` view reads the combined JSON5 array through one `json_each` call. It has no `infoschema_autoexts` helper. Detaching and reactivating changes the public name only.
+**How `autoexts` is built.** Suppose the dispatcher initializes CSV and Info Schema. The [Tcl generator](tool/patch_sqlite_misc_autoext.tcl) writes these fragments to `misc_ext_init.c` using the same guards as the initializer calls. An undefined guard contributes an empty string.
+
+```c
+#ifdef SQLITE_ENABLE_CSV
+# define SQLITE_AUTOEXT_ITEM_CSV "\"csv\","
+#else
+# define SQLITE_AUTOEXT_ITEM_CSV ""
+#endif
+#ifdef SQLITE_ENABLE_INFOSCHEMA
+# define SQLITE_AUTOEXT_ITEM_INFOSCHEMA "\"infoschema\","
+#else
+# define SQLITE_AUTOEXT_ITEM_INFOSCHEMA ""
+#endif
+
+#define SQLITE_AUTOEXT_LIST \
+    SQLITE_AUTOEXT_ITEM_CSV \
+    SQLITE_AUTOEXT_ITEM_INFOSCHEMA
+```
+
+In [`infoschema.c`](src/infoschema.c), `IS_AUTOEXT_JSON` appends the selected [built-ins](#autoexts-optional) to `SQLITE_AUTOEXT_LIST` and adds the brackets. If only `SQLITE_ENABLE_FTS5` is defined among the eight built-in guards, the expanded C string looks like this (empty strings omitted).
+
+```c
+"[" "\"csv\"," "\"infoschema\"," "\"fts5\"," "]"
+```
+
+The compiler concatenates the strings. With default names, activation creates this view.
+
+```sql
+CREATE VIEW information_schema.autoexts AS
+SELECT DISTINCT value AS name
+FROM json_each('["csv","infoschema","fts5",]')
+ORDER BY name;
+```
+
+SQLite accepts the trailing comma in the JSON5 array. The view returns `csv`, `fts5`, then `infoschema` without an `infoschema_autoexts` helper. Detaching and reactivating can change the public name while the list stays fixed.
 
 The optional `environ` helper takes a snapshot at the start of each scan. On Windows it reads the environment block with `GetEnvironmentStringsW()` and converts UTF-16 to UTF-8. On macOS it copies the vector from `*_NSGetEnviron()`. On other POSIX systems it copies `environ`. Each cursor owns its snapshot until the next scan or close. On POSIX, coordinate writes with capture. Once capture finishes, an existing scan keeps its original rows and a new scan sees completed changes.
 
