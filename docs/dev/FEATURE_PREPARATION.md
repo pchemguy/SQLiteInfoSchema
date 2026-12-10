@@ -21,3 +21,4 @@
 - FDOCS-003 Reviewed the [architecture](FEATURE_ARCHITECTURE.md) against both entry points, schema trust and failed registration. The connection owns the association with its engine. A fresh activation does not replace it.
 - FDOCS-004 [Component review](FEATURE_DECOMPOSITION.md) checked the scalar signature, platform guards, ownership of returned text, failed initialization and the stats consumer. No new virtual table or state model is needed.
 - FDOCS-005 [Contract review](FEATURE-SPEC-REVIEW.md) passed for the [specification](FEATURE-SPEC.md), including disabled builds, a missing path and a direct call without an attached schema.
+- FDOCS-006 The [delivery plan](FEATURE-PLAN.md) keeps both SQL interfaces in one milestone and reserves cumulative checks and incorporation for the phase review.
