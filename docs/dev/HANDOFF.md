@@ -119,3 +119,7 @@ The maintainer supplied the [registry requirements](reviews/015_7176345-autoexte
 Revision 015 integrated at [c3a40f8](https://github.com/pchemguy/SQLiteInfoSchema/commit/c3a40f88f3bf613c8946ed6f8651f53a218d0661). The [built-in registry revision](reviews/016_c3a40f8-builtin-autoexts/REVISION-PLAN.md) starts there on `revision/016_c3a40f8-builtin-autoexts`. Extend the list and use SQLite's trailing-comma support while preserving the existing initialization sequence.
 
 [Revision 016 verification](reviews/016_c3a40f8-builtin-autoexts/REVISION-REPORT.md) completes A-001. The generator supplies dispatcher entries without array brackets. Info Schema adds the built-ins and brackets in `IS_AUTOEXT_JSON`. All eight Linux suite configurations passed. Return the verified change to `main` with the version unchanged.
+
+## Revision 017_0b8d1fe
+
+Revision 016 integrated at [ad7b28b](https://github.com/pchemguy/SQLiteInfoSchema/commit/ad7b28b8c166e6c5b9b69f5275cc5180dc659e6f). The [README revision](reviews/017_0b8d1fe-readme/REVISION-PLAN.md) starts after PR #48 on `revision/017_0b8d1fe-readme`. Complete A-001, integrate into main and publish 0.6.0 from the verified release commit.
